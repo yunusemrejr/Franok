@@ -4,8 +4,13 @@ const receive = (fn) => (port ? port.once('message', fn) : (self.onmessage = (e)
 const send = (message) => (port ? port.postMessage(message) : self.postMessage(message));
 
 receive(async ({ module, memory, id }) => {
-  const { exports: w } = await WebAssembly.instantiate(module, { env: { memory } });
-  w.__stack_pointer.value = w.helper_stack(id);
+  let w;
+  try {
+    ({ exports: w } = await WebAssembly.instantiate(module, { env: { memory } }));
+    w.__stack_pointer.value = w.helper_stack(id);
+  } catch (e) {
+    return send({ ready: false, error: String(e?.message || e) });
+  }
   send({ ready: id });
   w.helper_run();
 });

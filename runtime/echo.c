@@ -395,8 +395,9 @@ static void drain(void) {
         u64 c = __atomic_load_n(&pool.claim, __ATOMIC_ACQUIRE);
         u32 idx = (u32)c & 0xffff, total = ((u32)c >> 16) & 0xffff;
         if (idx >= total) return;
-        Job j = pool.job;
         if (!__atomic_compare_exchange_n(&pool.claim, &c, c + 1, 0, __ATOMIC_ACQ_REL, __ATOMIC_ACQUIRE)) continue;
+        /* The claimed chunk keeps pending above zero, so the caller cannot publish another job while the job is copied. */
+        Job j = pool.job;
         do_chunk(&j, idx);
         if (__atomic_sub_fetch(&pool.pending, 1, __ATOMIC_ACQ_REL) == 0) __builtin_wasm_memory_atomic_notify((int *)&pool.pending, 1);
     }
@@ -845,7 +846,7 @@ EXPORT("step") float *step(u32 token, u32 want) {
     return forward(1, want);
 }
 /* Processes the n <= BLOCK tokens the host wrote through block_ptr. */
-EXPORT("prefill") float *prefill(u32 n, u32 want) { return forward(n, want); }
+EXPORT("prefill") float *prefill(u32 n, u32 want) { return n >= 1 && n <= PB ? forward(n, want) : 0; }
 EXPORT("block_ptr") u32 *block_ptr(void) { return blk; }
 EXPORT("block_max") u32 block_max(void) { return PB; }
 /* First G layer's first state matrix, for the architecture explainer. */
@@ -859,12 +860,13 @@ static void clear_index(void) {
 EXPORT("reset") void reset(void) {
     __builtin_memset(run, 0, persist_end - persist_start);
     clear_index();
-    info.n = 0;
+    __builtin_memset(&info, 0, sizeof info);
 }
 
 /* Reinserts every live position after a snapshot restore. */
 EXPORT("rebuild") void rebuild(void) {
     clear_index();
+    __builtin_memset(&info, 0, sizeof info); /* matches of the session that was in the engine before do not describe the restored one */
     u32 cap = cfg[C_CAP], pos = run->pos, start = pos > cap ? pos - cap + 1 : 0;
     start = start > run->doc ? start : run->doc;
     for (u32 t = start; t < pos; t++)
@@ -911,7 +913,7 @@ EXPORT("setup") u32 setup(u32 base) {
     u = take(4 * d * PB);
     big = take(4 * bs * PB);
     gout = take(4 * gs * PB);
-    scores = take(4 * cfg[C_WIN]);
+    scores = take(16 * cfg[C_WIN]); /* attend keeps one score per query head of a group (4) for every window slot */
     logits = take(4 * cfg[C_VOCAB]);
     rope_c = take(4 * HEAD_PAD * PB);
     rope_s = take(4 * HEAD_PAD * PB);
@@ -943,7 +945,8 @@ EXPORT("setup") u32 setup(u32 base) {
 /* Memory end needed to hold Echo keys and values for `positions` positions. */
 EXPORT("kv_end") u32 kv_end(u32 positions) {
     u32 cap = cfg[C_CAP];
-    return kv_start + 2 * kv_stride * (positions < cap ? positions : cap);
+    u64 end = (u64)kv_start + 2ull * kv_stride * (positions < cap ? positions : cap);
+    return end > 0xffff0000ull ? 0xffff0000u : (u32)end; /* beyond the 4 GB address space: the host's grow then fails */
 }
 EXPORT("persist_ptr") u32 persist_ptr(void) { return persist_start; }
 EXPORT("persist_bytes") u32 persist_bytes(void) { return persist_end - persist_start; }

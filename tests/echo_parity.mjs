@@ -84,4 +84,33 @@ for (const build of Object.keys(builds)) {
     }
   }
 }
+
+// Guards at the boundaries of the runtime.
+{
+  const variant = variants[2];
+  const dir = path.join(work, variant.dir);
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'model-q4.json')));
+  const bytes = fs.readFileSync(path.join(dir, 'model.q4'));
+  const wasm = fs.readFileSync(path.join(root, builds.relaxed));
+  const engine = await createEngine(wasm, manifest, bytes);
+  for (const n of engine.w.block_max() ? [0, engine.w.block_max() + 1] : []) {
+    assert.equal(engine.w.prefill(n, 1), 0, 'prefill accepted a block of ' + n);
+    assert.equal(engine.position, 0, 'a rejected block moved the position');
+  }
+  // A restore leaves no Echo matches from the session that was in the engine before.
+  for (const id of ids.slice(0, 100)) engine.step(id, false);
+  const snapshot = engine.snapshot();
+  for (const id of [20, 21, 22, 23, 20, 21, 22, 23, 20]) engine.step(id);
+  assert(engine.lastEcho().length > 0, 'the test stream has no Echo matches to go stale');
+  engine.restore(snapshot);
+  assert.equal(engine.lastEcho().length, 0, 'restore left stale Echo matches');
+  const tampered = (edit) => {
+    const m = structuredClone(manifest);
+    edit(m);
+    return createEngine(wasm, m, bytes);
+  };
+  await assert.rejects(tampered((m) => (m.tensors['blocks.0.ffn.up'].shape[0] += 2)), /rows|shape/i, 'a row count off the tile size was accepted');
+  await assert.rejects(tampered((m) => (m.config.echo_cap = 2 ** 30)), /echo/i, 'an Echo capacity beyond the limit was accepted');
+  console.log('boundary guards ok');
+}
 fs.rmSync(work, { recursive: true });

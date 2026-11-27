@@ -14,6 +14,8 @@ const SLOTS = {
   'e.null_bias': 18, 'e.out': 19,
 };
 const PER_LAYER = 20;
+const MAX_ECHO_CAP = 1 << 20;
+const GROUP_BYTES = { q4: 20, q8: 36 };
 const LAYER_TENSORS = {
   G: ['g.in', 'g.out', 'g.ba', 'g.conv', 'g.a_log', 'g.dt_bias', 'g.norm'],
   S: ['s.in', 's.out', 's.qnorm', 's.knorm'],
@@ -53,18 +55,21 @@ class Engine {
     const source = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
     this.u8.set(source, base);
     this.bindTensors(manifest, base);
-    const end = w.setup((base + bytes.byteLength + 63) & ~63);
+    const end = w.setup((base + bytes.byteLength + 63) & ~63) >>> 0;
     this.ensure(end);
     w.reset();
     this.kvBytes = w.kv_bytes_per_position();
     this.echoed = this.kvBytes > 0;
-    this.ensure(w.kv_end(1024));
+    this.ensure(this.kvEnd(1024));
   }
   view() {
     const buffer = this.w.memory.buffer;
     this.u8 = new Uint8Array(buffer);
     this.u32 = new Uint32Array(buffer);
     this.f32 = new Float32Array(buffer);
+  }
+  kvEnd(positions) {
+    return this.w.kv_end(positions) >>> 0;
   }
   ensure(end) {
     const missing = end - this.w.memory.buffer.byteLength;
@@ -80,6 +85,7 @@ class Engine {
     cfg[CONFIG.orders] = echoes ? c.orders.length : 0;
     cfg[CONFIG.body] = BITS[manifest.weights];
     cfg[CONFIG.embed] = BITS[manifest.embed];
+    if (!(c.echo_cap >= 1 && c.echo_cap <= MAX_ECHO_CAP)) throw Error('Echo capacity outside 1..' + MAX_ECHO_CAP + '.');
     if (c.orders.length > 4 || c.orders.length * c.matches > 16) throw Error('Too many Echo orders.');
     c.orders.forEach((n, i) => (cfg[CONFIG.order + i] = n));
     const kinds = new Uint8Array(w.memory.buffer, w.kinds(), 64);
@@ -95,6 +101,13 @@ class Engine {
       if (!t || t.offset + t.bytes > manifest.bytes) throw Error('Model file lacks ' + name + '.');
       return base + t.offset;
     };
+    // The kernels work on tiles of 4 rows and groups of 32 columns; a matrix that is not a multiple would read past its end.
+    for (const [name, t] of Object.entries(manifest.tensors)) {
+      if (!(t.type in GROUP_BYTES)) continue;
+      const [rows, cols] = t.shape;
+      if (t.shape.length !== 2 || rows % 4 || cols % 32 || t.bytes < (rows * cols / 32) * GROUP_BYTES[t.type])
+        throw Error('Tensor ' + name + ' has a shape the runtime cannot read (rows must be a multiple of 4, columns of 32).');
+    }
     table[c.layers * PER_LAYER] = at('embed');
     table[c.layers * PER_LAYER + 1] = at('norm');
     for (let l = 0; l < c.layers; l++) {
@@ -113,7 +126,7 @@ class Engine {
   }
   step(id, wantLogits = true) {
     if (!Number.isInteger(id) || id < 0 || id >= this.vocab) throw Error('Token outside the vocabulary: ' + id);
-    if (this.echoed) this.ensure(this.w.kv_end(this.position + 1));
+    if (this.echoed) this.ensure(this.kvEnd(this.position + 1));
     const at = this.w.step(id, wantLogits ? 1 : 0);
     return wantLogits ? new Float32Array(this.w.memory.buffer, at, this.vocab) : null;
   }
@@ -127,7 +140,7 @@ class Engine {
         const id = ids[at + i];
         if (!Number.isInteger(id) || id < 0 || id >= this.vocab) throw Error('Token outside the vocabulary: ' + id);
       }
-      if (this.echoed) this.ensure(w.kv_end(this.position + n));
+      if (this.echoed) this.ensure(this.kvEnd(this.position + n));
       this.u32.set(ids.slice(at, at + n), w.block_ptr() >> 2);
       at += n;
       const want = wantLogits && at === ids.length;
@@ -202,7 +215,7 @@ class Engine {
         h[4] !== l.tokens || h[5] !== l.kv || buffer.byteLength !== l.kvAt + l.kv)
       throw foreign;
     const bytes = new Uint8Array(buffer);
-    if (this.echoed) this.ensure(w.kv_end(h[2]));
+    if (this.echoed) this.ensure(this.kvEnd(h[2]));
     this.u8.set(bytes.subarray(HEADER, HEADER + l.persist), w.persist_ptr());
     if (this.echoed) {
       this.u8.set(bytes.subarray(l.tokensAt, l.tokensAt + l.tokens), w.tokens_ptr());
@@ -238,7 +251,7 @@ async function startHelpers(engine, module, memory, count) {
       return new Promise((resolve) => {
         const fail = () => (clearTimeout(timer), worker.terminate(), resolve(null));
         const timer = setTimeout(fail, 10000);
-        listen(worker, 'message', () => (clearTimeout(timer), resolve(worker)));
+        listen(worker, 'message', (m) => (m?.ready ? (clearTimeout(timer), resolve(worker)) : fail()));
         listen(worker, 'error', fail);
         worker.postMessage({ module, memory, id: i + 1 });
       });
