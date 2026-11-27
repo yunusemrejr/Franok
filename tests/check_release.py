@@ -12,9 +12,9 @@ VERSION = '0.6.0'
 HF_REPO = 'yunusemrejr/Franok'
 HF_FOLDER = f'releases/v{VERSION}'
 WEB_FILES = (
-    'app.mjs', 'config.mjs', 'cup.svg', 'diagram.mjs', 'engine.mjs',
+    'app.mjs', 'calculator.mjs', 'config.mjs', 'cup.svg', 'diagram.mjs', 'engine.mjs',
     'franok.wasm', 'franok-relaxed.wasm', 'franok-threads.wasm',
-    'franok-relaxed-threads.wasm', 'index.html', 'sampling.mjs',
+    'franok-relaxed-threads.wasm', 'index.html', 'language.mjs', 'sampling.mjs',
     'recall.bin', 'search-worker.mjs', 'semantic.mjs', 'session.mjs', 'store.mjs',
     'style.css', 'threads.mjs', 'tokenizer.json', 'tokenizer.mjs', 'worker.mjs',
 )
@@ -70,6 +70,13 @@ def model_url(revision, kind):
     return f'https://huggingface.co/{HF_REPO}/resolve/{revision}/{HF_FOLDER}/model.{kind}'
 
 
+def check_search(web, release, vocab):
+    search = release.get('search') or {}
+    require(search.get('url') == './recall.bin', 'Search index must use ./recall.bin')
+    require(search.get('vocab') == vocab, 'Search index vocabulary does not match the model')
+    require(sha256(web / 'recall.bin') == search.get('sha256'), 'Search index SHA-256 mismatch')
+
+
 def check_release(web, weights, deb):
     manifests, parameters = read_exports(web, verify_weights=False)
     release = read_json(web / 'release.json')
@@ -78,9 +85,7 @@ def check_release(web, weights, deb):
     require(release['architectureWindow'] == manifests['q4']['config']['window'], 'Wrong release window')
     require(release['default'] == 'q4', 'Wrong default precision')
     require('reader' not in release, 'Retired release entry')
-    search = release.get('search') or {}
-    require(search.get('vocab') == manifests['q4']['config']['vocab'], 'Search index vocabulary does not match the model')
-    require(sha256(web / 'recall.bin') == search.get('sha256'), 'Search index SHA-256 mismatch')
+    check_search(web, release, manifests['q4']['config']['vocab'])
     for kind, manifest in manifests.items():
         record = release['formats'][kind]
         path = weights / f'model.{kind}'

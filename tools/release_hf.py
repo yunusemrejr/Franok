@@ -246,7 +246,7 @@ def publish(args, mapping, formats, base_sha, run, version, stale=()):
 
 def stage_echo(args):
     from tests.check_release import (
-        FORMATS, RETIRED_FILES, VERSION, WEB_FILES, model_url, read_exports, read_json, require,
+        FORMATS, RETIRED_FILES, VERSION, WEB_FILES, check_search, model_url, read_exports, read_json, require,
     )
     import math
     import re
@@ -268,6 +268,7 @@ def stage_echo(args):
         'Tokenizer vocabulary does not match the model')
     for file in WEB_FILES:
         require((ROOT / 'web' / file).is_file(), f'Missing source web file {file}')
+    check_search(ROOT / 'web', release, manifests['q4']['config']['vocab'])
     ignored = (*RETIRED_FILES, 'installer.json')
     shutil.copytree(ROOT / 'web', args.web, ignore=shutil.ignore_patterns(*ignored))
     for kind in FORMATS:

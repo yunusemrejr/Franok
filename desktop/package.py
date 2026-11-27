@@ -109,6 +109,7 @@ Description: Local English and Turkish language model workspace
             check=True,
         )
         dest = args.out / f"franok_{version}_amd64.deb"
+        pending = Path(tmp) / dest.name
         subprocess.run(
             [
                 "dpkg-deb",
@@ -118,10 +119,11 @@ Description: Local English and Turkish language model workspace
                 "-z5",
                 "--build",
                 tree,
-                dest,
+                pending,
             ],
             check=True,
         )
+        pending.replace(dest)
         print(dest)
 
 
