@@ -268,13 +268,12 @@ def stage_echo(args):
         'Tokenizer vocabulary does not match the model')
     for file in WEB_FILES:
         require((ROOT / 'web' / file).is_file(), f'Missing source web file {file}')
-    ignored = (*RETIRED_FILES, 'recall.bin', 'semantic.mjs', 'search-worker.mjs', 'installer.json')
+    ignored = (*RETIRED_FILES, 'installer.json')
     shutil.copytree(ROOT / 'web', args.web, ignore=shutil.ignore_patterns(*ignored))
     for kind in FORMATS:
         name = f'model-{kind}.json'
         shutil.copyfile(args.export / name, args.web / name)
-    for key in ('reader', 'search'):
-        release.pop(key, None)
+    release.pop('reader', None)
     deb = f'franok_{VERSION}_amd64.deb'
     release.update(
         revision=args.revision,

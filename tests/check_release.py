@@ -15,8 +15,8 @@ WEB_FILES = (
     'app.mjs', 'config.mjs', 'cup.svg', 'diagram.mjs', 'engine.mjs',
     'franok.wasm', 'franok-relaxed.wasm', 'franok-threads.wasm',
     'franok-relaxed-threads.wasm', 'index.html', 'sampling.mjs',
-    'session.mjs', 'store.mjs', 'style.css', 'threads.mjs', 'tokenizer.json',
-    'tokenizer.mjs', 'worker.mjs',
+    'recall.bin', 'search-worker.mjs', 'semantic.mjs', 'session.mjs', 'store.mjs',
+    'style.css', 'threads.mjs', 'tokenizer.json', 'tokenizer.mjs', 'worker.mjs',
 )
 RETIRED_FILES = ('conversation.mjs', 'reader.mjs', 'reader.safetensors', 'model.json')
 
@@ -77,7 +77,10 @@ def check_release(web, weights, deb):
     require(release['parameters'] == parameters, 'Wrong release parameter count')
     require(release['architectureWindow'] == manifests['q4']['config']['window'], 'Wrong release window')
     require(release['default'] == 'q4', 'Wrong default precision')
-    require(not ({'reader', 'search'} & release.keys()), 'Retired release entries')
+    require('reader' not in release, 'Retired release entry')
+    search = release.get('search') or {}
+    require(search.get('vocab') == manifests['q4']['config']['vocab'], 'Search index vocabulary does not match the model')
+    require(sha256(web / 'recall.bin') == search.get('sha256'), 'Search index SHA-256 mismatch')
     for kind, manifest in manifests.items():
         record = release['formats'][kind]
         path = weights / f'model.{kind}'

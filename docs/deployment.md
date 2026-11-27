@@ -1,18 +1,50 @@
-# Deploying Franok
+# Deploying Franok 0.6.0
 
-The public repository holds the model, trainer, browser app, Ubuntu app and deployment hook. The website checkout uses the same history. Configure the `origin` remote for GitHub and the `namecheap` remote for the bare repository on your own cPanel account. Authentication belongs in your SSH configuration.
+Franok ships to [the website](https://franok.yunusemrevurgun.com/), the [Hugging Face model repository](https://huggingface.co/yunusemrejr/Franok/tree/main/releases/v0.6.0), and [GitHub Releases](https://github.com/yunusemrejr/Franok/releases/tag/v0.6.0). The website and Ubuntu app share the `web/` bundle. Release metadata pins the weights to a Hugging Face commit and records the SHA-256 and byte length of each asset.
+
+## Stage a release
+
+Use the [0.6.0 release script](../work/v6/publish-0.6.sh) from the repository root. It defaults to dry-run mode. A dry run can still export weights, build a package and run checks in a temporary staging directory. Use `--help` for options and stage names.
+
+1. Provide completed exports with `--export DIR` or a checkpoint directory with `--run DIR`. The `export` stage prepares Q4, Q8 and F32 weights and manifests. The `hf` stage publishes those files, the tokenizer and the licence under `releases/v0.6.0/`.
+2. Supply measured throughput and its device, plus an evaluation summary and public HTTPS report URL. The `stage` step uses the uploaded Hugging Face commit SHA to fill a copy of [`web/release.json`](../web/release.json) and writes the three format manifests into staging. Give `--revision SHA` when resuming from an existing model upload. Do not deploy the checkout's placeholder metadata.
+3. Run `preflight export hf stage deb` with `--publish` and the inputs above. The `deb` step builds the package, writes its byte length and SHA-256 into the release receipt, writes `SHA256SUMS`, and runs the release and desktop checks. Review the staged bundle and commit its exact `web/` tree on `main` before continuing.
+4. Resume with `--publish --staging DIR installer site source github local`, using the staging directory printed by the first run. `installer` mirrors the package to Hugging Face and Namecheap. `site` deploys the committed bundle. `source` mirrors the committed source to Hugging Face. `github` pushes the annotated `v0.6.0` tag, which starts the [Ubuntu release workflow](../.github/workflows/ubuntu-release.yml). `local` installs and tests the source launcher.
+
+Publish the [model card](MODEL_CARD.md) separately as the Hugging Face repository's root `README.md`. The `source` stage only updates the versioned source mirror.
+
+### Meaning-search assets
+
+The website deploys the whole committed `web/` tree. The Ubuntu packager copies its input web bundle, including `recall.bin`, `semantic.mjs`, `search-worker.mjs` and the `search` entry in `release.json`. The Hugging Face model-weight upload is separate from the app bundle.
+
+Before running the publish stages, check that staging preserves these files and `release.json.search`, and that release validation accepts them. The current `stage-echo` helper strips the assets and configuration, and the release checker rejects the `search` entry. Resolve that mismatch before building the installer or deploying the staged tree. The encoder's vocabulary size and SHA-256 must match the search metadata and assets in the bundle.
+
+## Website
+
+Configure `origin` for GitHub and `namecheap` for the dedicated bare repository on the cPanel host. Keep SSH authentication in the maintainer's SSH configuration. The proxied Cloudflare A record points to the Namecheap origin, which serves the site's own document root.
 
 ```sh
 git remote add namecheap namecheap-git:/home/ACCOUNT/repositories/franok.yunusemrevurgun.com.git
-git push origin main
-git push namecheap main
 ```
 
-Install `deploy/post-receive` as the executable post-receive hook of the dedicated bare repository. The Namecheap virtual host serves the subdomain's own document root. Its proxied Cloudflare A record points to the Namecheap origin. The hook extracts just the web assets, checks the model manifests, gives each bundle its own revision URL, then atomically replaces the homepage. Browser sessions share the hostname across revisions. The host keeps previous releases and its existing cPanel files.
+Install [the post-receive hook](../deploy/post-receive) as the executable `hooks/post-receive` in the bare repository, or use `bash deploy/publish.sh --update-hook`. That command updates the hook, pushes clean `main` to `origin` and `namecheap`, and checks the public `revision.txt`. The site deploy is triggered by `git push namecheap main`.
 
-Run `deploy/publish.sh` to push a reviewed clean main branch and verify the live revision. To undo a release, revert the release changes on main and publish that commit. The production model URL in `web/release.json` must be pinned to a Hugging Face commit. The client checks the SHA-256 in `web/model.json`. The desktop defaults to Q8 and checks the SHA-256 from `web/model-q8.json`. A source installation checks local release export manifests under `work/v*/export/` and verifies matching weight bytes before downloading. A packaged installation keeps the verified Q8 file in its user data directory.
+The hook extracts the pushed `web/` tree into a staging directory, checks the required files, and publishes it under `/r/<rev>/`. It switches the site's homepage to that revision by writing a `<base>` URL. Existing releases and the downloads directory stay in place. The site installs [the Apache configuration](../deploy/htaccess) with each revision. To roll back the site, revert the release changes on `main` and publish the revert.
+
+Cross-origin isolation lets the runtime use `SharedArrayBuffer` for up to four compute threads. Apache and Electron send both headers:
+
+```text
+Cross-Origin-Opener-Policy: same-origin
+Cross-Origin-Embedder-Policy: require-corp
+```
+
+The model fetches from Hugging Face use CORS. Keep both headers through Cloudflare; without isolation the runtime falls back to one thread. After deploying, check `revision.txt` against `git rev-parse HEAD`, then inspect the public page's response headers and confirm `crossOriginIsolated` is `true` in the browser. Load the model and send a follow-up in the same chat. On the site and in the packaged app, open Search and confirm that word matches appear by default. Enable **Search by meaning across English and Turkish** and use a query in one language to find a related turn in the other.
 
 ## Ubuntu
+
+Install the `amd64` package from GitHub Releases with `sudo apt install ./franok_0.6.0_amd64.deb`. The package registers `franok.desktop`. The Electron app prefers Q8, verifies the weight file against the recorded SHA-256 and caches it in the user's application data for offline use.
+
+For a source installation from the checkout:
 
 ```sh
 npm ci
@@ -21,18 +53,14 @@ npm run install:ubuntu -- --pin
 gtk-launch franok
 ```
 
-Omit `--pin` to register the app without adding a dock favorite. The launcher reuses an installed, root-owned Chromium sandbox helper where one is available. The renderer runs with sandboxing and context isolation. Move the checkout only after quitting Franok, then run the installer again to update the launcher path.
+Omit `--pin` to register the launcher without adding a dock favorite. If the checkout moves, quit the app and run the installer again. The renderer uses sandboxing and context isolation. The source launcher can reuse an installed root-owned Chromium sandbox helper; the `.deb` includes its own.
 
-On Ubuntu systems that restrict user namespaces, Electron checks the helper beside its executable first. The source launcher hard-links Electron into a private runtime directory alongside a link to the existing system helper. The npm distribution stays intact. A system-wide Debian installation uses the root-owned helper included in the package.
+## Ubuntu release and download mirrors
 
-## Ubuntu and media releases
+The release script invokes [the desktop packager](../desktop/package.py) with the staged `web/` bundle. The package version comes from `release.json`. The workflow checks the Debian version, byte length and SHA-256 against the tagged receipts and publishes the package with `SHA256SUMS`. The [installer mirror script](../deploy/publish-installer.sh) verifies the Namecheap copy against the same receipt.
 
-The project checkout builds the Electron installer with `npm ci`, `npx install-electron`, and `npm run package:ubuntu`. The package carries the UI, WASM runtime, the film and both subtitle tracks. It downloads the pinned Q8 file on first use, verifies its SHA-256 and stores it in the user's application data. The package registers `franok.desktop` with the application menu and Ubuntu dock. Source installations use `desktop/install.sh --pin`.
+The stable [Ubuntu download URL](https://franok.yunusemrevurgun.com/downloads/ubuntu) redirects to `/downloads/franok_0.6.0_amd64.deb`, then to the GitHub release asset. Add `?mirror=origin` to the versioned site URL to fetch the Namecheap copy. Verify that both copies match `SHA256SUMS` before announcing the release.
 
-Produce `web/installer.json` with `python3 tools/installer_receipt.py work/packages/franok_0.5.0_amd64.deb`. Publish the checksum-matched binary to the stable hosting path with `deploy/publish-installer.sh work/packages/franok_0.5.0_amd64.deb`. The hook keeps that downloads directory across code releases. After the mirror is online, create an annotated version tag on the reviewed release commit and push that tag to GitHub. The [release workflow](../.github/workflows/ubuntu-release.yml) verifies the size, SHA-256 and Debian version against the tagged receipts, then publishes the identical installer and `SHA256SUMS` on GitHub. The web workspace uses its small same-origin receipt to display the download size and digest.
+## Licence and attribution
 
-The narrated MP4, bilingual subtitles and cover frame are included in `web/media/`. These assets are versioned with the chat app. The native desktop player can seek offline. The YouTube link opens the independently published film.
-
-After the GitHub assets are verified, the public versioned download URL can redirect to the identical GitHub release asset. Large transfers from the shared hosting account can be interrupted. Append `?mirror=origin` to download the verified backup directly from Namecheap. Both locations use the checksum published in `web/installer.json`.
-
-The portfolio links to the stable [Ubuntu download](https://franok.yunusemrevurgun.com/downloads/ubuntu). Update its temporary redirect in `deploy/htaccess` after the versioned installer is available. The versioned URL also accepts `?mirror=origin` for the checksum-matched Namecheap copy.
+Franok's code and trained weights are [MIT licensed](../LICENSE). The model is by Yunus Emre Vurgun. See the [data guide](data.md) for upstream dataset licences and attribution.
