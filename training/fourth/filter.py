@@ -261,22 +261,16 @@ def run(raw_files, arithmetic, out, report, tests, test_digest, grades=(), exist
 
 
 def main():
-    from .arithmetic import generate
-
     p = argparse.ArgumentParser()
     p.add_argument("raw", nargs="*", type=Path)
-    p.add_argument("--arithmetic", type=int, default=3000)
     p.add_argument("--existing", nargs="*", type=Path, default=[], help="filtered conversation files from an earlier round, kept as they are")
-    p.add_argument("--programmatic", type=int, default=0, help="number of exact programmatic dialogues to add")
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--report", type=Path, required=True)
     p.add_argument("--grades", nargs="*", type=Path, default=[], help="JSONL verdicts from the teacher grading pass")
     p.add_argument("--no-benchmarks", action="store_true", help="skip the XQuAD and Belebele question lists (offline smoke tests only)")
     a = p.parse_args()
     tests, digest = load_tests([] if a.no_benchmarks else benchmark_questions())
-    from .dialogues import generate as dialogues
-
-    run(a.raw, generate(a.arithmetic) if a.arithmetic else [], a.out, a.report, tests, digest, a.grades, a.existing, dialogues(a.programmatic) if a.programmatic else [])
+    run(a.raw, (), a.out, a.report, tests, digest, a.grades, a.existing)
 
 
 if __name__ == "__main__":

@@ -8,6 +8,7 @@ import json
 from pathlib import Path
 import time
 import unicodedata
+from urllib.request import urlopen
 
 import numpy as np
 import pyarrow.parquet as pq
@@ -17,8 +18,34 @@ from torch.nn import functional as F
 from huggingface_hub import hf_hub_download
 from safetensors import safe_open
 from tokenizers import Tokenizer
-from training.extended.prepare import SOURCES
-from training.third.instructions import read_squad
+
+SQUAD = {
+    'en': (
+        'https://rajpurkar.github.io/SQuAD-explorer/dataset/train-v2.0.json',
+        '68dcfbb971bd3e96d5b46c7177b16c1a4e7d4bdef19fb204502738552dede002',
+    ),
+    'tr': (
+        'https://tulap.cmpe.bogazici.edu.tr/server/api/core/bitstreams/b261bb3c-6348-4b15-9ce4-7987419db1c9/content',
+        '94670715bb17cc570fea34e8d730d4fdb0569100d7927e3edf78d1beb854f5d2',
+    ),
+}
+PARALLEL = (
+    'malhajar/OpenOrca-tr',
+    'e15f1876b52e85b229a3fedcd2091ce1e26ca787',
+    'data/train-00000-of-00018-78b414d81b28197c.parquet',
+)
+
+
+def read_squad(lang, local):
+    url, checksum = SQUAD[lang]
+    if local:
+        data = local.read_bytes()
+    else:
+        with urlopen(url, timeout=60) as response:
+            data = response.read()
+    if hashlib.sha256(data).hexdigest() != checksum:
+        raise ValueError(f'Unexpected upstream {lang} SQuAD checksum')
+    return json.loads(gzip.decompress(data) if lang == 'tr' else data)['data']
 
 
 def normalize(text):
@@ -47,7 +74,7 @@ def corpus(args):
             continue
         _, tp, tq = tr[qid]
         yield "squad", number("squad:" + title.casefold()) % 40 == 0, eq, tq, ep, tp
-    repo, rev, name = SOURCES["parallel"]
+    repo, rev, name = PARALLEL
     file = hf_hub_download(repo, name, revision=rev, repo_type="dataset")
     seen = set()
     for batch in pq.ParquetFile(file).iter_batches(batch_size=256):
@@ -148,8 +175,10 @@ class Encoder(nn.Module):
         self.register_buffer("idf", torch.from_numpy(idf.copy()))
 
     def forward(self, x):
-        weights = self.idf[x].unsqueeze(-1)
-        return F.normalize((self.emb(x) * weights).sum(1), dim=-1)
+        total = F.embedding_bag(
+            x, self.emb.weight, mode='sum', per_sample_weights=self.idf[x], padding_idx=0
+        )
+        return F.normalize(total, dim=-1)
 
 
 def train(args):

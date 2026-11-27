@@ -28,9 +28,9 @@ function queue(operation) {
 }
 export async function loadSessions() {
   try {
-    const open = indexedDB.open('franok-workspace', 2);
+    const open = indexedDB.open('franok-workspace', 3);
     open.onupgradeneeded = () => {
-      for (const store of ['sessions', 'drafts'])
+      for (const store of ['sessions', 'drafts', 'states'])
         if (!open.result.objectStoreNames.contains(store))
           open.result.createObjectStore(store, { keyPath: 'id' });
     };
@@ -105,16 +105,33 @@ export function saveSession(item) {
     item.updated = snapshot.updated;
   });
 }
+export async function loadState(id, model) {
+  await chain.catch(() => {});
+  if (!db) return null;
+  const state = await request(db.transaction('states').objectStore('states').get(id));
+  return state?.model === model && state.bytes instanceof ArrayBuffer ? state : null;
+}
+export function saveState(id, model, bytes, position) {
+  return queue(async () => {
+    if (!db) throw new Error('IndexedDB is unavailable');
+    if (!(bytes instanceof ArrayBuffer) || !bytes.byteLength || !Number.isSafeInteger(position) || position < 0)
+      throw new Error('Invalid model snapshot');
+    const tx = db.transaction('states', 'readwrite'), done = completed(tx);
+    tx.objectStore('states').put({ id, model, bytes, position });
+    await done;
+  });
+}
 export function removeSession(id) {
   return queue(async () => {
     if (!db) {
       localStorage.setItem(oldKey, JSON.stringify(readOld().filter((x) => x.id !== id)));
       return;
     }
-    const tx = db.transaction(['sessions', 'drafts'], 'readwrite'),
+    const tx = db.transaction(['sessions', 'drafts', 'states'], 'readwrite'),
       done = completed(tx);
     tx.objectStore('sessions').delete(id);
     tx.objectStore('drafts').delete(id);
+    tx.objectStore('states').delete(id);
     await done;
     const legacy = readOld();
     if (legacy.some((row) => row.id === id))

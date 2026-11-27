@@ -15,6 +15,20 @@ from franok.model import Config, Franok
 from tools.reading import PEERS
 
 
+def text_window(tokenizer, values):
+    chunks = np.split(values, np.flatnonzero(values < 7))
+    segment = max(chunks, key=len)
+    text = tokenizer.decode(segment[segment >= 7].tolist())
+    words = list(re.finditer(r"\S+", text))
+    if len(words) < 60:
+        return None
+    lo, edge, end = words[1].start(), words[18].end(), words[58].end()
+    prefix, suffix = text[lo:edge], text[edge:end]
+    if "�" in prefix + suffix or len(suffix.encode()) > 900:
+        return None
+    return prefix, suffix
+
+
 def sample(data, tokenizer):
     rng = np.random.default_rng(4419073)
     for lang in ("en", "tr"):
@@ -41,22 +55,12 @@ def sample(data, tokenizer):
                 file = files[rng.integers(len(files))]
                 ids = np.memmap(file, dtype="<u2", mode="r")
                 at = int(rng.integers(len(ids) - 512))
-                values = ids[at : at + 512].astype(int)
-                chunks = np.split(values, np.flatnonzero(values < 7))
-                segment = max(chunks, key=len)
-                segment = segment[segment >= 7]
-                text = tokenizer.decode(segment.tolist())
-                words = list(re.finditer(r"\S+", text))
-                if len(words) < 60:
+                text = text_window(tokenizer, ids[at : at + 512].astype(int))
+                if text is None:
                     continue
-                lo, edge, end = words[1].start(), words[18].end(), words[58].end()
-                prefix, suffix = text[lo:edge], text[edge:end]
+                prefix, suffix = text
                 digest = hashlib.sha256((prefix + suffix).encode()).hexdigest()
-                if (
-                    digest in seen
-                    or "�" in prefix + suffix
-                    or len(suffix.encode()) > 900
-                ):
+                if digest in seen:
                     continue
                 seen.add(digest)
                 yield (
@@ -118,9 +122,17 @@ def main():
             return franok_tokenizer.decode(v)
 
         predict = model
+    data = measure(sample(a.data, franok_tokenizer), encode, decode, predict, ident, prompt_prefix)
+    a.out.parent.mkdir(exist_ok=True, parents=True)
+    a.out.write_text(json.dumps(data, indent=2) + "\n")
+    print({k: round(v["bits_per_byte"], 4) for k, v in data["summary"].items()}, flush=True)
+
+
+@torch.inference_mode()
+def measure(samples, encode, decode, predict, ident, prompt_prefix, device="cpu"):
     result = {}
     rows = []
-    for lang, name, pre, suffix, source in sample(a.data, franok_tokenizer):
+    for lang, name, pre, suffix, source in samples:
         head = encode(pre)
         allids = encode(pre + suffix)
         split_at_boundary = allids[: len(head)] != head
@@ -134,9 +146,9 @@ def main():
                 + source["sha256"]
             )
         context = prompt_prefix + allids[:-1]
-        scores = predict(torch.tensor([context]))[0, len(prompt_prefix) + len(head) - 1 :].float()
+        scores = predict(torch.tensor([context], device=device))[0, len(prompt_prefix) + len(head) - 1 :].float()
         total = F.cross_entropy(
-            scores, torch.tensor(allids[len(head) :]), reduction="sum"
+            scores, torch.tensor(allids[len(head) :], device=device), reduction="sum"
         ).item() / math.log(2)
         size = len(suffix.encode())
         rows.append(
@@ -157,10 +169,7 @@ def main():
             sums["bits"] += total
     for sums in result.values():
         sums["bits_per_byte"] = sums["bits"] / sums["bytes"]
-    data = dict(weights=ident, seed=4419073, prompt_prefix=prompt_prefix, summary=result, items=rows)
-    a.out.parent.mkdir(exist_ok=True, parents=True)
-    a.out.write_text(json.dumps(data, indent=2) + "\n")
-    print({k: round(v["bits_per_byte"], 4) for k, v in result.items()}, flush=True)
+    return dict(weights=ident, seed=4419073, prompt_prefix=prompt_prefix, summary=result, items=rows)
 
 
 if __name__ == "__main__":

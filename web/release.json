@@ -1,57 +1,44 @@
 {
-  "version": "0.5.0",
-  "window": 1024,
+  "version": "0.6.0",
   "default": "q4",
-  "systemConditioned": true,
-  "revision": "e0162a991e33ef8660c8924633f03a965f8edb08",
+  "revision": "TODO",
+  "architectureWindow": 512,
+  "parameters": "TODO",
+  "benchmark": {
+    "tokensPerSecond": "TODO",
+    "device": "TODO"
+  },
+  "evaluation": {
+    "summary": "TODO",
+    "url": "TODO"
+  },
   "formats": {
-    "fp32": {
-      "bytes": 1256251968,
-      "sha256": "419f3ad443df455110a8e0bbfbd080c040fb5ee5321f85d0e8a0f89def2f620f",
-      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/e0162a991e33ef8660c8924633f03a965f8edb08/model.safetensors"
-    },
     "q4": {
       "manifest": "./model.json",
-      "bytes": 196331520,
-      "sha256": "c8c434bf7b02506f2276aed4abbd1069fc11f73db749f8ea9d5151d969383751",
-      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/e0162a991e33ef8660c8924633f03a965f8edb08/model.q4"
+      "bytes": "TODO",
+      "sha256": "TODO",
+      "url": "TODO"
     },
     "q8": {
       "manifest": "./model-q8.json",
-      "bytes": 353355776,
-      "sha256": "d473d6447db9c535e1f224152b042631e763fa7b3ac53711f745513930dbff5e",
-      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/e0162a991e33ef8660c8924633f03a965f8edb08/model.q8"
+      "bytes": "TODO",
+      "sha256": "TODO",
+      "url": "TODO"
     }
   },
   "installer": {
-    "file": "franok_0.5.0_amd64.deb",
-    "version": "0.5.0",
-    "url": "https://franok.yunusemrevurgun.com/downloads/franok_0.5.0_amd64.deb"
-  },
-  "video": {
-    "url": "./media/franok-from-scratch.mp4",
-    "poster": "./media/franok-poster.jpg",
-    "captions": {
-      "en": "./media/franok-en.vtt",
-      "tr": "./media/franok-tr.vtt"
-    },
-    "youtube": "https://youtu.be/XtNThi_pBjM"
+    "file": "TODO",
+    "version": "TODO",
+    "url": "TODO",
+    "bytes": "TODO",
+    "sha256": "TODO"
   },
   "search": {
     "format": "franok-recall-i8-v1",
     "width": 96,
-    "vocab": 8192,
+    "vocab": 16384,
     "maxTokens": 160,
-    "sha256": "bd13993aaeb81264b3dbbbb3e4914648bfc4d8f4911a32d64071340187e25d42",
+    "sha256": "b93e5a44b03ad0622d37c76e39a14f980439bc3308a3dcc3e760560113344076",
     "url": "./recall.bin"
-  },
-  "reader": {
-    "url": "./reader.safetensors",
-    "baseSha256": "419f3ad443df455110a8e0bbfbd080c040fb5ee5321f85d0e8a0f89def2f620f",
-    "sha256": "a45f947d0fa7655f747bed2fed1cc445140a28675f7bbc06a8f7f531087f895b",
-    "width": 512,
-    "hidden": 96,
-    "max_span": 48,
-    "threshold": -0.5
   }
 }

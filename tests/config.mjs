@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import { weightFormat } from '../web/config.mjs';
+import { settings, weightFormat } from '../web/config.mjs';
+assert.equal(settings({ maxNew: 999, temperature: -1 }).maxNew, 256);
+assert.equal(settings({ temperature: -1 }).temperature, 0);
+assert.equal(settings({ recall: true, semanticRecall: true }).semanticRecall, undefined);
 const web = { default: 'q4', formats: { q4: {}, q8: {} } };
 const desktop = (memory, cores = 4) => ({
   userAgent: 'Mozilla/5.0 (X11; Linux x86_64) Chrome/130',

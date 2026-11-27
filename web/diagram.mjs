@@ -1,172 +1,180 @@
 const $ = (id) => document.getElementById(id);
-export function diagram() {
-  const slot = +$('slot').value,
-    anchor = +$('anchor').value,
-    layer = +$('layer').value;
-  for (const [id, n] of Object.entries({ slot, anchor, layer })) $(id + 'out').value = n;
-  const rotation = ((anchor >> layer % 4) + layer) % 8,
-    bank = (slot + rotation) % 8;
-  const x = (i) => 96 + 67 * i;
-  let wires = '',
-    nodes = '',
-    active = '';
-  for (let i = 0; i < 8; i++) {
-    const b = (i + rotation) % 8;
-    const d = 'M' + x(i) + ' 62 C' + x(i) + ' 109 ' + x(b) + ' 112 ' + x(b) + ' 158';
-    if (i === slot) active = '<path d="' + d + '" class="litwire"/>';
-    else wires += '<path d="' + d + '" class="wire"/>';
-    nodes +=
-      '<g class="' +
-      (i === slot ? 'litnode' : 'node') +
-      '"><rect x="' +
-      (x(i) - 19) +
-      '" y="29" width="38" height="32" rx="3"/><text x="' +
-      x(i) +
-      '" y="50">' +
-      i +
-      '</text></g>';
-    nodes +=
-      '<g class="' +
-      (i === bank ? 'litnode' : 'node') +
-      '"><rect x="' +
-      (x(i) - 23) +
-      '" y="158" width="46" height="35" rx="3"/><text x="' +
-      x(i) +
-      '" y="181">' +
-      i +
-      '</text></g>';
-  }
-  $('dial').innerHTML =
-    '<g fill="none">' +
-    wires +
-    active +
-    '</g>' +
-    nodes +
-    '<g class="diagramlabel"><text x="12" y="50">SLOT</text><text x="12" y="181">BANK</text></g>';
-  $('route').textContent = 'Token slot ' + slot + ' → bank ' + bank + ' of 8 · layer ' + layer;
+const ns = 'http://www.w3.org/2000/svg';
+const svg = (name, attrs) => {
+  const node = document.createElementNS(ns, name);
+  for (const [key, value] of Object.entries(attrs)) node.setAttribute(key, value);
+  return node;
+};
+const piece = (tok, id) => ({ 1: 'Start', 2: 'End', 5: 'EN', 6: 'TR' })[id] || tok.decode([id]).trim() || 'Space';
+const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 2 }).format;
+const probability = (v) => Number.isFinite(v) && v >= 0 && v <= 1;
+const grid = 8, pitch = 48;
+const preview = ['4', '2', '.', '…', '4', '2', '.'];
+const previewNote = 'Illustration. Run trace to see model values.';
+
+function readStep(step, index) {
+  const delta = Array.isArray(step?.delta) && step.delta.length === grid * grid &&
+    step.delta.every((v) => Number.isFinite(v) && v >= 0) ? step.delta : null;
+  const hits = Array.isArray(step?.echo) ? step.echo.filter((h) => h && Number.isInteger(h.slot) &&
+    h.slot >= 0 && h.slot < 8 && Number.isInteger(h.position) && h.position > 0 &&
+    h.position <= index && probability(h.weight)) : [];
+  const weights = new Map();
+  for (const { position, weight } of hits) weights.set(position, (weights.get(position) || 0) + weight);
+  return { delta, hits: Array.from(weights).sort((a, b) => b[1] - a[1]), null: step?.null };
 }
 
-const examples = {
-  en: 'I made coffee before the morning train.',
-  tr: 'Sabah treninden önce kahve yaptım.',
-};
-let traceLoading,
-  traceIds,
-  resetPrediction,
-  selected = -1;
-const decodePiece = new TextDecoder('utf-8', { fatal: true });
-function pieceLabel(tokenizer, id) {
-  const control = { 0: 'Pad', 1: 'Start', 2: 'End', 3: 'User', 4: 'Assistant', 5: 'EN', 6: 'TR' }[id];
-  if (control) return control;
-  try {
-    return decodePiece.decode(tokenizer.pieces[id]).replaceAll(' ', '▁');
-  } catch {
-    return Array.from(tokenizer.pieces[id], (b) => b.toString(16).padStart(2, '0')).join(' ');
+export function bindDiagram({ tokenizer, run, windowSize }) {
+  let ids = [], steps = [], labels = preview, tok, selected = 0, running = false, epoch = 0, peak = 0;
+  const input = $('traceText'), language = $('traceLanguage'), slider = $('trace-position');
+  const submit = $('run-trace'), predict = $('predictPiece'), prediction = $('predictionNote'), info = $('traceInfo');
+  const chart = $('echo-arcs'), band = $('window-band'), pieces = $('tracePieces'), odds = $('pieceOdds');
+  const rail = $('trace-rail'), matrix = $('delta-matrix'), scrubber = $('trace-scrubber'), resultBox = $('trace-result');
+  const cells = Array.from({ length: grid * grid }, (_, i) => svg('rect', {
+    x: 5 + i % grid * 12, y: 5 + Math.floor(i / grid) * 12, width: 10, height: 10, class: 'delta-cell',
+  }));
+  matrix.append(...cells, svg('path', { d: 'M2 9V2H9M95 2H102V9M102 95V102H95M9 102H2V95', class: 'delta-frame' }));
+
+  function setTape(text, live) {
+    labels = text;
+    $('trace-tape').style.setProperty('--pieces', labels.length);
+    chart.setAttribute('viewBox', `0 0 ${labels.length * pitch} 110`);
+    band.setAttribute('viewBox', `0 0 ${labels.length * pitch} 23`);
+    pieces.replaceChildren(...labels.map((label, i) => {
+      const node = document.createElement(live ? 'button' : 'span');
+      node.textContent = label;
+      if (live) {
+        node.type = 'button';
+        node.title = `Token ${i + 1}: ${label}`;
+        node.onclick = () => select(i);
+      }
+      return node;
+    }));
   }
-}
-function selectPiece(i) {
-  selected = i;
-  resetPrediction?.(i);
-  const group = Math.floor(i / 8);
-  $('slot').value = i % 8;
-  $('anchor').value = group ? traceIds[group * 8 - 1] : 0;
-  for (const [index, button] of Array.from($('tracePieces').children).entries()) {
-    button.setAttribute('aria-pressed', String(index === i));
-    button.tabIndex = index === i ? 0 : -1;
+
+  function draw(index, start, hits, delta, live) {
+    const x = (p) => (p + .5) * pitch, width = labels.length * pitch;
+    const at = x(index);
+    const marks = [svg('path', { d: `M0 106H${width}`, class: 'trace-baseline' })];
+    const matches = new Set(), values = new Set();
+    for (const [value, weight] of hits) {
+      const match = value - 1, from = x(match), to = x(value);
+      const lift = Math.min(100, 32 + Math.sqrt(index - match) * 24);
+      matches.add(match); values.add(value);
+      marks.push(svg('path', { d: `M${at} 105C${at} ${105 - lift} ${from} ${105 - lift} ${from} 105`,
+        class: 'trace-arc', 'stroke-width': 1 + Math.min(1, weight) * 2.5 }),
+      svg('path', { d: `M${from} 98v7h${to - from}m-5 -4l5 4l-5 4`, class: 'trace-value-link' }),
+      svg('circle', { cx: from, cy: 105, r: 3, class: 'trace-match-dot' }));
+    }
+    marks.push(svg('path', { d: `M${at} 96v10`, class: 'trace-head' }));
+    chart.replaceChildren(...marks);
+    const left = start * pitch + 3, right = (index + 1) * pitch - 3;
+    band.replaceChildren(svg('path', { d: `M${left} 4v8H${right}V4M${at} 12v8`, class: 'trace-window-line' }));
+    for (const [pos, node] of Array.from(pieces.children).entries()) {
+      node.dataset.state = pos === index ? 'current' : pos >= start && pos < index ? 'window' : 'other';
+      node.toggleAttribute('data-match', matches.has(pos));
+      node.toggleAttribute('data-value', values.has(pos));
+      if (live) {
+        node.setAttribute('aria-pressed', String(pos === index));
+        const note = [pos >= start && pos <= index && 'in window', matches.has(pos) && 'Echo match', values.has(pos) && 'Echo value'].filter(Boolean);
+        node.setAttribute('aria-label', `Token ${pos + 1}: ${labels[pos]}${note.length ? `, ${note.join(', ')}` : ''}`);
+      }
+    }
+    matrix.toggleAttribute('data-measured', Boolean(delta));
+    for (const [i, cell] of cells.entries()) {
+      const col = i % grid, row = Math.floor(i / grid);
+      const opacity = delta ? .12 + .88 * Math.sqrt(delta[i] / (peak || 1)) :
+        (col === 3 && row === 4) ? 1 : (col === 3 || row === 4) ? .48 : .15;
+      cell.setAttribute('opacity', opacity);
+    }
   }
-  $('traceInfo').textContent =
-    'Token ID ' +
-    traceIds[i] +
-    ' · group ' +
-    (group + 1) +
-    ' · ' +
-    (group ? 'anchor ID ' + $('anchor').value : 'first group, anchor 0');
-  diagram();
-}
-async function initTrace(predict, format, size) {
-  const [{ Tokenizer }, response] = await Promise.all([import('./tokenizer.mjs'), fetch('./tokenizer.json')]);
-  if (!response.ok) throw Error('Tokenizer unavailable');
-  const tokenizer = new Tokenizer(await response.json());
-  const lang = $('traceLanguage'),
-    field = $('traceText'),
-    pieces = $('tracePieces');
-  const note = $('predictionNote'), odds = $('pieceOdds'), button = $('predictPiece');
-  let selectionVersion = 0, measured = false;
-  const pct = new Intl.NumberFormat(undefined, { style: 'percent', maximumSignificantDigits: 3 });
-  resetPrediction = (i) => {
-    selectionVersion++;
+
+  function show(index) {
+    selected = index; slider.value = index;
+    const start = Math.max(0, index - windowSize + 1);
+    const { hits, delta, null: noMatch } = steps[index];
+    $('trace-output').textContent = `${index + 1} / ${ids.length}`;
+    slider.setAttribute('aria-valuetext', `Token ${index + 1} of ${ids.length}: ${labels[index]}`);
+    $('trace-window').textContent = `${index - start + 1} of ${windowSize} tokens in view${start ? ` · ${start} outside` : ''}`;
+    $('trace-delta').textContent = `${index + 1} ${index ? 'updates' : 'update'} · 128 × 128 per head`;
+    $('delta-source').textContent = delta ? 'Layer 1, head 1 · Mean magnitude in 16 × 16 tiles' : 'Schematic · State values unavailable';
+    const reads = hits.slice(0, 3).map(([pos, w]) => `“${labels[pos - 1]}” → “${labels[pos]}” (${percent(Math.min(1, w))})`);
+    if (hits.length > 3) reads.push(`+${hits.length - 3} more`);
+    if (probability(noMatch) && hits.length) reads.push(`No match ${percent(noMatch)}`);
+    $('trace-echo').textContent = reads.length ? reads.join(' · ') : 'No earlier match';
+    draw(index, start, hits, delta, true);
+    const current = pieces.children[index];
+    const right = current.offsetLeft + current.offsetWidth;
+    const match = hits.length && pieces.children[hits[0][0] - 1];
+    const left = match && right - match.offsetLeft <= rail.clientWidth + 1 ? match.offsetLeft : current.offsetLeft;
+    if (left < rail.scrollLeft) rail.scrollLeft = left;
+    if (right > rail.scrollLeft + rail.clientWidth) rail.scrollLeft = right - rail.clientWidth;
+    predict.disabled = running || !Number.isInteger(ids[index + 1]);
+    prediction.textContent = index + 1 === ids.length ? 'Select an earlier token to compare the prediction with the next token.' : '';
     odds.replaceChildren();
-    button.hidden = i < 0 || i + 1 >= traceIds.length;
-    note.textContent = button.hidden
-      ? (i < 0 ? 'Select a piece of text to measure its prediction.' : 'End marks the end of this example.')
-      : (measured ? 'Uses the prefix through the selected piece.' :
-        'Uses the local ' + format.toUpperCase() + ' model · ' + Math.round(size / 1e6) + ' MB on first use.');
-  };
-  button.onclick = () => {
-    const current = selectionVersion, target = traceIds[selected + 1];
-    note.textContent = 'Preparing the local model…';
-    predict(traceIds.slice(0, selected + 1), target, (message) => {
-      if (current !== selectionVersion) return;
-      if (message.kind === 'download') note.textContent = 'Downloading weights · ' + message.pct + '%';
-      if (message.kind === 'ready') note.textContent = 'Computing token probabilities…';
-      if (message.kind === 'error') note.textContent = message.message;
-      if (message.kind !== 'predicted') return;
-      measured = true;
-      odds.replaceChildren(...message.options.map(({ id, probability }) => {
-        const row = document.createElement('li'), token = document.createElement('code');
-        const bar = document.createElement('meter'), amount = document.createElement('span');
-        token.textContent = pieceLabel(tokenizer, id);
-        bar.min = 0; bar.max = 1; bar.value = probability;
-        bar.setAttribute('aria-hidden', 'true');
-        amount.textContent = pct.format(probability);
-        row.append(token, bar, amount);
-        return row;
-      }));
-      note.textContent = 'Your next piece is “' + pieceLabel(tokenizer, target) + '”. Franok gave it ' +
-        pct.format(message.targetProbability) + ' probability. Its prediction loss, −ln(p), is ' +
-        message.loss.toFixed(3) + ' nats.';
-    });
-  };
-  function render() {
-    traceIds = [1, lang.value === 'tr' ? 6 : 5, ...tokenizer.encode(field.value), 2];
-    const buttons = traceIds.map((id, i) => {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.textContent = pieceLabel(tokenizer, id);
-      b.className = id < 7 ? 'trace-control' : 'trace-piece';
-      b.setAttribute('aria-label', b.textContent + ', token ID ' + id + ', position ' + (i + 1));
-      b.onclick = () => selectPiece(i);
-      return b;
-    });
-    pieces.replaceChildren(...buttons);
-    selectPiece(Math.min(2, traceIds.length - 1));
   }
-  lang.onchange = () => {
-    if (!field.value || Object.values(examples).includes(field.value)) field.value = examples[lang.value];
-    render();
+
+  function reset() {
+    ++epoch;
+    if (labels !== preview) setTape(preview, false);
+    draw(5, 0, [[2, .7]], null, false);
+    rail.scrollLeft = 0;
+    resultBox.hidden = scrubber.hidden = true;
+    info.textContent = previewNote;
+    $('trace-window').textContent = `Direct access to the latest ${windowSize} tokens.`;
+    $('trace-delta').textContent = 'One update per token · 128 × 128 per head';
+    $('delta-source').textContent = 'Schematic';
+    $('trace-echo').textContent = 'Find a repeat. Read what followed it.';
+  }
+  setTape(preview, false); reset();
+  input.oninput = language.onchange = reset;
+  $('trace-form').onsubmit = async (event) => {
+    event.preventDefault();
+    if (running || !input.value.trim()) return;
+    reset(); running = true; submit.disabled = input.disabled = language.disabled = true;
+    info.textContent = 'Preparing the trace…';
+    try {
+      tok = await tokenizer();
+      ids = [1, language.value === 'tr' ? 6 : 5, ...tok.encode(input.value.trim())];
+      if (ids.length < 3 || ids.some((id) => !Number.isInteger(id))) throw Error('The tokenizer could not read this sentence.');
+      const result = await run({ type: 'trace', ids }, (text) => { info.textContent = text; });
+      if (!Array.isArray(result.steps) || result.steps.length !== ids.length) throw Error('The model did not return a complete trace.');
+      steps = result.steps.map(readStep);
+      peak = steps.reduce((max, step) => step.delta ? Math.max(max, ...step.delta) : max, 0);
+      setTape(ids.map((id) => piece(tok, id)), true);
+      slider.max = ids.length - 1;
+      resultBox.hidden = scrubber.hidden = false;
+      info.textContent = 'Trace complete.';
+      running = false;
+      const first = steps.findLastIndex((step, index) => index + 1 < ids.length && step.hits.length);
+      show(first < 0 ? Math.max(1, ids.length - 2) : first);
+    } catch (error) { info.textContent = error.message || 'The trace could not run.'; }
+    finally { running = false; submit.disabled = input.disabled = language.disabled = false; }
   };
-  field.oninput = render;
-  pieces.onkeydown = (e) => {
-    const step = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-    if (!step) return;
-    e.preventDefault();
-    const i = Math.max(0, Math.min(traceIds.length - 1, selected + step));
-    selectPiece(i);
-    pieces.children[i].focus();
+  function select(index) { ++epoch; show(index); }
+  slider.oninput = () => select(Number(slider.value));
+  predict.onclick = async () => {
+    if (running || !Number.isInteger(ids[selected + 1])) return;
+    const index = selected, request = epoch;
+    const stillHere = () => index === selected && request === epoch && !resultBox.hidden;
+    running = true; submit.disabled = predict.disabled = true;
+    prediction.textContent = 'Predicting on this device…';
+    odds.replaceChildren();
+    try {
+      const result = await run({ type: 'predict', ids: ids.slice(0, index + 1), target: ids[index + 1] }, (text) => {
+        if (stillHere()) prediction.textContent = text;
+      });
+      if (!stillHere()) return;
+      if (!probability(result.target?.p) || !Array.isArray(result.top)) throw Error('The model did not return predictions.');
+      prediction.textContent = 'Actual next token: ' + labels[index + 1] + ' · ' + percent(result.target.p);
+      for (const row of result.top) {
+        if (!row || !probability(row.p) || !Number.isInteger(row.id) || row.id < 0 || row.id >= tok.pieces.length) continue;
+        const li = document.createElement('li'), label = document.createElement('span'), meter = document.createElement('meter'), value = document.createElement('span');
+        label.className = 'piece-label'; label.textContent = piece(tok, row.id);
+        meter.max = 1; meter.value = row.p; meter.setAttribute('aria-hidden', 'true');
+        value.className = 'piece-percent'; value.textContent = percent(row.p);
+        li.append(label, meter, value); odds.append(li);
+      }
+    } catch (error) { if (stillHere()) prediction.textContent = error.message || 'Prediction failed.'; }
+    finally { running = false; submit.disabled = false; predict.disabled = !Number.isInteger(ids[selected + 1]); }
   };
-  for (const id of ['slot', 'anchor'])
-    $(id).addEventListener('input', () => {
-      if (selected >= 0) pieces.children[selected]?.setAttribute('aria-pressed', 'false');
-      resetPrediction(-1);
-      $('traceInfo').textContent = 'Manual routing example';
-    });
-  field.value = examples[lang.value];
-  render();
-  $('tokenExplorer').hidden = false;
-  $('tracePrediction').hidden = false;
-}
-export function openTrace(predict, format, size) {
-  traceLoading ??= initTrace(predict, format, size).catch(() => {
-    traceLoading = undefined;
-  });
 }

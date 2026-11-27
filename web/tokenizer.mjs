@@ -1,5 +1,5 @@
 const encoder = new TextEncoder(), decoder = new TextDecoder();
-const pattern = / ?[\p{L}\p{M}]+| ?\p{N}+| ?[^\s\p{L}\p{M}\p{N}]+|\s/gu;
+const pattern = / ?[\p{L}\p{M}]+| ?\p{N}| ?[^\s\p{L}\p{M}\p{N}]+|\s+(?!\S)|\s+/gu;
 
 export class Tokenizer {
   constructor(spec) {
@@ -37,7 +37,7 @@ export class Tokenizer {
   }
   decode(ids) {
     const bytes=[];
-    for(const id of ids)if(id>=7)bytes.push(...this.pieces[id]);
+    for(const id of ids)if(id>=16)bytes.push(...this.pieces[id]);
     return decoder.decode(Uint8Array.from(bytes));
   }
 }

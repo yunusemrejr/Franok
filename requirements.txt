@@ -4,3 +4,5 @@ pyarrow>=16
 tokenizers>=0.22,<0.24
 safetensors>=0.5
 huggingface_hub>=0.34
+requests
+# CUDA training also needs: flash-linear-attention

@@ -3,11 +3,11 @@ DirectoryIndex index.html
 <IfModule mod_rewrite.c>
 RewriteEngine On
 # Permanent entry point for portfolio and external links, updated with each release.
-RewriteRule ^downloads/ubuntu/?$ /downloads/franok_0.5.0_amd64.deb [R=302,L]
+RewriteRule ^downloads/ubuntu/?$ /downloads/franok_0.6.0_amd64.deb [R=302,L]
 # The stable site URL uses GitHub's release CDN for large downloads.
 # The same checksum-verified file remains on the origin as a second source.
 RewriteCond %{QUERY_STRING} !(^|&)mirror=origin(&|$) [NC]
-RewriteRule ^downloads/franok_(0\.[2345]\.0)_amd64\.deb$ https://github.com/yunusemrejr/Franok/releases/download/v$1/franok_$1_amd64.deb [R=302,L,QSD]
+RewriteRule ^downloads/franok_(0\.[23456]\.0)_amd64\.deb$ https://github.com/yunusemrejr/Franok/releases/download/v$1/franok_$1_amd64.deb [R=302,L,QSD]
 </IfModule>
 AddType application/wasm .wasm
 AddType text/javascript .mjs
@@ -18,6 +18,10 @@ AddType application/vnd.debian.binary-package .deb
 <IfModule mod_headers.c>
 Header always set X-Content-Type-Options nosniff
 Header always set Referrer-Policy strict-origin-when-cross-origin
+# Cross-origin isolation gives the page SharedArrayBuffer, which the compute threads of the runtime need. Weights fetched from
+# Hugging Face pass COEP because they are CORS requests.
+Header always set Cross-Origin-Opener-Policy same-origin
+Header always set Cross-Origin-Embedder-Policy require-corp
 Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; img-src 'self' data:; connect-src 'self' https://huggingface.co https://*.huggingface.co https://*.hf.co https://*.xethub.hf.co; worker-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'none'"
 <FilesMatch "^(index\.html|revision\.txt)$">
 Header set Cache-Control "no-cache"

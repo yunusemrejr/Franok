@@ -36,6 +36,66 @@ def meets(answer, criteria, case):
     )
 
 
+def legacy_prefix(encode, turns, lang, system, *, conditioned):
+    ids = [1, 5 if lang == "en" else 6]
+    if conditioned:
+        ids.extend(encode(system) + [2])
+    for t in turns:
+        is_user = t["role"] == "user"
+        ids.extend(([3] if is_user else [4]) + encode(t["content"]) + ([] if is_user else [2]))
+    return ids + [4]
+
+
+def choose(logits, generated, invalid, temperature, repeat_penalty, seed, *, block=True):
+    logits[list(invalid)] = -np.inf
+    if repeat_penalty and generated:
+        logits[list(set(generated[-32:]))] -= repeat_penalty
+    if block and len(generated) >= 3:
+        for k in range(3, len(generated)):
+            if generated[k - 3 : k] == generated[-3:]:
+                logits[generated[k]] = -np.inf
+    if temperature == 0:
+        return int(np.argmax(logits)), seed
+    best = np.argpartition(-logits, 48)[:48]
+    best = best[np.argsort(-logits[best])]
+    prob = np.exp((logits[best] - logits[best[0]]) / temperature, dtype="float64")
+    n = 1 + np.searchsorted(prob.cumsum(), 0.89 * prob.sum())
+    prob = prob[:n]
+    seed = (1664525 * seed + 1013904223) & 0xFFFFFFFF
+    return int(best[np.searchsorted(prob.cumsum(), (seed / 4294967296) * prob.sum())]), seed
+
+
+def conversations(cases, prefix, generate, temperature, *, peer=None, batch_size=1):
+    out = []
+    for start in range(0, len(cases), batch_size):
+        group = cases[start : start + batch_size]
+        rows = [dict(id=sc["case"], lang=sc["lang"], turns=[], checks=[]) for sc in group]
+        seeds = [17941] * len(group)
+        for j in range(max(len(sc["turns"]) for sc in group)):
+            pending = []
+            for i, (sc, row) in enumerate(zip(group, rows, strict=True)):
+                if j >= len(sc["turns"]):
+                    continue
+                lang = sc["lang"]
+                row["turns"].append(dict(role="user", content=sc["turns"][j]))
+                guide = DEFAULT[lang]
+                if peer:
+                    name = "SmolLM" if peer == "smollm2" else "LFM2"
+                    guide = guide.replace("Franok'sun", f"{name}'sin").replace("Franok", name)
+                ids = prefix(row["turns"], lang, sc.get("system", guide))
+                pending.append((i, (ids, sc.get("maxNew", 64), sc.get("temperature", temperature), seeds[i])))
+            for (i, _), (answer, count, seed) in zip(pending, generate([req for _, req in pending]), strict=True):
+                sc, row = group[i], rows[i]
+                seeds[i] = seed
+                row["turns"].append(dict(role="assistant", content=answer))
+                criteria = sc["expect"][j]
+                if peer and criteria == ["franok"]:
+                    criteria = ["smollm", "smol lm"] if peer == "smollm2" else ["lfm2", "lfm 2"]
+                row["checks"].append(dict(criterion=criteria, passed=meets(answer, criteria, sc), tokens=count))
+        out.extend(rows)
+    return out
+
+
 @torch.inference_mode()
 def main():
     p = argparse.ArgumentParser()
@@ -90,16 +150,7 @@ def main():
         invalid = {0, 1, 3, 4, 5, 6}
 
         def prefix(turns, lang, system):
-            ids = [1, 5 if lang == "en" else 6]
-            if cfg.window >= 1024:
-                ids.extend(tk.encode(system).ids + [2])
-            for t in turns:
-                ids.extend(
-                    ([3] if t["role"] == "user" else [4])
-                    + tk.encode(t["content"]).ids
-                    + ([] if t["role"] == "user" else [2])
-                )
-            ids.append(4)
+            ids = legacy_prefix(lambda text: tk.encode(text).ids, turns, lang, system, conditioned=cfg.window >= 1024)
             return (
                 ids
                 if len(ids) < cfg.window - 64
@@ -117,64 +168,20 @@ def main():
                 next_logits = prev.step(ids[0])
             return next_logits.float().numpy().copy(), prev
 
-    out = []
-    for sc in json.loads(args.cases.read_text()):
-        turns = []
-        checks = []
-        seed = 17941
-        lang = sc["lang"]
-        temp = sc.get("temperature", args.temperature)
-        for j, q in enumerate(sc["turns"]):
-            turns.append(dict(role="user", content=q))
-            guide = DEFAULT[lang]
-            if args.peer:
-                name = "SmolLM" if args.peer == "smollm2" else "LFM2"
-                guide = guide.replace("Franok'sun", f"{name}'sin").replace("Franok", name)
-            ids = prefix(turns, lang, sc.get("system", guide))
+    def generate(requests):
+        for ids, limit, temp, seed in requests:
             cache = None
             generated = []
-            for _ in range(sc.get("maxNew", 64)):
+            for _ in range(limit):
                 logits, cache = step(ids, cache)
-                logits[list(invalid)] = -np.inf
-                if generated:
-                    logits[list(set(generated[-32:]))] -= args.repeat_penalty
-                if len(generated) >= 3:
-                    for k in range(3, len(generated)):
-                        if generated[k - 3 : k] == generated[-3:]:
-                            logits[generated[k]] = -np.inf
-                if temp == 0:
-                    token = int(np.argmax(logits))
-                else:
-                    best = np.argpartition(-logits, 48)[:48]
-                    best = best[np.argsort(-logits[best])]
-                    prob = np.exp(
-                        (logits[best] - logits[best[0]]) / temp, dtype="float64"
-                    )
-                    total = prob.sum()
-                    n = 1 + np.searchsorted(prob.cumsum(), 0.89 * total)
-                    prob = prob[:n]
-                    seed = (1664525 * seed + 1013904223) & 0xFFFFFFFF
-                    token = int(
-                        best[
-                            np.searchsorted(
-                                prob.cumsum(), (seed / 4294967296) * prob.sum()
-                            )
-                        ]
-                    )
+                token, seed = choose(logits, generated, invalid, temp, args.repeat_penalty, seed)
                 if token == stop:
                     break
                 generated.append(token)
                 ids = [token]
-            answer = decode(generated).strip()
-            turns.append(dict(role="assistant", content=answer))
-            criteria = sc["expect"][j]
-            if args.peer and criteria == ["franok"]:
-                criteria = ["smollm", "smol lm"] if args.peer == "smollm2" else ["lfm2", "lfm 2"]
-            passed = meets(answer, criteria, sc)
-            checks.append(
-                dict(criterion=criteria, passed=passed, tokens=len(generated))
-            )
-        out.append(dict(id=sc["case"], lang=lang, turns=turns, checks=checks))
+            yield decode(generated).strip(), len(generated), seed
+
+    out = conversations(json.loads(args.cases.read_text()), prefix, generate, args.temperature, peer=args.peer)
     args.out.parent.mkdir(exist_ok=True, parents=True)
     args.out.write_text(
         json.dumps(

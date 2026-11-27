@@ -1,81 +1,86 @@
-// Interleave two builds on fixed token streams, with identical weights and prefix lengths.
+// Decode and prefill speed of the WASM runtime on a random-weight, full-size Franok 0.6 export.
+// Usage (repo root): node tools/benchmark_wasm.mjs [--repeat 3] [--positions 32,1000,20000] [--dir DIR]
+// Medians drift on a busy machine, so the best window and the load average are printed beside them.
+// The export is built once with the repo exporter and reused from DIR (default: the system temp folder).
+import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { createEngine } from '../web/engine.mjs';
 
-const [before, after, directory, format, output] = process.argv.slice(2);
-if (!output || !['q4', 'q8'].includes(format))
-  throw Error('Pass old.wasm new.wasm export-directory q4|q8 report.json');
-const weights = fs.readFileSync(path.join(directory, 'model.' + format));
-const manifest = JSON.parse(
-  fs.readFileSync(path.join(directory, format === 'q8' ? 'model-q8.json' : 'model.json')),
-);
-const builds = await Promise.all(
-  [before, after].map((p) => createEngine(fs.readFileSync(p), manifest, weights)),
-);
-const texts = JSON.parse(fs.readFileSync('web/tokenizer.json'));
-const { Tokenizer } = await import('../web/tokenizer.mjs');
-const tok = new Tokenizer(texts);
-const fragments = [
-  ...tok.encode('Birds have feathers. Kuşların tüyleri vardır. How do small birds keep warm at night? '),
-  ...tok.encode('Geceleri soğuktan korunabilmek için hangi özelliklerden yararlanırlar? '),
-];
-const ids = [
-  1,
-  5,
-  3,
-  ...Array.from({ length: manifest.config.window - 3 }, (_, i) => fragments[i % fragments.length]),
-];
-const lengths = [32, 256, Math.min(896, manifest.config.window - 32)];
-const rows = [];
-for (const m of builds) for (const token of ids.slice(0, 24)) m.step(token);
-for (let repeat = 0; repeat < 3; repeat++) {
-  for (const seq of lengths) {
-    const entries = [];
-    for (const id of repeat % 2 ? [1, 0] : [0, 1]) {
-      const m = builds[id];
-      m.reset();
-      const t = performance.now();
-      for (let i = 0; i < seq; i++) m.step(ids[i], false);
-      const t2 = performance.now();
-      const logits = [];
-      for (let i = 0; i < 32; i++) logits.push(m.step(ids[seq + i]).slice());
-      entries[id] = { prefillMs: t2 - t, decodeMs: performance.now() - t2, logits };
-    }
-    let common = 0,
-      maximum = 0,
-      squares = 0;
-    for (let j = 0; j < 32; j++) {
-      const a = entries[0].logits[j],
-        b = entries[1].logits[j];
-      let ix = 0,
-        iy = 0;
-      for (let k = 0; k < a.length; k++) {
-        if (a[k] > a[ix]) ix = k;
-        if (b[k] > b[iy]) iy = k;
-        const d = a[k] - b[k];
-        maximum = Math.max(maximum, Math.abs(d));
-        squares += d * d;
+const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, a, i, all) => (a.startsWith('--') ? [...pairs, [a.slice(2), all[i + 1]]] : pairs), []));
+const repeat = Number(args.repeat ?? 3);
+const threads = Number(args.threads ?? 1);
+const positions = (args.positions ?? '32,1000,20000').split(',').map(Number);
+const dir = args.dir ?? path.join(os.tmpdir(), 'franok-bench-06');
+const root = path.resolve(import.meta.dirname, '..');
+const WINDOW = 64;
+
+const BUILD = `
+import sys, torch
+from pathlib import Path
+from safetensors.torch import save_file
+from franok.echo import Config, Model
+from training.sixth.export import export
+out = Path(sys.argv[1]); run = out / 'run'; run.mkdir(parents=True, exist_ok=True)
+model = Model(Config())
+save_file({k: v.contiguous() for k, v in model.state_dict().items()}, str(run / 'model.safetensors'))
+(run / 'config.json').write_text(__import__('json').dumps(model.c.to_dict()))
+del model
+for weights in ('q4', 'q8'):
+    export(run, out, weights)
+`;
+if (!fs.existsSync(path.join(dir, 'model.q4')) || !fs.existsSync(path.join(dir, 'model.q8'))) {
+  console.log('building a random full-size export in', dir);
+  execFileSync(path.join(root, '.venv/bin/python'), ['-c', BUILD, dir], { cwd: root, stdio: 'inherit' });
+}
+
+const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
+const ids = Array.from({ length: Math.max(...positions) + WINDOW * 8 }, (_, i) => 16 + (((i % 700) * 2654435761) >>> 7) % 5000);
+
+function advance(engine, to) {
+  const from = engine.position, t = performance.now();
+  engine.feed(ids.slice(from, to));
+  return ((to - from) * 1000) / (performance.now() - t);
+}
+function decode(engine, windows) {
+  return Array.from({ length: windows }, () => {
+    const t = performance.now();
+    for (let i = 0; i < WINDOW; i++) engine.step(ids[engine.position], true);
+    return (WINDOW * 1000) / (performance.now() - t);
+  });
+}
+
+for (const build of ['baseline', 'relaxed']) {
+  const wasm = fs.readFileSync(path.join(root, build === 'relaxed' ? 'web/franok-relaxed.wasm' : 'web/franok.wasm'));
+  for (const format of ['q4', 'q8']) {
+    const manifest = JSON.parse(fs.readFileSync(path.join(dir, `model-${format}.json`)));
+    const threaded = threads > 1 ? fs.readFileSync(path.join(root, build === 'relaxed' ? 'web/franok-relaxed-threads.wasm' : 'web/franok-threads.wasm')) : null;
+    const engine = await createEngine(wasm, manifest, fs.readFileSync(path.join(dir, `model.${format}`)), { threads, threaded });
+    const row = { decode: {}, prefill: [], snapshotMB: {} };
+    for (let r = 0; r < repeat; r++) {
+      engine.reset();
+      for (const p of positions.filter((q) => q <= 1000)) {
+        const rate = advance(engine, p);
+        if (p > positions[0]) row.prefill.push(rate);
+        if (p >= 1000) row.snapshotMB[p] = engine.snapshot().byteLength / 1e6;
+        (row.decode[p] ??= []).push(...decode(engine, 1));
       }
-      common += Number(ix === iy);
     }
-    const row = {
-      repeat,
-      seq,
-      agreement: common,
-      tokens: 32,
-      maxError: maximum,
-      rmse: Math.sqrt(squares / (32 * manifest.config.vocab)),
-      before: entries[0].prefillMs,
-      after: entries[1].prefillMs,
-      decodeBefore: entries[0].decodeMs,
-      decodeAfter: entries[1].decodeMs,
-    };
-    rows.push(row);
-    console.log(JSON.stringify(row));
+    for (const p of positions.filter((q) => q > 1000)) {
+      advance(engine, p);
+      row.snapshotMB[p] = engine.snapshot().byteLength / 1e6;
+      row.decode[p] = decode(engine, Math.max(repeat, 3));
+    }
+    engine.dispose();
+    console.log(JSON.stringify({
+      build, format, fileMB: +(manifest.bytes / 1e6).toFixed(1), prefillTokPerSec: Math.round(median(row.prefill)),
+      decodeTokPerSec: Object.fromEntries(Object.entries(row.decode).map(([p, v]) => [p, +median(v).toFixed(1)])),
+      bestDecodeTokPerSec: Object.fromEntries(Object.entries(row.decode).map(([p, v]) => [p, +Math.max(...v).toFixed(1)])),
+      relaxed: engine.info.relaxed,
+      threads: engine.info.threads,
+      loadAverage: os.loadavg().map((v) => +v.toFixed(1)),
+      snapshotMB: Object.fromEntries(Object.entries(row.snapshotMB).map(([p, v]) => [p, +v.toFixed(2)])),
+    }));
   }
 }
-fs.writeFileSync(
-  output,
-  JSON.stringify({ node: process.version, format, weights: manifest.sha256, rows }, null, 2) + '\n',
-);

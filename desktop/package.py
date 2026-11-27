@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import re
 import shutil
 import subprocess
 import tempfile
@@ -31,9 +32,14 @@ def write(path, text, mode=0o644):
 def main():
     p = argparse.ArgumentParser()
     p.add_argument("--out", type=Path, default=ROOT / "work/packages")
+    p.add_argument("--web", type=Path, default=ROOT / "web", help="Prepared web release directory")
     args = p.parse_args()
     args.out.mkdir(parents=True, exist_ok=True)
-    version = json.loads((ROOT / "package.json").read_text())["version"]
+    package = json.loads((ROOT / "package.json").read_text())
+    version = json.loads((args.web / "release.json").read_text())["version"]
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version):
+        p.error("Invalid web release version")
+    package["version"] = version
     dist = ROOT / "node_modules/electron/dist"
     if (
         subprocess.check_output(["dpkg", "--print-architecture"], text=True).strip()
@@ -51,15 +57,20 @@ def main():
         app.mkdir()
         (app / "desktop").mkdir()
         for name in [
-            "package.json",
             "LICENSE",
             "desktop/main.cjs",
             "desktop/franok.png",
         ]:
             shutil.copy2(ROOT / name, app / name)
+        write(app / "package.json", json.dumps(package, indent=2) + "\n")
         shutil.copytree(
-            ROOT / "web", app / "web", ignore=shutil.ignore_patterns("installer.json")
+            args.web, app / "web", ignore=shutil.ignore_patterns("installer.json")
         )
+        # The package cannot contain its own digest/size. They belong to the site receipt.
+        release = json.loads((app / "web/release.json").read_text())
+        for key in ("bytes", "sha256"):
+            release["installer"].pop(key, None)
+        write(app / "web/release.json", json.dumps(release, indent=2) + "\n")
         # Smaller Debian package with the app's English and Turkish Electron locales.
         for file in (opt / "locales").glob("*.pak"):
             if file.name not in ["en-US.pak", "en-GB.pak", "tr.pak"]:

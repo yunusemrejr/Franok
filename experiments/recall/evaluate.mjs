@@ -2,13 +2,15 @@ import fs from 'node:fs';
 import { retrieve } from '../../web/session.mjs';
 import { Tokenizer } from '../../web/tokenizer.mjs';
 import { RecallEncoder } from '../../web/semantic.mjs';
-const root = (process.argv[2] || 'work/v3/semantic') + '/';
+const [output = 'work/v3/semantic', tokenizer = 'web/tokenizer.json',
+  cases = 'work/v3/semantic/evaluation/sets.json'] = process.argv.slice(2);
+const root = output + '/';
 const model = new RecallEncoder(
-  new Tokenizer(JSON.parse(fs.readFileSync('web/tokenizer.json'))),
+  new Tokenizer(JSON.parse(fs.readFileSync(tokenizer))),
   JSON.parse(fs.readFileSync(root + 'recall.json')),
   fs.readFileSync(root + 'recall.bin'),
 );
-const sets = JSON.parse(fs.readFileSync('work/v3/semantic/evaluation/sets.json')),
+const sets = JSON.parse(fs.readFileSync(cases)),
   result = {};
 for (const [name, set] of Object.entries(sets)) {
   const turns = set.docs.map((text) => ({ text }));
@@ -34,6 +36,7 @@ for (const [name, set] of Object.entries(sets)) {
     summary[k] = {
       top1: rows.filter((r) => r[k] === 1).length,
       top3: rows.filter((r) => r[k] <= 3).length,
+      top5: rows.filter((r) => r[k] <= 5).length,
       mrr: rows.reduce((s, r) => s + 1 / r[k], 0) / rows.length,
     };
   result[name] = { n: turns.length, queries: rows.length, summary, rows };

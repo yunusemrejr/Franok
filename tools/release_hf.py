@@ -244,7 +244,93 @@ def publish(args, mapping, formats, base_sha, run, version, stale=()):
     return info
 
 
-def publish_source():
+def stage_echo(args):
+    from tests.check_release import (
+        FORMATS, RETIRED_FILES, VERSION, WEB_FILES, model_url, read_exports, read_json, require,
+    )
+    import math
+    import re
+    from urllib.parse import urlsplit
+
+    require(re.fullmatch(r"[0-9a-f]{40}", args.revision), 'Expected a 40-character HF commit SHA')
+    require(math.isfinite(args.tokens_per_second) and args.tokens_per_second > 0,
+            'Expected positive benchmark tokens/s')
+    require(all(x.strip() and x.strip().upper() != 'TODO' for x in (args.device, args.evaluation_summary)),
+            'Expected a benchmark device and evaluation summary')
+    url = urlsplit(args.evaluation_url)
+    require(url.scheme == 'https' and url.hostname and not url.username and not url.password,
+            'Expected a public HTTPS evaluation URL')
+    manifests, parameters = read_exports(args.export)
+    release = read_json(ROOT / 'web/release.json')
+    require(release['version'] == VERSION, 'Wrong source web release version')
+    require(len(read_json(ROOT / 'web/tokenizer.json')['model']['vocab']) + len(
+        read_json(ROOT / 'web/tokenizer.json')['added_tokens']) == manifests['q4']['config']['vocab'],
+        'Tokenizer vocabulary does not match the model')
+    for file in WEB_FILES:
+        require((ROOT / 'web' / file).is_file(), f'Missing source web file {file}')
+    ignored = (*RETIRED_FILES, 'recall.bin', 'semantic.mjs', 'search-worker.mjs', 'installer.json')
+    shutil.copytree(ROOT / 'web', args.web, ignore=shutil.ignore_patterns(*ignored))
+    for kind in FORMATS:
+        name = f'model-{kind}.json'
+        shutil.copyfile(args.export / name, args.web / name)
+    for key in ('reader', 'search'):
+        release.pop(key, None)
+    deb = f'franok_{VERSION}_amd64.deb'
+    release.update(
+        revision=args.revision,
+        architectureWindow=manifests['q4']['config']['window'],
+        parameters=parameters,
+        benchmark={'tokensPerSecond': args.tokens_per_second, 'device': args.device},
+        evaluation={'summary': args.evaluation_summary, 'url': args.evaluation_url},
+        formats={kind: dict(manifest=f'./model-{kind}.json', bytes=m['bytes'], sha256=m['sha256'],
+                            url=model_url(args.revision, kind)) for kind, m in manifests.items()},
+        installer=dict(file=deb, version=VERSION,
+                       url=f'https://franok.yunusemrevurgun.com/downloads/{deb}'),
+    )
+    (args.web / 'release.json').write_text(json.dumps(release, indent=2) + '\n')
+    print(f'Staged {args.web}: {parameters:,} parameters, HF revision {args.revision}')
+
+
+def seal_echo(web, deb):
+    release_file = web / 'release.json'
+    release = json.loads(release_file.read_text())
+    if deb.name != release['installer']['file']:
+        raise ValueError('Installer filename does not match the staged release')
+    receipt = dict(file=deb.name, bytes=deb.stat().st_size, sha256=checksum(deb))
+    release['installer'].update(receipt)
+    for path, data in ((release_file, release), (web / 'installer.json', receipt)):
+        path.write_text(json.dumps(data, indent=2) + '\n')
+    (deb.parent / 'SHA256SUMS').write_text(f"{receipt['sha256']}  {deb.name}\n")
+    print(f"{receipt['sha256']}  {deb.name}")
+
+
+def publish_echo_weights(export):
+    from tests.check_release import FORMATS, HF_FOLDER, VERSION, read_exports
+
+    read_exports(export)
+    files = {name: export / name for kind in FORMATS
+             for name in (f'model-{kind}.json', f'model.{kind}')}
+    files.update({'tokenizer.json': ROOT / 'web/tokenizer.json', 'LICENSE': ROOT / 'LICENSE'})
+    return HfApi().create_commit(
+        repo_id=REPO,
+        operations=[CommitOperationAdd(path_in_repo=f'{HF_FOLDER}/{name}', path_or_fileobj=file)
+                    for name, file in files.items()],
+        commit_message=f'Publish Franok {VERSION} Echo weights',
+    )
+
+
+def publish_installer(deb):
+    from tests.check_release import VERSION
+
+    if deb.name != f'franok_{VERSION}_amd64.deb':
+        raise ValueError('Unexpected installer name')
+    return HfApi().upload_file(
+        repo_id=REPO, path_or_fileobj=deb, path_in_repo=f'desktop/{deb.name}',
+        commit_message=f'Mirror the verified Franok {VERSION} Ubuntu installer',
+    )
+
+
+def publish_source(prefix='source', *, refresh_model_card=True):
     rev = subprocess.check_output(
         ["git", "rev-parse", "HEAD"], cwd=ROOT, text=True
     ).strip()
@@ -260,10 +346,10 @@ def publish_source():
         content = subprocess.check_output(["git", "show", rev + ":" + path], cwd=ROOT)
         ops.append(
             CommitOperationAdd(
-                path_in_repo="source/" + path, path_or_fileobj=BytesIO(content)
+                path_in_repo=f"{prefix}/{path}", path_or_fileobj=BytesIO(content)
             )
         )
-        if path == "docs/MODEL_CARD.md":
+        if refresh_model_card and path == "docs/MODEL_CARD.md":
             ops.append(
                 CommitOperationAdd(
                     path_in_repo="README.md", path_or_fileobj=BytesIO(content)
@@ -276,7 +362,48 @@ def publish_source():
     )
 
 
+def echo_cli():
+    from tests.check_release import HF_FOLDER
+
+    p = argparse.ArgumentParser()
+    commands = p.add_subparsers(dest='command', required=True)
+    stage = commands.add_parser('stage-echo')
+    stage.add_argument('--export', type=Path, required=True)
+    stage.add_argument('--web', type=Path, required=True)
+    stage.add_argument('--revision', required=True)
+    stage.add_argument('--tokens-per-second', type=float, required=True)
+    stage.add_argument('--device', required=True)
+    stage.add_argument('--evaluation-summary', required=True)
+    stage.add_argument('--evaluation-url', required=True)
+    seal = commands.add_parser('seal-echo')
+    seal.add_argument('web', type=Path)
+    seal.add_argument('deb', type=Path)
+    weights = commands.add_parser('weights-echo')
+    weights.add_argument('--export', type=Path, required=True)
+    installer = commands.add_parser('installer-echo')
+    installer.add_argument('deb', type=Path)
+    commands.add_parser('source-echo')
+    args = p.parse_args()
+    try:
+        if args.command == 'stage-echo':
+            stage_echo(args)
+        elif args.command == 'seal-echo':
+            seal_echo(args.web, args.deb)
+        else:
+            info = (publish_echo_weights(args.export) if args.command == 'weights-echo' else
+                    publish_installer(args.deb) if args.command == 'installer-echo' else
+                    publish_source(f'{HF_FOLDER}/source', refresh_model_card=False))
+            print(info.oid, flush=True)
+    except (OSError, ValueError, KeyError, TypeError) as exc:
+        p.exit(1, f'Release operation failed: {exc}\n')
+
+
 if __name__ == "__main__":
+    import sys
+
+    if len(sys.argv) > 1 and sys.argv[1].endswith('-echo'):
+        echo_cli()
+        raise SystemExit
     p = argparse.ArgumentParser()
     p.add_argument("part", choices=("weights", "source"))
     p.add_argument(

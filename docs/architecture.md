@@ -1,115 +1,86 @@
-# How Franok predicts the next token
+# Franok 0.6 architecture
 
-Franok is a decoder-only language model for English and Turkish. Its anchor-rotation rule assigns work to eight independent SwiGLU networks at each of twelve layers. It uses a byte-level bilingual vocabulary fitted from scratch, grouped-query attention, rotary position embeddings, RMS normalization and tied input/output embeddings.
+Franok uses three kinds of memory to predict the next token. Sliding-window attention reads each of the last 512 tokens directly. The gated delta layers carry a fixed-size, lossy summary of everything processed so far. Echo looks for exact repeats of 1–4-token sequences in the session and reads the representation of the token that followed each match. For example, after seeing `locker 4729`, the model can use Echo when it sees `locker` again; Echo supplies evidence, not a forced copy. Its browser history is capped at 262,144 positions.
 
-A sentence first becomes a list of token IDs. For each new token, attention reads the earlier context. A routing rule chooses which bank of learned weights processes the result. After twelve layers, Franok scores the possible next tokens and the decoder picks one.
+Once the sliding window fills, the decoder has no attention pass or KV cache that grows with session length. The recurrent state has fixed shape, window attention uses a fixed-size KV ring, and Echo scores at most eight matches. Echo looks up candidates in a bounded hash index; the number of collision checks can vary. Its separate recall store grows only up to its cap. These bounds apply to the model step, not to measured browser latency or to replaying a prompt after a reset.
 
-```mermaid
-flowchart TD
-  T["English or Turkish text"] --> V["8,192-piece vocabulary"]
-  V --> E["512 features per token"]
-  E --> A["Causal attention reads the current prefix"]
-  A --> R["Anchor and position choose one of eight banks"]
-  R --> B["Selected SwiGLU bank updates the token"]
-  B -->|Next layer, through layer 12| A
-  B -->|After layer 12| P["Final norm and 8,192 next-token scores"]
-  P --> S["Sample one token and append it"]
+## Decoder and parameter count
+
+The width is 512, the vocabulary is 16,384, and the 12 layers are `GGGS GGGS GGGS`: `G` is gated delta and `S` is sliding-window attention. Layer 7 (zero-based) also has Echo. Each block applies pre-norm residual updates in order: mixer, Echo if present, then feed-forward. For input `u` to the feed-forward sub-block, SwiGLU computes `W_down(SiLU(W_gate u) ⊙ W_up u)` with intermediate width 1,408. RMSNorm is `w ⊙ x / sqrt(mean(x²) + 10⁻⁵)`. The final RMSNorm feeds `logits = E · RMSNorm(x)`, with the same embedding table `E` of shape `[16384, 512]` used for input. There is no linear bias or logit cap.
+
+| Component | Count derivation | Parameters |
+| --- | --- | ---: |
+| Tied token embedding and output | 16,384 × 512 | 8,388,608 |
+| Gated delta mixers | 9 × (5 × 512² + 2 × 512 × 4 + 3 × 512 × 4 + 128 + 2 × 4) | 11,889,864 |
+| Sliding-window mixers | 3 × (2 × 512² + 2 × 512 × 128 + 2 × 64) | 1,966,464 |
+| Echo, including its pre-norm | 4 × 512 × 128 + 2 × 64 + 2 × (8 + 11 + 1) + 512 | 262,824 |
+| SwiGLU | 12 × 3 × 512 × 1,408 | 25,952,256 |
+| Mixer and FFN pre-norms; final norm | (2 × 12 + 1) × 512 | 12,800 |
+| **Total** | | **48,472,816** |
+
+The embedding and linear matrices start at `N(0, 0.02²)`, except residual output matrices (`W_o`, `W_eo`, `W_down`), whose standard deviation is `0.02 / sqrt(2L)` for `L = 12`. RMSNorm weights start at one and Echo biases at zero.
+
+## Gated delta
+
+Each of four heads keeps a `128 × 128` matrix (key dimension by value dimension). The three 512-wide input projections for `q`, `k`, and `v` each pass through a bias-free depthwise causal convolution of width four, then SiLU. Channel `c` computes `sum_i w[c,i] z[t−3+i,c]` for `i = 0…3`, with zero history at sequence start. The heads split into `[4, 128]`; divide `q` and `k` by `sqrt(sum(x²) + 10⁻⁶)` per head. With `u` the output of the mixer pre-norm, `W_b` and `W_a` each project 512 features to four scalars:
+
+```text
+β = sigmoid(W_b u)
+g = −exp(A_log) ⊙ softplus(W_a u + dt_bias)
+S̄ = exp(g) · S_previous
+δ = β · (v − S̄ᵀ k)
+S = S̄ + k δᵀ
+o = Sᵀ q / sqrt(128)
 ```
 
-## Trace one token
+For each head, decay makes older writes fade, and the update writes the difference between the new value and what the decayed state already returns for `k`. Apply a shared 128-element RMSNorm to each readout, flatten, multiply elementwise by `SiLU(W_g u)`, then project with `W_o` (both matrices are `512 → 512`). The recurrent state and the three convolution histories start at zero. Convolution weights start uniform on `[-0.5, 0.5]`. Per head, `A_log = log(U(1,16))`; `dt = max(10⁻⁴, exp(U(log 10⁻³, log 10⁻¹)))` and `dt_bias = dt + log(−expm1(−dt))`.
 
-Suppose the previous group ends in token ID **17**. Follow slot **3** in layer **2**, counting from zero. Shift 17 right by two bits to get 4. Add the layer number to get rotation 6. Slot 3 then visits bank **(3 + 6) mod 8 = 1**. Its neighbor in slot 4 visits bank 2. Each of the other slots follows the same rotation. Attention still reads earlier positions on every layer. The banks change which feed-forward weights update each position.
+## Sliding-window attention
 
-[Watch the two-minute film on YouTube](https://youtu.be/XtNThi_pBjM) · [Download the film](../web/media/franok-from-scratch.mp4) · [Move the routing controls](https://franok.yunusemrevurgun.com/#about) · [Training stages and equations](training.md)
+Queries have shape `[8, 64]`; keys and values are `[2, 64]`. Queries and keys each have a separate learned 64-element RMSNorm, shared across their heads. RoPE rotates coordinate pair `(2j, 2j+1)` by `p · 10000^(−2j/64)`, `j = 0…31`, at absolute position `p` (zero at the start of a session). The runtime computes the angle in float64. Query head `h` uses KV head `floor(h / 4)`: it softmaxes `q·k / 8` over `p−512 < p′ ≤ p`, takes the weighted sum of `v`, then the eight outputs are concatenated and projected `512 → 512`. Gated delta and window attention do not reset or mask at internal BOS markers in a packed training row.
 
-In the interactive diagram, select a token and choose **Predict the next piece**. The app sends the prefix through the local decoder, shows the five most likely pieces and reports the probability Franok assigned to the actual next piece in your example. It uses the raw softmax over all 8,192 vocabulary entries. For example, assigning probability 0.25 to the observed piece gives a next-token loss of $-\ln(0.25)\approx 1.386$ nats. Each prediction uses the installed Q4 or Q8 weights, and editing the sentence changes the measured distribution. Chat additionally uses role markers, a system prompt and sampling controls.
+## Echo matching and readout
 
-## Routing
+At position `t`, form the suffix of length `n` ending at the current token for each `n = 1…4`. A suffix cannot start before the most recent BOS. Take the two most recent earlier equal suffixes in that document, in order. Slot `c = 2(n−1) + r` is match rank `r = 0` or `1`. Missing slots are masked. If different orders select the same position, keep both slots. The parallel PyTorch model forms exact int64 codes `sum_i id[t−i] · 16384^i`, stably sorts them by row to find equal-code predecessors, and follows the predecessor chain for the second match. It excludes previous documents and matches with `t−s ≥ 262144`.
 
-Number layers and positions from zero. For position $t$, let $g=\lfloor t/8\rfloor$ and $s=t\bmod 8$. Define $a_g=0$ for the first group and $a_g=x_{8g-1}$ for later groups, where $x$ is the input token ID. Layer $l$ chooses
+Echo projects its normalized input to `qe`, `ke`, `ve`, each `[2, 64]`. It applies separate learned 64-element RMSNorms to `qe` and `ke`, shared across heads. Per head `h`, a valid slot with match end `s` has score
 
-$$b(l,t)=\left[s+l+\left\lfloor a_g/2^{l\bmod4}\right\rfloor\right]\bmod8.$$
-
-The anchor always precedes the group. Adding a constant modulo eight permutes its eight slots, so every complete group assigns exactly one token to each bank. This holds for repeated tokens and for either language. All assignments can be calculated before the first layer. Training gathers positions in bank order, computes two batched matrix products, and restores sequence order. In autoregressive decoding a token reads only its assigned bank. A partial last group uses a subset. Right-padding to eight in the reference forward pass has no effect on earlier logits.
-
-The dependence on the previous group's last token and the fixed cyclic permutation are the design choices specific to this implementation. Content-based deterministic expert selection and balanced expert training have prior art. The permutation trades content-adaptive specialization for predictable load. [Hash Layers](https://arxiv.org/abs/2106.04426) · [BASE Layers](https://arxiv.org/abs/2103.16716)
-
-## Decoder
-
-Write $R(x)=g\odot x / \sqrt{\operatorname{mean}(x^2)+10^{-5}}$. Each block first computes $u=R(x)$ and projects $u$ into eight query heads and two key/value heads of dimension 64. Four query heads share each KV head. Rotary embeddings rotate adjacent component pairs by angle $t/10000^{2j/64}$. For each head, multiply the softmax of causally masked $QK^T/8$ by $V$. Concatenate heads, project, and add the residual to produce $z$.
-
-For bank $b(l,t)$, the second sublayer is
-
-$$x'=z+W_{d,b}\Big(\operatorname{SiLU}(W_{a,b}R(z))\odot W_{g,b}R(z)\Big).$$
-
-Each bank expands 512 features into 2,048. All projections omit bias. The final norm and token embedding transpose yield 8,192 logits. Pretraining minimizes mean next-token cross entropy. The final supervised stage masks prompt tokens and padding.
-
-| Component | Parameter count |
-|---|---:|
-| Tied token embeddings | 4,194,304 |
-| Attention projections in 12 layers | 7,864,320 |
-| Feed-forward banks in 12 layers | 301,989,888 |
-| 25 RMS scale vectors | 12,800 |
-| **Total** | **314,061,312** |
-| **Parameters on one token's path, including the vocabulary head** | **49,820,160** |
-
-The extended release trains up to 1,024 positions. The first release trained to 256. The application keeps complete saved sessions, retrieves earlier messages by term overlap weighted by inverse document frequency, and fits them into the space left by the current question and system instructions. Search returns the original saved turn and lets the user attach it to a new message. An attachment gets prompt budget first and its local citation survives a restart. A long attachment includes the passage around the search match. Recent turns stay complete whenever there is room. A long reply keeps its beginning and ending, and its citation is marked as an excerpt. The source turn stays available in full. This application feature can retrieve text older than the neural window. Approximate keyword retrieval can miss paraphrases.
-
-### How a passage can supply an exact answer
-
-The experimental passage reader shares the trained bilingual decoder. Chat uses its last state to predict another token. The reader also retains the normalized state at every position, including positions inside the source. It compares each source token with the question words and lets nearby tokens on either side help identify answer boundaries.
-
-```mermaid
-flowchart TD
-  Q["Question followed by original passage"] --> D["12 shared decoder layers"]
-  D --> H["One normalized state per token"]
-  H --> G["Vocabulary scores at the last token"]
-  G --> C["Chat generates the next piece"]
-  H --> A["Align each passage token with question tokens"]
-  A --> L["Score beginnings, endings and lengths"]
-  L --> U{"Best legal span clears the no-answer margin?"}
-  U -->|Yes| S["Copy and highlight those bytes from the source"]
-  U -->|No| N["Report that no confident quote was found"]
+```text
+score[h,c] = qe[t,h] · ke[s,h] / 8
+           + slot_bias[h,c] + dist_bias[h,min(floor(log2(t−s)),10)]
+o[h] = sum_c softmax(score)[h,c] · ve[s_c+1,h]
 ```
 
-For question keys $k_j$ and a passage query $p_i$, the alignment weights are $a_{ij}=\mathrm{softmax}_j(p_i^\top k_j/\sqrt{96})$. The head combines the aligned question vector with the decoder state, then applies short depthwise convolutions and a residual projection. A span starting at $i$ and ending at $j$ receives $s_i+e_j+\ell_{j,j-i}$. Candidate spans cover up to 48 tokens. Both byte boundaries must be valid UTF-8 character boundaries. A separate learned score represents an unanswerable question. The reported quote always comes from the original text. Selecting the right quote is a learned skill and can fail. [PyTorch readout](../franok/span.py) · [Browser readout](../web/reader.mjs)
+The softmax includes a null slot with learned score `null_bias[h]` and zero value. The three bias shapes are `[2, 8]`, `[2, 11]`, `[2]`. Scores use the match end, but values come from the following position `s+1 ≤ t`. Concatenated readouts go through `W_eo: 128 → 512`.
 
-### Finding an exact quote in a long chat
+## WASM inference and state
 
-Type `/recall train` or `/hatırla tren` in the workspace to quote your earlier messages containing that word. The application returns excerpts with links to their original turns. This search runs on the device and can reach a turn outside the last 1,024 model tokens. When you attach a turn to a new question, the neural model still has to interpret it.
+[The C decoder](../runtime/echo.c) maintains hash buckets and a ring of previous-position links per Echo order. It hashes the suffix code, follows bucket links from newest to oldest, and checks the actual token IDs at each candidate, so hash collisions cannot create matches. The token ring keeps four extra entries to reconstruct suffixes at the edge. The Echo ring stores two `[2, 64]` projections (`ke` and `ve`) as float16 per position and stops growing at 262,144 positions. The Python step reference enforces the same match horizon but uses lists rather than the WASM ring.
 
-## What happens after you press Send
+The Q4 and Q8 matrix kernels quantize activations to signed int8 `[-127,127]` in groups of 32. Each weight group has a float32 scale; Q4 stores two biased codes per byte (`code − 8`), and Q8 stores signed codes in `[-127,127]`. The integer dot products are exact for those quantized operands:
 
-On the first pass, Franok reads the prompt and saves two small vectors per key/value head at each position in each layer. A key helps a later token find relevant earlier words. A value carries information from the word it belongs to. When Franok writes its next token, it reuses those saved vectors, adds the new token's vectors, and evaluates the one bank assigned to that token. It repeats until it produces the stop token or reaches the reply limit.
+- **Q4:** pass the unsigned nibble `0…15` to the relaxed dot and subtract `8 · sum(activation)` in the widened accumulator. A two-product lane is bounded by `2 × 127 × 15 = 3,810` in magnitude, or 7,620 when two nibble halves are added, so neither operation overflows int16.
+- **Q8:** use signed weights and split each activation into `a⁺ − a⁻`, with both parts in `[0,127]`. The two-product sums and their true difference are each bounded by `2 × 127² = 32,258`; the int16 subtraction therefore gives the exact pair dot. The kernels widen to int32 before summing more pairs.
 
-The browser, Ubuntu app and Python chat command all reuse these attention values while writing a reply. The Python reference checks the cached result against a full causal pass at every generated position, including both sides of a routing-group boundary. [PyTorch decoder](../franok/incremental.py) · [Parity check](../tests/incremental.py)
+That range avoids the saturation and signedness differences that relaxed dot permits across machines. The integer sums are scaled and accumulated in float32, with floating-point contraction disabled. This does not make quantization or float16 recall equivalent to float32 inference.
 
-## Browser implementation
+[The browser engine](../web/engine.mjs) snapshots all state needed for the next step: absolute position and last BOS, recurrent matrices and convolution histories, sliding-window KV rings, Echo token and float16 projection rings. It checks the snapshot version, model fingerprint and layout on restore, then rebuilds the Echo hash index from the live ring. Weights, logits and scratch buffers are not serialized. The engine can restore state after the Echo ring wraps. If the snapshot's ring no longer holds the complete processed prefix, the worker cannot verify prefix reuse from that snapshot alone.
 
-The worker streams one checked weight file, verifies SHA-256, and reuses a cached copy where available. In the original peak-scale Q4 exporter, each group of 32 weights has a float32 scale $s=\max(|w|)/7$ and sixteen bytes of packed integer weights. Entries $j$ and $j+16$ share a byte. Each group therefore uses 20 bytes. The WebAssembly SIMD kernel quantizes input activations to signed eight-bit values per group, forms integer dot products and accumulates the rescaled products in float32. Norm scales and KV caches stay in float32. The released Q4 exporter tries several scale seeds and alternates code assignment with a least-squares scale fit, keeping the lowest squared reconstruction error for each group. Q8 stores 32 signed bytes and a float32 scale per group. Its integer limit is 127. At 1,024 tokens the twelve-layer key/value cache occupies 12 MiB. First-generation latency includes prompt processing. Device throughput varies.
+## Browser worker messages
 
-The reference parity check compares every position of a small deterministic PyTorch example with the incremental WASM decoder, including anchor changes and partial groups. The bilingual tokenizer round-trip test includes Turkish characters, punctuation, literal role-marker text, combining marks and emoji.
+[The worker](../web/worker.mjs) loads Q4 or Q8, selects relaxed SIMD if the WASM module validates, and otherwise uses SIMD128. It keeps one live engine and parks session states in a bounded snapshot cache. A generation request reuses a live or saved strict prefix of the prompt if available; otherwise it resets and replays the prompt. The [chat layout](training.md#chat-layout-and-loss) is shared with training.
 
-### Reusing work on a follow-up
+| Request | Events and payload |
+| --- | --- |
+| `load {format}` | `download {pct}` on a network download; `ready {format, relaxed, params, bytes}` |
+| `generate {session, ids, maxTokens, temperature, topP, seed?}` | `prefill {done, total}`; `token {id, text, echo?}`; `done {reason, generated, prefilled, reused, ms, tokPerSec, position}`. `ids` is the full prompt ending with `ASSISTANT`; `reason` is `end`, `limit` or `stop`. |
+| `stop` | Stops at a token boundary; generation reports `done` with `reason: 'stop'`. |
+| `snapshot {session}` / `restore {session, bytes}` | `snapshot {session, bytes: ArrayBuffer, position}` / `restored {session, position}`. A snapshot can be saved in IndexedDB. |
+| `predict {ids, target}` | `predicted {top: [{id, text, p}], target: {p, loss}}`; starts fresh. |
+| `trace {ids}` | `traced {steps: [{echo: [{slot, position, weight}], null}]}`; starts fresh. |
 
-The browser and desktop keep a RAM-only list of the token IDs represented in their key/value cache. At the next turn they compare the new prompt with those IDs until the first difference. They reuse the matching keys and values, reconstruct the active bank group's anchor, and recompute the remaining suffix. Reprocessing the final prompt token supplies fresh vocabulary scores. Changing an attachment, pin, system prompt or the language can shorten the match. Closing the worker discards the cache. A fresh computation and a reused computation produced bit-identical WASM scores in the branching-prefix checks. [Implementation](../web/engine.mjs) · [Prefix tests](../tests/prefix.mjs)
+The optional `token.echo` is `{position, weight}` for the strongest slot if its mean weight across heads is at least 0.3; `position` is the zero-based index of `s+1`. It describes attention, not proof that the sampled token was copied. Requests that fail return `error {message}`.
 
-The SIMD runtime evaluates the exponentials for SwiGLU and attention inside WebAssembly. Range reduction uses powers of two and a degree-six polynomial. A fixed-stream A/B benchmark on a Ryzen 5 7530U found median decode speedups of 1.63× for Q4 and 1.69× for Q8 after a prefix of 896 tokens. These are Node-hosted WASM measurements on one laptop. The much shorter, 32-token Q8 prefill was slightly slower. [Benchmark source](../tools/benchmark_wasm.mjs) · [Measurements](evaluation/v3/browser-runtime.json)
+Browser decode speed over a short and a long prefix, by weight format: `TODO(number: browser decode tokens per second by prefix length and quantization format)`.
 
-### Trace your own sentence
-
-In the app, open **Architecture**, choose English or Turkish and type a sentence. Select any token to follow its route. The sequence includes its start, language and end markers, as in a pretraining document. A leading ▁ marks a space. A token containing only part of a UTF-8 character appears as hexadecimal bytes. For a token in the first group the anchor is zero. In later groups the highlighted route uses the actual ID of the last token in the preceding group. Arrow keys move between pieces and the layer control changes the route. [Interactive example](https://franok.yunusemrevurgun.com/#about)
-
-### Finding a turn in a different language
-
-Open **Find in session**, enter a query and select **Search by meaning across English and Turkish**. For example, a Turkish question about a lost key can retrieve an English message about where you left it. Select **Attach** to give the decoder the original words on your next turn. The search runs on your device in a separate worker and can work before loading the chat weights.
-
-In **Session controls**, turn on **Match older context across English and Turkish** to use the same model while drafting replies. The app can retrieve up to two older turns after reserving room for the current question, attached sources, and pins. Expand **Context** under a reply to see which turns were found by meaning or by word search. Each citation opens the original message. If the small search model is unavailable, the app uses word matches and records that in the reply.
-
-The search model learns one 96-dimensional vector per Franok token. It averages the vectors of each text with inverse-document-frequency weights, then normalizes the result. Their dot product measures directional similarity. The search combines this score with BM25 word matching and a bonus for exact short names or identifiers. The table takes 819,200 bytes including its row scales. Literal search remains available for precise lookups. The decoder still reads up to 1,024 tokens per prompt. [Encoder and search implementation](../web/semantic.mjs) · [Search measurements](evaluation/v3/meaning-search.json)
-
-### Fitting four-bit weights to actual activations
-
-A four-bit field has 16 possible values. The runtime reads them as integers from −8 through 7. A signed group scale lets the exporter spend the extra integer level on whichever end of the weight distribution extends farther. For each group of 32 input channels, the calibration pass measures the matrix of average activation products, then shrinks it toward the identity. If the original weights are $w$, the integer codes are $q$ and the stored scale is $s$, the exporter minimizes $(w-sq)^T H (w-sq)$. Changing a code can compensate for errors in other channels that tend to activate together. The file layout and inference cost stay the same. Across 1,308 held-out positions from the v0.2 checkpoint, fitting all 16 codes and the correlations within each group reduced the measured Q4 divergence from 0.0351 to 0.0248 nats per token. Fitting each group a second time while accounting for the residual error of its adjacent group brought that value to 0.0229. Each group still stores just one scale and 32 four-bit codes. The calculation groups the low-probability tail into one outcome. [Calibration code](../training/calibration.py) · [Exporter](../training/export.py) · [Measurements](evaluation/v3/q4-calibration-parent.json)
-
-In the released 0.3 system, the separate full-precision span reader returned 12/64 exact English answers and 7/64 exact Turkish answers on held-out passages. The same decoder's free generation scored 1/64 and 3/64 respectively. [Outputs and quantized runtime measurements](evaluation/v3/final.md)
+The [PyTorch model](../franok/echo.py) and [weight exporter](../training/sixth/export.py) follow the contract in `work/v6/spec.md`.

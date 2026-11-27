@@ -1,29 +1,64 @@
+// Exercise the staged runtime, not the checkout runtime. Python verifies the byte digests.
+import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import {strict as assert} from 'node:assert';
-import {createEngine} from '../web/engine.mjs';
-const json=path=>JSON.parse(fs.readFileSync(path));
-const manifest=json('work/export/model.json');
-const ids=json('work/release-parity/ids.json');
-const buf=fs.readFileSync('work/release-parity/logits.f32');
-const ref=new Float32Array(buf.buffer,buf.byteOffset,buf.length/4);
-const model=await createEngine(fs.readFileSync('web/franok.wasm'),manifest,fs.readFileSync('work/export/model.q4'));
-const evals=[];let offset=0;
-for(const row of ids){
-  model.reset();let fp=0,q4=0,agree=0,cos=0;
-  for(let t=0;t<row.length-1;t++){
-    const actual=model.step(row[t]),expected=ref.subarray(offset,offset+actual.length);offset+=actual.length;
-    function stats(logits){
-      let arg=0;for(let i=1;i<logits.length;i++)if(logits[i]>logits[arg])arg=i;
-      const max=logits[arg];let z=0;for(const x of logits)z+=Math.exp(x-max);
-      return [arg,max+Math.log(z)-logits[row[t+1]]];
-    }
-    const [a,la]=stats(actual),[b,lb]=stats(expected);
-    agree+=Number(a===b);fp+=lb;q4+=la;
-    let ab=0,aa=0,bb=0;for(let i=0;i<actual.length;i++){ab+=actual[i]*expected[i];aa+=actual[i]**2;bb+=expected[i]**2;}
-    cos+=ab/Math.sqrt(aa*bb);
-  }
-  const tokens=row.length-1;evals.push({tokens,fp_nll:fp/tokens,q4_nll:q4/tokens,top1_agreement:agree/tokens,logit_cosine:cos/tokens});
+import path from 'node:path';
+import { pathToFileURL } from 'node:url';
+
+const [webArg, weights] = process.argv.slice(2);
+if (!webArg || !weights) throw Error('Usage: node tests/check_release.mjs WEB_DIR WEIGHTS_DIR');
+const web = path.resolve(webArg);
+const { createEngine } = await import(pathToFileURL(path.join(web, 'engine.mjs')));
+const { Tokenizer } = await import(pathToFileURL(path.join(web, 'tokenizer.mjs')));
+const json = (file) => JSON.parse(fs.readFileSync(path.join(web, file), 'utf8'));
+const release = json('release.json');
+const tokenizer = new Tokenizer(json('tokenizer.json'));
+const ids = [1, ...tokenizer.encode('Hello, merhaba. Hello, merhaba.')];
+assert.equal(tokenizer.pieces.length, 16384);
+assert.deepEqual(tokenizer.encode(tokenizer.decode(ids)), ids.slice(1));
+
+const baseline = fs.readFileSync(path.join(web, 'franok.wasm'));
+const relaxed = fs.readFileSync(path.join(web, 'franok-relaxed.wasm'));
+assert(WebAssembly.validate(baseline), 'Invalid baseline WASM');
+const canRelax = WebAssembly.validate(relaxed);
+
+async function smoke(format, wasm, useRelaxed) {
+  const manifest = json(release.formats[format].manifest);
+  const engine = await createEngine(wasm, manifest, fs.readFileSync(path.join(weights, `model.${format}`)));
+  assert.equal(engine.info.relaxed, useRelaxed);
+  assert.equal(engine.info.params, release.parameters);
+  assert.equal(engine.info.bytes, release.formats[format].bytes);
+  for (const id of ids.slice(0, -1)) engine.step(id, false);
+  const snapshot = engine.snapshot();
+  const last = ids.at(-1);
+  const logits = Float32Array.from(engine.step(last));
+  assert.equal(logits.length, 16384);
+  assert(logits.every(Number.isFinite), `${format}: non-finite logit`);
+  assert(logits.some((value) => value !== logits[0]), `${format}: constant logits`);
+  const echo = engine.lastEcho();
+  assert(echo.length && echo.every(({ position, weight }) => position < ids.length && weight >= 0 && weight <= 1));
+  engine.reset();
+  engine.restore(snapshot);
+  assert.equal(engine.position, ids.length - 1);
+  assert.deepEqual(engine.step(last), logits, `${format}: snapshot replay differs`);
+  console.log(`${format}: ${useRelaxed ? 'relaxed' : 'baseline'} WASM, finite logits, Echo and snapshot replay verified`);
+  return logits;
 }
-assert(evals.every(e=>e.logit_cosine>.95));
-const out={slices:['English text','English chat','Turkish text','Turkish chat'],results:evals};
-fs.writeFileSync('docs/evaluation/wasm-parity.json',JSON.stringify(out,null,2)+'\n');console.log(out);
+
+for (const format of ['q4', 'q8', 'f32']) {
+  const base = await smoke(format, baseline, false);
+  if (canRelax && format !== 'f32') {
+    const fast = await smoke(format, relaxed, true);
+    // The relaxed quantized kernel can round activations differently. Check gross divergence here;
+    // tests/echo_parity.mjs owns numerical accuracy against the PyTorch reference.
+    let cross = 0, a2 = 0, b2 = 0;
+    for (let i = 0; i < base.length; i++) {
+      cross += base[i] * fast[i];
+      a2 += base[i] ** 2;
+      b2 += fast[i] ** 2;
+    }
+    const cosine = cross / Math.sqrt(a2 * b2);
+    assert(cosine > 0.995, `${format}: WASM variants diverge (cosine ${cosine})`);
+    console.log(`${format}: baseline/relaxed logit cosine ${cosine.toFixed(6)}`);
+  }
+}
+if (!canRelax) console.log('Relaxed SIMD unsupported by this Node; baseline fallback verified');

@@ -8,7 +8,14 @@ while read -r _ rev ref; do
   stage=$(mktemp -d "$root/r/.incoming-XXXXXXXX")
   trap 'rm -rf -- "$stage"' EXIT
   git archive "$rev" web | tar -x -C "$stage" --strip-components=1
-  for file in index.html franok.wasm model.json tokenizer.json release.json; do test -s "$stage/$file"; done
+  for file in index.html franok.wasm tokenizer.json release.json; do test -s "$stage/$file"; done
+  if [[ -e $stage/model-q4.json ]]; then
+    for file in franok-relaxed.wasm franok-threads.wasm franok-relaxed-threads.wasm threads.mjs model-q4.json model-q8.json model-f32.json installer.json; do
+      test -s "$stage/$file"
+    done
+  else
+    test -s "$stage/model.json"
+  fi
   chmod 755 "$stage"
   if [[ ! -d "$root/r/$rev" ]]; then mv "$stage" "$root/r/$rev"; else rmdir "$stage" 2>/dev/null || true; fi
   # Serialize switching the entry point when pushes arrive close together.

@@ -1,4 +1,4 @@
-import { defaults, settings } from './config.mjs';
+import { defaults } from './config.mjs';
 const wordPattern = /[\p{L}\p{M}\p{N}]+/gu;
 const normalized = (s, lang) =>
   s
@@ -94,103 +94,17 @@ export function recallMessage(text, turns, lang) {
     sources: hits.map(({ index }) => sourceIds[index]),
   };
 }
-export function buildPrompt(tok, turns, lang, limit, raw = {}, systemConditioned = true, pinned = [], encoder = null) {
-  const config = settings(raw),
-    current = turns.at(-1),
-    prefix = [1, lang === 'tr' ? 6 : 5];
-  if (systemConditioned) {
-    const sys = tok
-      .encode(config.system.trim() || defaults[lang] || defaults.en)
-      .slice(0, Math.min(180, Math.floor(limit * 0.22)));
-    prefix.push(...sys, 2);
+// The whole conversation, oldest turn first, in the order training uses:
+// BOS, language, SYSTEM marker, system text and END, then USER text END and ASSISTANT text END per exchange.
+// The prompt ends with ASSISTANT so the model writes the next reply.
+const SYSTEM = 7, USER = 3, ASSISTANT = 4, END = 2;
+export function buildPrompt(tok, turns, lang, config = {}) {
+  const system = tok.encode(config.system?.trim() || defaults[lang] || defaults.en);
+  const ids = [1, lang === 'tr' ? 6 : 5, SYSTEM, ...system, END];
+  for (const turn of turns) {
+    if (!turn.text) continue;
+    ids.push(turn.role === 'user' ? USER : ASSISTANT, ...tok.encode(turn.text), END);
   }
-  const attached = Number.isInteger(current.quote) && current.quote >= 0 && current.quote < turns.length - 1;
-  const pins = [...new Set(pinned)]
-    .filter((i) => Number.isInteger(i) && i >= 0 && i < turns.length - 1)
-    .slice(-3);
-  const pinnedBudget = pins.length ? Math.min(150, Math.floor(limit * 0.17)) : 0;
-  const ids = tok.encode(current.text);
-  const cap =
-    limit - prefix.length - 2 - pinnedBudget - (attached ? Math.min(110, Math.floor(limit / 3)) : 0);
-  const tail = [3, ...ids.slice(-Math.max(1, cap)), 4];
-  let space = limit - prefix.length - tail.length;
-  const snippets = [];
-  const retrieved = [];
-  function take(index, max, focus) {
-    if (space < 4 || snippets.some((s) => s.index === index)) return;
-    const t = turns[index],
-      role = t.role === 'user' ? 3 : 4;
-    const budget = Math.min(Math.floor(max), space) - (role === 4 ? 2 : 1);
-    if (budget < 1) return;
-    const all = tok.encode(t.text);
-    let span = all;
-    if (all.length > budget) {
-      const at = locate(t.text, focus, lang);
-      if (at >= 0) {
-        const left = Math.floor(budget / 4);
-        const before = left ? tok.encode(t.text.slice(0, at)).slice(-left) : [];
-        span = [...before, ...tok.encode(t.text.slice(at)).slice(0, budget - before.length)];
-      } else {
-        const gap = tok.encode(' … ');
-        if (budget < gap.length + 6) span = all.slice(-budget);
-        else {
-          const head = Math.floor((budget - gap.length) / 3);
-          span = [...all.slice(0, head), ...gap, ...all.slice(-(budget - head - gap.length))];
-        }
-      }
-    }
-    const seq = [role, ...span, ...(role === 4 ? [2] : [])];
-    snippets.push({ index, seq, partial: span.length < all.length });
-    space -= seq.length;
-  }
-  if (attached) take(current.quote, Math.min(300, Math.ceil(limit / 3)), current.quoteFocus);
-  for (const index of pins) take(index, Math.floor(pinnedBudget / pins.length), undefined);
-  const hist = turns.slice(0, -1);
-  const recentStart = Math.max(0, hist.length - 4);
-  const stop = new Set([
-    'the',
-    'that',
-    'this',
-    'and',
-    'what',
-    'was',
-    'are',
-    'bir',
-    'biraz',
-    'için',
-    'ile',
-    'mı',
-    'mi',
-    'ne',
-  ]);
-  const search = terms(current.text, lang)
-    .filter((word) => word.length >= 3 && !stop.has(word))
-    .join(' ');
-  if (config.recall && search && recentStart && space > 48) {
-    const reserve = Math.min(164, Math.floor(space * 0.19));
-    const hits = retrieve(hist.slice(0, recentStart), encoder ? current.text : search, 2, lang, encoder);
-    for (const hit of hits) {
-      const inserted = snippets.length;
-      take(hit.index, reserve / hits.length, hit.focus);
-      if (snippets.length > inserted) retrieved.push(hit.index);
-    }
-  }
-  for (let i = hist.length - 1; i >= Math.max(0, hist.length - 24) && space >= 4; i--) {
-    // Preserve room for the question preceding a long assistant reply.
-    const keep =
-      i > 0 && hist[i].role === 'assistant' && i >= recentStart ? Math.min(160, Math.floor(space * 0.28)) : 0;
-    take(i, space - keep, undefined);
-  }
-  const ordered = snippets.sort((a, b) => a.index - b.index);
-  return {
-    ids: [...prefix, ...ordered.flatMap((s) => s.seq), ...tail],
-    used: ordered.map((s) => s.index),
-    retrieved,
-    shortened: ordered.filter((s) => s.partial).map((s) => s.index),
-    systemTokens: Math.max(0, prefix.length - 3),
-    truncated: ids.length > cap,
-  };
-}
-export function promptTokens(tok, turns, lang, limit, raw) {
-  return buildPrompt(tok, turns, lang, limit, raw).ids;
+  ids.push(ASSISTANT);
+  return { ids };
 }

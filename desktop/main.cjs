@@ -48,6 +48,8 @@ const types = {
 };
 const csp =
   "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self'; worker-src 'self'; connect-src 'self' https://huggingface.co https://*.hf.co; media-src 'self' https://franok.yunusemrevurgun.com; img-src 'self' https://franok.yunusemrevurgun.com; font-src 'self'; object-src 'none'; base-uri 'none'";
+// Cross-origin isolation for the app pages and their workers (SharedArrayBuffer for the compute threads).
+const isolation = { 'cross-origin-opener-policy': 'same-origin', 'cross-origin-embedder-policy': 'require-corp' };
 let win;
 const release = () => JSON.parse(fs.readFileSync(path.join(web, 'release.json'), 'utf8'));
 function externalUrl(href) {
@@ -214,7 +216,7 @@ if (!app.requestSingleInstanceLock()) {
           return new Response('Missing', { status: 404 });
         if (mime === 'video/mp4') return videoFile(file, req.headers.get('range'));
         return new Response(await fsp.readFile(file), {
-          headers: { 'content-type': mime, 'content-security-policy': csp },
+          headers: { 'content-type': mime, 'content-security-policy': csp, ...isolation },
         });
       } catch (e) {
         console.error('Franok resource:', e.message);

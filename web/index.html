@@ -8,15 +8,15 @@
       name="description"
       content="An open English–Turkish language model for private, on-device conversations. Use Franok in the browser or download the Ubuntu desktop app."
     />
-    <link rel="icon" href="./media/franok.png" />
+    <link rel="icon" href="./cup.svg" />
     <link rel="stylesheet" href="./style.css" />
-    <title>Franok — Workspace</title>
+    <title>Franok — on-device English and Turkish chat</title>
   </head>
   <body>
-    <a class="skip" href="#workspace">Skip to workspace</a>
+    <a class="skip" href="#workspace">Skip to content</a>
     <header class="mast">
       <a class="brand" href="#chat" aria-label="Franok workspace"
-        ><img src="./media/franok.png" alt="" width="38" height="38" /><strong>Franok</strong></a
+        ><img src="./cup.svg" alt="" width="38" height="38" /><strong>Franok</strong></a
       >
       <nav class="tabs" aria-label="Main">
         <button data-view="chat" aria-current="page">Workspace</button
@@ -37,7 +37,6 @@
         <circle cx="10.5" cy="10.5" r="6.5" />
         <path d="m16 16 5 5" />
       </symbol>
-      <symbol id="book" viewBox="0 0 24 24"><path d="M12 6c-3-2-6-2-10-1v14c4-1 7-1 10 1 3-2 6-2 10-1V5c-4-1-7-1-10 1zm0 0v14"/></symbol>
       <symbol id="tune" viewBox="0 0 24 24">
         <path d="M3 6h7m4 0h7M3 17h2m5 0h11" />
         <circle cx="12" cy="6" r="2.5" />
@@ -97,13 +96,15 @@
           <div id="stream" tabindex="0" aria-label="Messages"><div id="messages"></div></div>
           <div class="writing">
             <div id="welcome">
-              <h1><img src="./media/franok.png" alt="" width="56" height="56" />Chat with Franok</h1>
-              <p>An experimental English–Turkish model. Your messages stay on this device.</p>
+              <h1><img src="./cup.svg" alt="" width="56" height="56" />Chat with Franok</h1>
+              <p>Chat in English or Turkish without sending your messages off this device.</p>
+            </div>
+            <div id="session-memory" class="session-memory" hidden aria-label="Session memory">
+              <span><strong id="session-position">0</strong> tokens in session</span>
+              <span id="session-speed" hidden></span>
+              <span id="snapshot-status" role="status"></span>
             </div>
             <div id="bottom">
-              <div id="quotechip" hidden>
-                <span></span><button type="button" aria-label="Remove attached turn">×</button>
-              </div>
               <form id="composer">
                 <textarea
                   id="draft" disabled
@@ -120,18 +121,15 @@
                     ><button id="controls" disabled type="button" class="quiet">
                       <svg><use href="#tune" /></svg>Controls
                     </button>
-                    <button id="readerOpen" type="button" class="quiet" hidden aria-label="Ask about a passage">
-                      <svg aria-hidden="true"><use href="#book" /></svg><span>Read a passage</span>
-                    </button>
                   </div>
                   <button id="send" disabled type="submit" class="primary">
                     Send <svg><use href="#arrow" /></svg></button
-                  ><button id="stop" type="button" class="primary" hidden>Stop ■</button>
+                  ><button id="stop" type="button" class="primary" hidden>Stop</button>
                 </div>
               </form>
               <div class="statusline">
-                <span id="status" role="status">Model loads on first send.</span
-                ><span class="mono" id="precision">Q4 / WASM</span>
+                <span id="status" role="status">Download the model once; replies run on this device.</span
+                ><span id="precision">WebAssembly</span>
               </div>
             </div>
             <div id="emptylinks">
@@ -143,107 +141,65 @@
             </div>
           </div>
         </section>
-        <section id="about" class="document" hidden>
-          <div class="dochead">
-            <p class="kicker">Model architecture</p>
-            <h1>Inside Franok</h1>
-            <p>
-              A token goes through twelve layers. In each layer, it reads the words before it and uses one of
-              eight feed-forward banks to update its representation.
-            </p>
-          </div>
-          <div class="film" id="film" hidden>
-            <video id="explainer" controls preload="none" playsinline></video>
-            <div><b>Franok, from scratch</b><a id="youtube" href="#" hidden>Watch on YouTube ↗</a></div>
-          </div>
-          <h2>Trace one token</h2>
-          <p>
-            Select a piece of text to see which bank reads it. Start and language markers count as positions. Each full group of eight sends one token to each bank.
-          </p>
-          <div class="figure">
-            <div class="token-explorer" id="tokenExplorer" hidden>
-              <label for="traceText">Try a sentence</label>
-              <div class="trace-input"><input id="traceText" maxlength="180" type="text" spellcheck="false" />
-                <select id="traceLanguage" aria-label="Example language"><option value="en">English</option><option value="tr">Türkçe</option></select></div>
-              <div id="tracePieces" role="group" aria-label="Token pieces"></div>
-              <p id="traceInfo" aria-live="polite"></p>
+        <section id="about" class="document architecture" hidden aria-labelledby="architecture-title">
+          <header class="dochead">
+            <h1 id="architecture-title">Three ways to remember</h1>
+            <p>Read one sentence token by token and see how Franok keeps track of it.</p>
+            <p id="model-facts" hidden></p>
+          </header>
+          <section class="memory-lab" aria-label="Trace a sentence">
+            <form id="trace-form">
+              <label for="traceText">Sentence to trace</label>
+              <div class="trace-input">
+                <input id="traceText" required maxlength="180" value="The code is 42. The code is 42." spellcheck="false" />
+                <select id="traceLanguage" aria-label="Sentence language"><option value="en">English</option><option value="tr">Türkçe</option></select>
+                <button class="primary" id="run-trace" type="submit">Run trace</button>
+              </div>
+            </form>
+            <p id="traceInfo" role="status">Illustration. Run trace to see model values.</p>
+            <div class="trace-step" id="trace-scrubber" hidden>
+              <label for="trace-position">Token <output id="trace-output" for="trace-position" aria-live="off"></output></label>
+              <input type="range" id="trace-position" min="0" max="0" value="0" />
             </div>
-            <svg
-              id="dial"
-              viewBox="0 0 660 220"
-              role="img"
-              aria-label="Live diagram of eight token slots routed to eight feed-forward banks"
-            ></svg>
-            <div class="controls">
-              <label
-                >Token slot <output id="slotout">0</output
-                ><input id="slot" type="range" min="0" max="7" value="0" /></label
-              ><label
-                >Previous token ID <output id="anchorout">0</output
-                ><input id="anchor" type="range" min="0" max="8191" value="0" /></label
-              ><label
-                >Layer <output id="layerout">0</output
-                ><input id="layer" type="range" min="0" max="11" value="0"
-              /></label>
+            <div class="memory-print">
+              <div class="read-track">
+                <div class="echo-readout">
+                  <h2>Echo</h2><p id="trace-echo">Find a repeat. Read what followed it.</p>
+                </div>
+                <div class="trace-rail" id="trace-rail">
+                  <div class="trace-tape" id="trace-tape">
+                    <svg id="echo-arcs" aria-hidden="true" preserveAspectRatio="none"></svg>
+                    <div id="tracePieces" role="group" aria-label="Tokens"></div>
+                    <svg id="window-band" aria-hidden="true" preserveAspectRatio="none"></svg>
+                  </div>
+                </div>
+                <div class="window-readout">
+                  <h2>Sliding window</h2><p id="trace-window">Direct access to the latest <span data-window></span> tokens.</p>
+                </div>
+              </div>
+              <div class="delta-plate">
+                <h2>Delta memory</h2>
+                <svg id="delta-matrix" viewBox="0 0 104 104" aria-hidden="true"></svg>
+                <p id="trace-delta">One update per token; the matrix stays 128 × 128 per head.</p>
+                <p id="delta-source">Schematic</p>
+              </div>
             </div>
-            <p id="route" aria-live="polite"></p>
-            <div class="trace-prediction" id="tracePrediction" hidden>
+            <div id="trace-result" class="trace-prediction" hidden>
               <button type="button" class="secondary" id="predictPiece">Predict the next piece</button>
               <p id="predictionNote" role="status"></p>
               <ol id="pieceOdds" aria-label="Most likely next token pieces"></ol>
             </div>
-          </div>
-          <details open>
-            <summary>Why eight banks?</summary>
-            <p>
-              Franok has 314 million learned parameters. About 50 million participate in one token’s
-              prediction. The rotation sends one slot to each bank in every full group. This gives the model
-              more stored weights than it has to read for a single token.
-            </p>
+          </section>
+          <details class="memory-notes">
+            <summary>Where these sit in the model</summary>
+            <dl>
+              <div><dt>Sliding window</dt><dd>Three of Franok’s twelve layers use sliding-window attention.</dd></div>
+              <div><dt>Delta memory</dt><dd>Each of nine layers keeps four matrices. Each token decays the previous state and writes a correction to it.</dd></div>
+              <div><dt>Echo</dt><dd>In layer eight, Echo finds up to two earlier exact matches for each suffix length from one to four tokens. It reads the token after each match and can also give weight to no match.</dd></div>
+            </dl>
           </details>
-          <details>
-            <summary>Where does the next word come from?</summary>
-            <p>
-              The tokenizer splits text into pieces. Attention weighs earlier pieces by their relevance. A
-              gated feed-forward bank transforms the result. After twelve layers, the model assigns a
-              probability to each of 8,192 possible next pieces.
-            </p>
-          </details>
-          <details>
-            <summary>How did it learn to answer?</summary>
-            <ol class="training-stages">
-              <li><b>Read both languages.</b> The decoder started with random weights. At each position it tried to predict the next piece of open English or Turkish text. Giving the observed piece a higher probability reduced its training loss.</li>
-              <li><b>Practice conversation.</b> Supervised tuning trained all layers on assistant replies. Earlier turns and system instructions were visible while the model learned which words should follow.</li>
-              <li><b>Compare replies.</b> Two low-rank adapters tuned dialogue and the choice between a supported answer and an alternative. These small updates can be inspected separately.</li>
-              <li><b>Learn from its own attempts.</b> Franok sampled six answers to a prompt. Reinforcement learning compared their rewards within the group and adjusted another adapter.</li>
-              <li><b>Practice with a teacher.</b> Larger open models, Gemma 4 26B and 31B, wrote practice conversations about everyday chat, and a grading pass removed the weak ones. A programmatic set taught Franok its own name and maker. Franok also practiced answering from a given passage and keeping counts and object locations straight, using generated dialogues whose answers are known exactly.</li>
-            </ol>
-            <p><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/training.md">Training equations, data and Colab steps ↗</a></p>
-          </details>
-          <details>
-            <summary>What does the app remember?</summary>
-            <p id="memory-copy"></p>
-          </details>
-          <details>
-            <summary>How well does Franok hold a conversation?</summary>
-            <p>
-              A judge model that could not see which system wrote each reply read 50 held-out chat turns in
-              English and Turkish. It found 25 of Franok's replies sensible and on topic, and 14 that did
-              everything the turn asked. Greetings, questions about itself and simple follow-ups usually work;
-              facts, sums and step-by-step advice are often wrong. The published transcripts show each prompt,
-              the answer and the verdict.
-              <a href="https://github.com/yunusemrejr/Franok/blob/main/docs/evaluation/v5/final.md">Read the test conversations ↗</a>
-            </p>
-          </details>
-          <details id="readerAbout" hidden>
-            <summary>How does Franok find a quotation?</summary>
-            <p>In passage mode, Franok reads the question before the source. A separate trained layer scores the start and end of possible quotes. When the best span clears its confidence threshold, the app highlights those exact bytes in the original text. Ordinary chat uses next-token generation.</p>
-          </details>
-          <div class="doclinks">
-            <a href="https://github.com/yunusemrejr/Franok/blob/main/docs/architecture.md"
-              >Equations and implementation ↗</a
-            ><a href="https://huggingface.co/yunusemrejr/Franok">Training and evaluation ↗</a>
-          </div>
+          <p id="eval-facts" hidden></p>
+          <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok">Source on GitHub ↗</a><a href="https://huggingface.co/yunusemrejr/Franok">Franok on Hugging Face ↗</a></div>
         </section>
         <section id="downloads" class="document" hidden>
           <div class="dochead">
@@ -254,7 +210,7 @@
             </p>
           </div>
           <div class="downloadmain">
-            <div class="appicon"><img src="./media/franok.png" alt="Franok's smiling coffee cup" /></div>
+            <div class="appicon"><img src="./cup.svg" alt="Franok's smiling coffee cup" /></div>
             <div>
               <h2>Linux desktop</h2>
               <p id="packageinfo">Ubuntu · 64-bit x86</p>
@@ -263,14 +219,14 @@
               ><svg><use href="#down" /></svg>Download .deb</a
             >
           </div>
-          <p id="installhelp"></p>
-          <details>
+          <p id="installhelp">Open the downloaded package in Ubuntu App Center.</p>
+          <details hidden>
             <summary>Verify the installer</summary>
             <code id="debsha"></code>
           </details>
           <h2>Model files</h2>
           <p>
-            The downloads share the same training lineage. The first download happens before local inference.
+            Q4 is the smaller file; Q8 keeps more precision.
           </p>
           <div id="weightfiles" class="filelist"></div>
           <div class="doclinks">
@@ -295,17 +251,6 @@
       </p>
       <div id="matches"></div>
     </dialog>
-    <dialog id="readingDialog" aria-labelledby="readingTitle">
-      <form id="readingForm">
-        <div class="dialogtitle"><h2 id="readingTitle">Ask about a passage</h2><button type="button" data-close class="icon" aria-label="Close passage reader">×</button></div>
-        <label for="sourceText" id="sourceLabel">Source passage</label>
-        <textarea id="sourceText" required rows="6" maxlength="32000" spellcheck="false"></textarea>
-        <label for="sourceQuestion" id="questionLabel">Question</label>
-        <input id="sourceQuestion" type="text" required maxlength="2000" />
-        <p class="hint" id="readerHint">Franok looks for a short answer it can quote directly from this text.</p>
-        <div class="dialogfoot"><button id="readSource" type="submit" class="primary">Find answer</button></div>
-      </form>
-    </dialog>
     <dialog id="prefs">
       <form id="prefsform">
         <div class="dialogtitle">
@@ -324,13 +269,8 @@
             ><input id="topp" type="range" min=".15" max="1" step=".01" /></label
           ><label>Maximum output tokens<input id="tokens" type="number" min="8" max="256" required /></label>
         </div>
-        <label class="check"
-          ><input id="casual" type="checkbox" />Help with standalone greetings and unclear replies</label
-        ><label class="check"
-          ><input id="calc" type="checkbox" />Use the local calculator for arithmetic expressions</label
-        ><label class="check"><input id="recall" type="checkbox" />Retrieve related earlier turns</label
-        ><label class="check" id="contextMeaningField" hidden><input id="contextMeaning" type="checkbox" />Match older context across English and Turkish</label
-        ><label class="check"><input id="enter" type="checkbox" />Send with Enter</label>
+        <label class="check"><input id="calc" type="checkbox" />Use the local calculator for arithmetic expressions</label>
+        <label class="check"><input id="enter" type="checkbox" />Send with Enter</label>
         <div class="dialogfoot">
           <button type="button" class="quiet" id="resetprefs">Restore defaults</button
           ><button class="primary" type="submit">Save controls</button>
@@ -354,7 +294,7 @@
     </dialog>
     <dialog id="confirmdelete">
       <h2>Delete this session?</h2>
-      <p>The transcript and its settings will be removed from this device.</p>
+      <p>The transcript, settings, and saved model state will be removed from this device.</p>
       <div class="dialogfoot">
         <button data-close class="secondary">Cancel</button
         ><button id="reallydelete" class="danger">Delete session</button>

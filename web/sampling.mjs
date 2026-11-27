@@ -10,7 +10,8 @@ export function sampleToken(logits, generated, options, random = Math.random) {
   }
   const best = [];
   for (let i = 2; i < logits.length; i++) {
-    if ((i < 7 && i !== 2) || banned.has(i)) continue;
+    // Reserved ids (below 16) are never written; END stays available to finish the reply.
+    if ((i < 16 && i !== 2) || banned.has(i)) continue;
     const value = logits[i] - (recent.has(i) ? 0.55 : 0);
     if (best.length === 48 && value <= best[47][1]) continue;
     let j = best.length;

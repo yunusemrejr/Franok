@@ -1,179 +1,278 @@
 import { createEngine } from './engine.mjs';
 import { Tokenizer } from './tokenizer.mjs';
-import { buildPrompt } from './session.mjs';
-import { settings } from './config.mjs';
 import { sampleToken } from './sampling.mjs';
-let model, tok, release, wasmBytes, readout, recallEncoder, recallSession, previousTurns = [];
-const tell = (kind, values = {}) => postMessage({ kind, ...values });
+
+const END = 2;
+const ECHO_THRESHOLD = 0.3;
+const KEPT_SESSIONS = 3;
+const PREFILL_CHUNK = 16;
+let engine, tok;
+let loading, busy = false, stopped = false;
+let live = null; // { session, tokens } describes the state inside the engine
+const stored = new Map(); // session -> up to two { tokens, snap }, the newest last; sessions in order of use
+const tell = (type, values = {}, transfer = []) => postMessage({ type, ...values }, transfer);
+
 async function read(url, label) {
   const r = await fetch(url);
   if (!r.ok) throw Error(label + ' returned HTTP ' + r.status + '.');
   return r;
 }
-let loading;
-const load = (format) => (loading ||= fetchModel(format).catch((e) => ((loading = null), Promise.reject(e))));
+const hex = async (bytes) =>
+  Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (x) => x.toString(16).padStart(2, '0')).join('');
+
+// Compute threads need shared memory, which the page only gets when it is cross-origin isolated.
+const computeThreads = () =>
+  globalThis.crossOriginIsolated === true && typeof SharedArrayBuffer !== 'undefined'
+    ? Math.min(4, (navigator.hardwareConcurrency || 1) - 1)
+    : 1;
+
+async function runtime() {
+  const get = async (name) => (await read('./' + name, 'Runtime')).arrayBuffer();
+  const fast = await get('franok-relaxed.wasm');
+  const relaxed = WebAssembly.validate(fast);
+  const threads = computeThreads();
+  const threaded = threads > 1 ? await get(relaxed ? 'franok-relaxed-threads.wasm' : 'franok-threads.wasm').catch(() => null) : null;
+  return { single: relaxed ? fast : await get('franok.wasm'), threaded, threads };
+}
+
+async function download(response, size) {
+  const reader = response.body.getReader(), bytes = new Uint8Array(size);
+  let at = 0, last = -1;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    if (at + value.length > size) throw Error('Unexpected model length.');
+    bytes.set(value, at);
+    at += value.length;
+    const pct = Math.floor((100 * at) / size);
+    if (pct !== last) tell('download', { pct: (last = pct) });
+  }
+  if (at !== size) throw Error('Incomplete model download. Please retry.');
+  return bytes.buffer;
+}
+
 async function fetchModel(chosen) {
-  if (model) return;
-  release = await (await read('./release.json', 'Release manifest')).json();
+  const release = await (await read('./release.json', 'Release manifest')).json();
   const format = release.formats?.[chosen] ? chosen : release.default || 'q4';
-  const asset = release.formats?.[format] || { url: release.weights, manifest: './model.json' };
-  const [manifest, spec, wasm] = await Promise.all([
+  const asset = release.formats[format];
+  const [manifest, spec, build] = await Promise.all([
     read(asset.manifest, 'Model manifest').then((r) => r.json()),
     read('./tokenizer.json', 'Tokenizer').then((r) => r.json()),
-    read('./franok.wasm', 'Runtime').then((r) => r.arrayBuffer()),
+    runtime(),
   ]);
   const url = new URL(asset.url, location.href).href;
-  const cache =
-    release.native || typeof caches === 'undefined'
-      ? null
-      : await caches.open('franok-weights-v1').catch(() => null);
-  const stored = await cache?.match(url);
-  let bytes;
-  if (stored) bytes = await stored.arrayBuffer();
-  if (!bytes) {
-    const response = await read(url, 'Model download'),
-      reader = response.body.getReader();
-    bytes = new ArrayBuffer(manifest.bytes);
-    const buf = new Uint8Array(bytes);
-    let at = 0,
-      last = -1;
-    while (true) {
-      const { done, value } = await reader.read();
-      if (done) break;
-      if (at + value.length > buf.length) throw Error('Unexpected model length.');
-      buf.set(value, at);
-      at += value.length;
-      const pct = Math.floor((100 * at) / buf.length);
-      if (pct !== last) {
-        tell('download', { pct });
-        last = pct;
-      }
-    }
-    if (at !== buf.length) throw Error('Incomplete model download. Please retry.');
-  }
-  const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', bytes)), (x) =>
-    x.toString(16).padStart(2, '0'),
-  ).join('');
-  if (hash !== manifest.sha256) {
+  const cache = release.native || typeof caches === 'undefined' ? null : await caches.open('franok-weights-v2').catch(() => null);
+  if (cache) caches.delete('franok-weights-v1').catch(() => {});
+  const hit = await cache?.match(url);
+  const bytes = hit ? await hit.arrayBuffer() : await download(await read(url, 'Model download'), manifest.bytes);
+  if ((await hex(bytes)) !== manifest.sha256) {
     await cache?.delete(url);
     throw Error('Weight checksum mismatch. Please retry.');
   }
-  if (!stored && cache) await cache.put(url, new Response(bytes)).catch(() => {});
-  wasmBytes = wasm;
-  model = await createEngine(wasm, manifest, bytes);
+  if (!hit && cache) await cache.put(url, new Response(bytes)).catch(() => {});
+  engine = await createEngine(build.single, manifest, bytes, { threads: build.threads, threaded: build.threaded });
   tok = new Tokenizer(spec);
-  tell('ready');
 }
+const load = (format) => (loading ||= fetchModel(format).catch((e) => ((loading = null), Promise.reject(e))));
+
+const startsWith = (ids, prefix) => prefix.length <= ids.length && prefix.every((id, i) => id === ids[i]);
+
+function remember(session, tokens, snap) {
+  const older = (stored.get(session) ?? []).filter((e) => e.tokens.length < tokens.length && startsWith(tokens, e.tokens)).slice(-1);
+  stored.delete(session);
+  stored.set(session, [...older, { tokens, snap }]);
+  while (stored.size > KEPT_SESSIONS) stored.delete(stored.keys().next().value);
+}
+// Keeps whatever the engine holds for its session before the engine is reused.
+function park() {
+  if (live?.tokens && engine.position) remember(live.session, live.tokens.slice(), engine.snapshot());
+  live = null;
+}
+
+const yieldTurn = (() => {
+  const { port1, port2 } = new MessageChannel();
+  return () => new Promise((resolve) => ((port2.onmessage = resolve), port1.postMessage(0)));
+})();
+let lastYield = 0;
+const breathe = async () => {
+  if (performance.now() - lastYield < 12) return;
+  await yieldTurn();
+  lastYield = performance.now();
+};
+
+function seeded(seed) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(a ^ (a >>> 15), a | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function checkIds(ids) {
+  if (!Array.isArray(ids) || !ids.length || ids.some((id) => !Number.isInteger(id) || id < 0 || id >= engine.vocab))
+    throw Error('The prompt contains an invalid token.');
+}
+
+// Chooses the cheapest state to continue from and returns how many leading tokens it already covers.
+function resume(session, ids) {
+  if (live?.session === session && live.tokens && live.tokens.length < ids.length && startsWith(ids, live.tokens)) return live.tokens.length;
+  const entry = (stored.get(session) ?? []).findLast((e) => e.tokens.length < ids.length && startsWith(ids, e.tokens));
+  if (live?.session !== session) park();
+  live = null;
+  if (entry) {
+    engine.restore(entry.snap);
+    live = { session, tokens: entry.tokens.slice() };
+    return entry.tokens.length;
+  }
+  engine.reset();
+  live = { session, tokens: [] };
+  return 0;
+}
+
+async function generate({ session, ids, maxTokens, temperature, topP, seed }) {
+  checkIds(ids);
+  const options = { temperature: Math.min(1.5, Math.max(0, +temperature || 0)), topP: Math.min(1, Math.max(0.15, +topP || 0.89)) };
+  const limit = Math.max(1, Math.min(4096, Math.floor(+maxTokens) || 80));
+  const random = Number.isFinite(seed) ? seeded(seed) : Math.random;
+  const reused = resume(session, ids);
+  const total = ids.length - reused;
+  const tail = ids.length - 1;
+  let logits;
+  for (let at = reused; at < tail && !stopped; ) {
+    const to = Math.min(at + PREFILL_CHUNK, tail);
+    engine.feed(ids.slice(at, to));
+    live.tokens.push(...ids.slice(at, to));
+    at = to;
+    tell('prefill', { done: at - reused, total });
+    await breathe();
+  }
+  if (!stopped) {
+    // Kept without the final token, so a regenerated or extended prompt resumes from it.
+    if (tail > reused) remember(session, live.tokens.slice(), engine.snapshot());
+    logits = engine.feed([ids[tail]], true);
+    live.tokens.push(ids[tail]);
+    tell('prefill', { done: total, total });
+  }
+  const decoder = new TextDecoder();
+  const generated = [];
+  const began = performance.now();
+  let reason = 'limit';
+  if (stopped) reason = 'stop';
+  else
+    for (let i = 0; i < limit; i++) {
+      const id = sampleToken(logits, generated, options, random);
+      const echo = engine.lastEcho().reduce((best, e) => (!best || e.weight > best.weight ? e : best), null);
+      if (id === END) {
+        engine.step(id, false);
+        live.tokens.push(id);
+        reason = 'end';
+        break;
+      }
+      generated.push(id);
+      tell('token', {
+        id,
+        text: decoder.decode(tok.pieces[id], { stream: true }),
+        ...(echo && echo.weight >= ECHO_THRESHOLD ? { echo: { position: echo.position, weight: echo.weight } } : {}),
+      });
+      const last = i + 1 === limit;
+      logits = engine.step(id, !last);
+      live.tokens.push(id);
+      if (stopped) {
+        reason = 'stop';
+        break;
+      }
+      await breathe();
+    }
+  const ms = performance.now() - began;
+  tell('done', {
+    reason,
+    generated: generated.length,
+    prefilled: total,
+    reused,
+    ms,
+    tokPerSec: generated.length > 1 ? (generated.length * 1000) / ms : 0,
+    position: engine.position,
+  });
+}
+
+function snapshot(session) {
+  let snap;
+  if (live?.session === session) {
+    snap = engine.snapshot();
+    if (live.tokens) remember(session, live.tokens.slice(), snap.slice(0));
+  } else if (stored.get(session)) snap = stored.get(session).at(-1).snap.slice(0);
+  else throw Error('This session has no state to save.');
+  tell('snapshot', { session, bytes: snap, position: new Uint32Array(snap, 0, 3)[2] }, [snap]);
+}
+
+function restore(session, bytes) {
+  if (!(bytes instanceof ArrayBuffer)) throw Error('A snapshot must be an ArrayBuffer.');
+  park();
+  engine.restore(bytes);
+  const tokens = engine.tokensOf(bytes);
+  live = { session, tokens };
+  if (tokens) remember(session, tokens.slice(), bytes);
+  tell('restored', { session, position: engine.position });
+}
+
+function stepAll(ids, onStep) {
+  checkIds(ids);
+  park();
+  engine.reset();
+  if (!onStep) return engine.feed(ids, true);
+  let logits;
+  ids.forEach((id, i) => {
+    logits = engine.step(id, i === ids.length - 1);
+    onStep(i);
+  });
+  return logits;
+}
+
+function predict({ ids, target }) {
+  const logits = stepAll(ids);
+  let peak = -Infinity;
+  for (const v of logits) peak = Math.max(peak, v);
+  let sum = 0;
+  for (const v of logits) sum += Math.exp(v - peak);
+  const p = (id) => Math.exp(logits[id] - peak) / sum;
+  const top = Array.from(logits.keys())
+    .sort((a, b) => logits[b] - logits[a])
+    .slice(0, 5)
+    .map((id) => ({ id, text: tok.decode([id]), p: p(id) }));
+  const hit = Number.isInteger(target) && target >= 0 && target < logits.length;
+  tell('predicted', { top, target: { p: hit ? p(target) : 0, loss: hit ? Math.log(sum) - (logits[target] - peak) : Infinity } });
+}
+
+function trace({ ids }) {
+  const steps = [];
+  stepAll(ids, () => steps.push({ echo: engine.lastEcho(), null: engine.echoNull, delta: engine.deltaTiles() }));
+  tell('traced', { steps });
+}
+
 onmessage = async ({ data }) => {
+  if (data.type === 'stop') {
+    stopped = true;
+    return;
+  }
+  let owned = false;
   try {
     await load(data.format);
-    if (data.type === 'load') return;
-    if (data.type === 'predict') {
-      const { ids, target } = data;
-      const reused = model.reusePrefix(ids, ids.length - 1);
-      let logits;
-      for (let i = reused; i < ids.length; i++) logits = model.step(ids[i], i === ids.length - 1);
-      const byScore = Array.from(logits.keys()).sort((i, j) => logits[j] - logits[i]);
-      const peak = logits[byScore[0]];
-      let total = 0;
-      for (const value of logits) total += Math.exp(value - peak);
-      const logZ = peak + Math.log(total);
-      const probability = (id) => Math.exp(logits[id] - logZ);
-      tell('predicted', {
-        options: byScore.slice(0, 5).map((id) => ({ id, probability: probability(id) })),
-        targetProbability: probability(target),
-        loss: logZ - logits[target],
-      });
-      return;
-    }
-    if (data.type === 'read') {
-      const spec = release.reader;
-      if (!spec || spec.baseSha256 !== (release.formats.fp16 ?? release.formats.fp32).sha256)
-        throw Error('This checkpoint has no matching passage reader.');
-      const { createReadout, readPassage } = await import('./reader.mjs');
-      if (!readout) {
-        const binary = await (await read(spec.url, 'Passage reader')).arrayBuffer();
-        const hash = Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', binary)), (v) =>
-          v.toString(16).padStart(2, '0'),
-        ).join('');
-        if (hash !== spec.sha256) throw Error('Passage-reader checksum mismatch.');
-        readout = await createReadout(wasmBytes, binary, spec);
-      }
-      tell('reading', { count: 0 });
-      const result = readPassage(
-        model,
-        tok,
-        readout,
-        data.question,
-        data.passage,
-        data.lang,
-        (count, total) => tell('reading', { count, total }),
-      );
-      tell('quoted', result);
-      return;
-    }
-    const options = settings(data.options, model.c.window),
-      limit = options.maxNew;
-    let retrievalMode = 'word';
-    let encoder = null;
-    if (options.recall && options.semanticRecall && release.search && data.turns.length > 5) {
-      try {
-        const { loadRecallEncoder } = await import('./semantic.mjs');
-        recallEncoder ??= await loadRecallEncoder(tok, release.search);
-        encoder = recallEncoder;
-        retrievalMode = 'meaning';
-      } catch {
-        retrievalMode = 'word-fallback';
-      }
-    }
-    if (data.session !== recallSession) previousTurns = [];
-    recallSession = data.session;
-    // Reuse unchanged turn objects so the lexical and semantic indices survive follow-ups.
-    previousTurns = data.turns.map((turn, i) => {
-      const old = previousTurns[i];
-      return old && old.role === turn.role && old.text === turn.text &&
-        old.quote === turn.quote && old.quoteFocus === turn.quoteFocus ? old : turn;
-    });
-    const prompt = buildPrompt(
-      tok,
-      previousTurns,
-      data.lang,
-      model.c.window - limit,
-      options,
-      release.systemConditioned !== false,
-      data.pins || [],
-      encoder,
-    );
-    const reused = model.reusePrefix(prompt.ids, prompt.ids.length - 1);
-    tell('prefill', { count: prompt.ids.length, reused, truncated: prompt.truncated });
-    const prefillStart = performance.now();
-    let logits;
-    for (let i = reused; i < prompt.ids.length; i++)
-      logits = model.step(prompt.ids[i], i === prompt.ids.length - 1);
-    const generated = [],
-      start = performance.now();
-    for (let i = 0; i < limit; i++) {
-      const token = sampleToken(logits, generated, options);
-      if (token === 2) break;
-      generated.push(token);
-      tell('part', { text: tok.decode(generated).replace(/\uFFFD$/, '') });
-      if (i + 1 < limit) logits = model.step(token);
-    }
-    tell('done', {
-      text: tok.decode(generated).trim(),
-      tokens: generated.length,
-      seconds: (performance.now() - start) / 1000,
-      prompt: prompt.ids.length,
-      reused,
-      prefillSeconds: (start - prefillStart) / 1000,
-      used: prompt.used,
-      retrieved: prompt.retrieved,
-      retrievalMode,
-      shortened: prompt.shortened,
-      systemTokens: prompt.systemTokens,
-      truncated: prompt.truncated,
-    });
+    const { info } = engine;
+    if (data.type === 'load') return tell('ready', { format: info.format, relaxed: info.relaxed, threads: info.threads, params: info.params, bytes: info.bytes });
+    if (busy) throw Error('The model is busy.');
+    owned = busy = true;
+    stopped = false;
+    if (data.type === 'generate') await generate(data);
+    else if (data.type === 'snapshot') snapshot(data.session);
+    else if (data.type === 'restore') restore(data.session, data.bytes);
+    else if (data.type === 'predict') predict(data);
+    else if (data.type === 'trace') trace(data);
+    else throw Error('Unknown request ' + data.type + '.');
   } catch (e) {
     tell('error', { message: e.message || String(e) });
+  } finally {
+    if (owned) busy = false;
   }
 };
