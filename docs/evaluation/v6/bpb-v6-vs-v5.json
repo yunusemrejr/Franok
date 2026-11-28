@@ -1,0 +1,80 @@
+{
+  "franok06": {
+    "en": {
+      "windows": 64,
+      "bytes": 14290,
+      "bits": 16247.000162280212,
+      "bits_per_byte": 1.1369489266816104
+    },
+    "en-web": {
+      "windows": 32,
+      "bytes": 7918,
+      "bits": 9811.13079362363,
+      "bits_per_byte": 1.2390920426400138
+    },
+    "en-stories": {
+      "windows": 32,
+      "bytes": 6372,
+      "bits": 6435.869368656582,
+      "bits_per_byte": 1.0100234414087543
+    },
+    "tr": {
+      "windows": 64,
+      "bytes": 20423,
+      "bits": 21423.275530358067,
+      "bits_per_byte": 1.0489778940585648
+    },
+    "tr-web": {
+      "windows": 32,
+      "bytes": 10484,
+      "bits": 12739.509141487411,
+      "bits_per_byte": 1.2151382241021949
+    },
+    "tr-stories": {
+      "windows": 32,
+      "bytes": 9939,
+      "bits": 8683.766388870657,
+      "bits_per_byte": 0.8737062469937275
+    }
+  },
+  "franok05": {
+    "en": {
+      "windows": 64,
+      "bytes": 14290,
+      "bits": 18945.899610064807,
+      "bits_per_byte": 1.3258152281360958
+    },
+    "en-web": {
+      "windows": 32,
+      "bytes": 7918,
+      "bits": 11577.821534460758,
+      "bits_per_byte": 1.4622153996540488
+    },
+    "en-stories": {
+      "windows": 32,
+      "bytes": 6372,
+      "bits": 7368.07807560404,
+      "bits_per_byte": 1.1563211041437602
+    },
+    "tr": {
+      "windows": 64,
+      "bytes": 20423,
+      "bits": 25515.404440535243,
+      "bits_per_byte": 1.2493465426497206
+    },
+    "tr-web": {
+      "windows": 32,
+      "bytes": 10484,
+      "bits": 15458.177887671505,
+      "bits_per_byte": 1.474454205233833
+    },
+    "tr-stories": {
+      "windows": 32,
+      "bytes": 9939,
+      "bits": 10057.226552863738,
+      "bits_per_byte": 1.011895216104612
+    }
+  },
+  "weights06": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+  "weights05": "419f3ad443df455110a8e0bbfbd080c040fb5ee5321f85d0e8a0f89def2f620f"
+}

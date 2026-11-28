@@ -58,7 +58,7 @@ Only Echo's per-position key and value store grows with session length, up to it
 
 ## Training and tokenizer
 
-Pretraining ran for 190 minutes on one Google Colab A100 80 GB GPU at about 222,000 tokens per second. The 4.22-billion-token corpus drew from 16 pinned sources and was about 52% English and 48% Turkish. Training used bfloat16, Muon for eligible weight matrices and AdamW for the other parameters, with a warmup–stable–decay schedule tied to the time budget. Chat fine-tuning trained on assistant tokens only.
+Pretraining ran for 180.13 minutes on one A100 80 GB GPU at about 221,000 tokens per second, processing 2.33 billion tokens. The 3.78-billion-token training corpus drew from 16 sources. Training used bfloat16, Muon for eligible weight matrices and AdamW for the other parameters, with a warmup–stable–decay schedule tied to the time budget. Chat fine-tuning trained on assistant tokens only.
 
 The byte-level BPE tokenizer was fitted to a sample of the training sources. The table reports mean UTF-8 bytes per token on held-out text; higher values mean fewer tokens for the same text.
 
@@ -75,7 +75,7 @@ See [training objectives and reproduction commands](https://github.com/yunusemre
 
 The C runtime compiles to WebAssembly SIMD and relaxed SIMD. It uses int8 activations and Q4 or Q8 weights in groups of 32. With cross-origin isolation, up to four threads share memory and split the matrix work with bit-identical results. Without isolation, the runtime uses one thread. Prompt prefill processes blocks of 16 tokens. A follow-up that extends the live state or a saved snapshot processes only new tokens. If neither can be reused, the runtime replays the prompt.
 
-`TODO(number: final decode/prefill tok/s with trained Q4; random-weight Chrome test on Ryzen 5 7530U: about 400 decode and 1,100 prefill with four threads, about 160 decode with one thread; Franok 0.5 in Node: about 150 decode with one thread)`
+On an AMD Ryzen 5 7530U, Node WASM with relaxed SIMD and four threads measured Q4 decode at 434.4 tokens/s at position 32 and prefill at 953 tokens/s. With one thread, Q4 measured 174.6 tokens/s decode and 550 tokens/s prefill. See the [0.6 evaluation](evaluation/v6/final.md) for Q8 and longer prefixes.
 
 The browser and Ubuntu chat search earlier turns in the current conversation. Search starts with word matches; **Search by meaning across English and Turkish** combines word matches with similarity scores from a separate encoder. This ranks turns for the search interface, independently of the language model and its Echo layer.
 
@@ -83,14 +83,14 @@ The browser and Ubuntu chat search earlier turns in the current conversation. Se
 
 | Measurement | Franok 0.6.0 |
 | --- | --- |
-| Reading comprehension | `TODO(number: Belebele accuracy in English and Turkish)` |
-| Extractive question answering | `TODO(number: XQuAD exact match and F1 in English and Turkish)` |
-| Language modelling | `TODO(number: held-out bits per byte in English and Turkish)` |
-| Conversation | `TODO(number: blind-judge wins against Franok 0.5 and LFM2-350M in English and Turkish)` |
-| Recall | `TODO(number: long-session recall with Echo enabled and disabled)` |
-| Validation | `TODO(number: final held-out validation loss for pretraining and assistant-token fine-tuning)` |
+| Reading comprehension | Belebele: EN 25.8% (31/120), TR 28.3% (34/120); four-choice chance is 25% |
+| Extractive question answering | XQuAD: EN 0.0% exact / 8.1% F1, TR 3.1% exact / 11.0% F1 |
+| Language modelling | EN 1.137, TR 1.049 bits per byte |
+| Conversation | Blind-judge RUBRIC on 50 turns: 29/50; Franok 0.5 14/50; LFM2-350M 10/50 |
+| Recall | 0/24 exact per language at each tested length, with Echo on and off |
+| Training and validation loss | Pretraining held-out mean 2.0827 nats; short SFT loss 1.794 → 1.170; long SFT loss 1.166 |
 
-A matching Echo suffix gives the model access to an earlier value; it does not guarantee that the reply repeats it or answers correctly. Verify important answers independently. The [Franok 0.5 evaluation](https://github.com/yunusemrejr/Franok/blob/main/docs/evaluation/v5/final.md) reports results for that version.
+A matching Echo suffix gives the model access to an earlier value; it does not guarantee that the reply repeats it or answers correctly. Verify important answers independently. The [Franok 0.6 evaluation](evaluation/v6/final.md) gives methods and full results.
 
 ## Licence and attribution
 

@@ -79,8 +79,8 @@ That range avoids the saturation and signedness differences that relaxed dot per
 | `predict {ids, target}` | `predicted {top: [{id, text, p}], target: {p, loss}}`; starts fresh. |
 | `trace {ids}` | `traced {steps: [{echo: [{slot, position, weight}], null}]}`; starts fresh. |
 
-The optional `token.echo` is `{position, weight}` for the strongest slot if its mean weight across heads is at least 0.3; `position` is the zero-based index of `s+1`. It describes attention, not proof that the sampled token was copied. Requests that fail return `error {message}`.
+The optional `token.echo` is `{position, weight}` for the strongest slot if its mean weight across heads is at least 0.3 and the sampled token matches the token at `position`; `position` is the zero-based index of `s+1`. Requests that fail return `error {message}`.
 
-Browser decode speed over a short and a long prefix, by weight format: `TODO(number: browser decode tokens per second by prefix length and quantization format)`.
+Node WASM relaxed-SIMD decode on a Ryzen 5 7530U with four threads measured Q4 at 434.4, 382.7 and 413.2 tokens/s at positions 32, 1k and 20k; Q8 measured 295.0, 290.3 and 282.7 tokens/s. See the [evaluation](evaluation/v6/final.md) for the full benchmark.
 
 The [PyTorch model](../franok/echo.py) and [weight exporter](../training/sixth/export.py) follow the contract in `work/v6/spec.md`.

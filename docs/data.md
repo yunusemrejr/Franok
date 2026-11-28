@@ -30,7 +30,7 @@ English dialogue accounts for 2% of the full mixture and Turkish dialogue for 7%
 
 [Pretraining preparation](../training/sixth/prepare.py) checks lengths and uses a 128-bit BLAKE2b content digest to deduplicate within each source and assign whole records to train or validation. Validation uses 1% of hash buckets by default, with a higher threshold to target a minimum of two million validation tokens for sources whose train quota is at least 200 million tokens. Each source is read until its train quota (1.2 × input share × corpus goal) and validation minimum are met, or its pinned files run out. The outputs are per-source little-endian uint16 token streams and an atomically updated manifest. [The trainer](training.md#pretraining) adjusts the input weights for source size.
 
-Prepared pretraining corpus: `TODO(number: available train and validation tokens per source)`.
+Prepared pretraining corpus: 3,780,301,737 train tokens across 16 sources. See the [manifest](../work/v6/run/data6-manifest.json) and [evaluation](evaluation/v6/final.md).
 
 ## Tokenizer
 
@@ -57,4 +57,4 @@ Both vocabulary sizes were fitted on the same training sample and measured on th
 
 The builder checks user prompts against the repository's held-out conversations. For prompts with fewer than six content terms it checks normalized exact matches; for longer prompts it checks six-gram overlap and content-word Jaccard similarity of at least 0.3. It deduplicates whole conversations by content digest across the combined inputs and rejects those over 2,048 encoded tokens. It selects equal numbers of English and Turkish conversations, preferring eligible legacy rows and filling from public rows. The [training guide](training.md#short-and-long-supervised-rows) describes how these examples are packed.
 
-SFT corpus: `TODO(number: eligible and selected conversations by source and language)`; `TODO(number: packed short and long SFT row and supervised-token counts)`.
+SFT selected 134,769 conversations per language, filtered for contamination against held-out tests. The short and long sets have 41,489 and 13,417 packed rows respectively. See the [manifest](../work/v6/run/sft-manifest.json) and [evaluation](evaluation/v6/final.md).

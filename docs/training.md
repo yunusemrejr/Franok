@@ -65,6 +65,6 @@ For a CLI-managed Colab session, the helper in `work/v6/remote.py` sends the sou
 
 ## Run measurements
 
-- Pretraining and fine-tuning: `TODO(number: optimizer steps, processed tokens and elapsed GPU time per stage)`.
-- Held-out pretraining loss: `TODO(number: mean and per-source next-token cross-entropy for the selected checkpoint)`.
-- Conversation and long-session evaluation: `TODO(number: held-out dialogue and long-session recall results)`.
+- Pretraining: 4,436 steps, 2,325,741,568 tokens, 180.13 minutes. Short SFT: 258 steps, 135,266,304 tokens, 12.02 minutes. Long-session SFT: 124 steps, 65,011,712 tokens, 6.04 minutes.
+- Held-out pretraining mean: 2.0827 nats. Per-source losses are in the [evaluation](evaluation/v6/final.md#training).
+- Conversation and long-session evaluation: blind-judge RUBRIC 29/50 on the main set; needle recall 0/24 exact per language at each tested length with Echo on or off. See the [evaluation](evaluation/v6/final.md).

@@ -1,0 +1,4337 @@
+{
+  "suite": "belebele",
+  "dataset_revision": "7899cdfa4e1e0d733fd77c848e2c273cb1d32be2",
+  "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+  "summary": {
+    "en": {
+      "count": 120,
+      "correct": 0.25833333333333336
+    },
+    "tr": {
+      "count": 120,
+      "correct": 0.2833333333333333
+    }
+  },
+  "items": [
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Ancient_Civilizations/Babylonians",
+        1
+      ],
+      "prompt_tokens": 170,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.5821798836312643,
+        -0.7152543544769288,
+        -1.0514011928013394,
+        -0.7801900724085366
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Languages/Hindi",
+        2
+      ],
+      "prompt_tokens": 157,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.6228734254837036,
+        -0.8874704270135789,
+        -0.48305358057436737,
+        -0.7546894073486328
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Saturn%27s_moon_Titan_hosts_liquid_lakes_and_rivers",
+        1
+      ],
+      "prompt_tokens": 128,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.569423294067383,
+        -1.2790092468261718,
+        -1.2346373966761999,
+        -3.099609375
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/War_zone_safety",
+        2
+      ],
+      "prompt_tokens": 157,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -2.120925267537435,
+        -1.294507450527615,
+        -0.7350650586579975,
+        -0.9508544376918248
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Goma",
+        1
+      ],
+      "prompt_tokens": 224,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.5235559290105646,
+        -0.8166142376986417,
+        -1.148707962036133,
+        -1.326785643895467
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/New_Zealand_History/Polynesian_Settlement",
+        2
+      ],
+      "prompt_tokens": 218,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.0271265506744385,
+        -0.7271415970542214,
+        -0.4139037383230109,
+        -1.205224461025662
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Ancient_Civilizations/Egyptians",
+        1
+      ],
+      "prompt_tokens": 178,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -0.9032782352331913,
+        -0.5211912393569946,
+        -0.24684942922284525,
+        -0.8720891258933328
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Sensory_Systems/Visual_System",
+        2
+      ],
+      "prompt_tokens": 121,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -0.9802194075150923,
+        -0.5672799348831177,
+        -1.3885004679361979,
+        -0.6056153615315755
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Cook_Islands",
+        2
+      ],
+      "prompt_tokens": 180,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -1.3273948033650715,
+        -1.5047293663024903,
+        -0.39201100667317706,
+        -0.48940838707817924
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Yoga/Yoga_Tales",
+        1
+      ],
+      "prompt_tokens": 209,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.4821394602457682,
+        -1.629821216358858,
+        -1.3131393432617187,
+        -1.3598359149435293
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Kruger_National_Park",
+        2
+      ],
+      "prompt_tokens": 210,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.0439195835844,
+        -1.1272871398925781,
+        -0.8239471147645194,
+        -0.7123574614524841
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Renault_F1_launch_criminal_complaint_against_former_driver_over_race-fixing_allegation",
+        2
+      ],
+      "prompt_tokens": 117,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.7238713400704521,
+        -1.0487785339355469,
+        -0.5997686386108398,
+        -0.8914324004074623
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Swiss_woman_gang-raped_in_Madhya_Pradesh,_India",
+        1
+      ],
+      "prompt_tokens": 161,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.8839518024075416,
+        -1.0952760151454382,
+        -0.9572626415051912,
+        -0.6784448623657227
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Brazilian_footballer_Gabriel_Jesus_signs_contract_extension_with_Manchester_City",
+        1
+      ],
+      "prompt_tokens": 103,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -6.113042831420898,
+        -1.9600679874420166,
+        -6.132140159606934,
+        -3.2437567710876465
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Accordion/Right_hand",
+        1
+      ],
+      "prompt_tokens": 138,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.6487940912661345,
+        -0.8286523289150662,
+        -0.6440201997756958,
+        -0.6760768147258015
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Funeral_of_Pope_John_Paul_II_takes_place",
+        2
+      ],
+      "prompt_tokens": 138,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.6130256652832031,
+        -1.2795723809136286,
+        -0.7606093542916434,
+        -0.8947985449502635
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Bali_climate_change_conference_begins",
+        1
+      ],
+      "prompt_tokens": 123,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.3417719735039606,
+        -0.704790720125524,
+        -0.6618826654222276,
+        -0.5655434306074933
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Strong_6.3_earthquake_reported_in_Sumatra,_Indonesia",
+        2
+      ],
+      "prompt_tokens": 103,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.8954761505126954,
+        -0.5561524629592896,
+        -1.2072071748621322,
+        -1.3072068350655692
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:World_War_II/Submarines",
+        1
+      ],
+      "prompt_tokens": 182,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.6320452008928571,
+        -1.4445138658796037,
+        -1.3377963066101075,
+        -1.6418458938598632
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Seven_killed_in_Chinese_bombing",
+        1
+      ],
+      "prompt_tokens": 112,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.0223199026925223,
+        -0.6816542489188058,
+        -0.9523098919842694,
+        -1.7517114877700806
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Australian_treasurer_enters_nuclear_debate",
+        2
+      ],
+      "prompt_tokens": 130,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -1.2081675095991655,
+        -1.512283773983226,
+        -1.7723743732158954,
+        -1.6823918269230769
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Judge_orders_Baltimore_City_prison_to_produce_plan_for_improvement",
+        2
+      ],
+      "prompt_tokens": 200,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.014050841331482,
+        -0.5260536405775282,
+        -0.8210382991366916,
+        -1.7335336473253038
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Trade_hall_roof_collapses_in_Poland",
+        1
+      ],
+      "prompt_tokens": 128,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.103435788835798,
+        -0.8966482602632962,
+        -0.9989138603210449,
+        -0.5600874764578683
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Studying_abroad",
+        1
+      ],
+      "prompt_tokens": 191,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.45580467810997594,
+        -0.9920653502146403,
+        -0.5322622912270683,
+        -0.6010566155115763
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Alcoholic_beverages",
+        2
+      ],
+      "prompt_tokens": 132,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -0.749649909234816,
+        -0.5165422712053571,
+        -0.3902498983567761,
+        -0.7702529271443684
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Edmonton_prison_conflict_wounds_eight",
+        2
+      ],
+      "prompt_tokens": 184,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.2082969002101733,
+        -1.1865439414978027,
+        -1.5726710232821377,
+        -1.1522595087687175
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Regional_coding",
+        2
+      ],
+      "prompt_tokens": 134,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -0.9850247192382813,
+        -0.9802814606697329,
+        -1.0506686042336857,
+        -1.0080935570501512
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Hiking",
+        2
+      ],
+      "prompt_tokens": 144,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.3573055267333984,
+        -1.1419792175292969,
+        -0.84259033203125,
+        -0.7921592048976732
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Scottish_Justice_Secretary_%27acutely_aware_of_unusual_publicity%27_in_Kular_case",
+        1
+      ],
+      "prompt_tokens": 201,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -1.145197868347168,
+        -1.202233420477973,
+        -1.3414341517857142,
+        -1.6725028991699218
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:How_Things_Work/Rocket",
+        1
+      ],
+      "prompt_tokens": 132,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.8463521957397461,
+        -2.1309009898792612,
+        -2.2967074712117515,
+        -0.9230997221810477
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Basic_Physics_of_Digital_Radiography/The_Basics",
+        1
+      ],
+      "prompt_tokens": 139,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.8520301818847656,
+        -1.5668652852376301,
+        -0.8116349538167318,
+        -0.5281859125409808
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/German_phrasebook",
+        1
+      ],
+      "prompt_tokens": 123,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.8963600158691407,
+        -1.3743840217590333,
+        -0.5392411708831787,
+        -1.085341317313058
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/H5N1_confirmed_in_France",
+        1
+      ],
+      "prompt_tokens": 142,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -2.244730234146118,
+        -4.588708877563477,
+        -2.3640300750732424,
+        -2.8254499435424805
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Tourist_plane_crash_in_Papua_New_Guinea_leaves_thirteen_dead",
+        2
+      ],
+      "prompt_tokens": 157,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -0.5978168281348976,
+        -0.9478659122548205,
+        -0.8038190603256226,
+        -0.5252678394317627
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Wikimedia_Foundation_addresses_controversial_content_conflict",
+        2
+      ],
+      "prompt_tokens": 150,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -4.287951787312825,
+        -1.024869510105678,
+        -1.6922051565987724,
+        -1.5446212405250186
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Corcovado_National_Park",
+        2
+      ],
+      "prompt_tokens": 223,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.0622585614522297,
+        -0.8167979376656669,
+        -0.4505073002406529,
+        -0.9380442500114441
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Introduction_to_Sociology/Culture",
+        1
+      ],
+      "prompt_tokens": 165,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.9858078002929688,
+        -0.7259048299586519,
+        -0.923381522849754,
+        -0.8529508951547984
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Khyber_Pakhtunkhwa_Provincial_Assembly_votes_to_merge_with_Pakistani_Federally_Administered_Tribal_Areas",
+        1
+      ],
+      "prompt_tokens": 105,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -0.41302692890167236,
+        -0.21877425909042358,
+        -0.73671875,
+        -0.6070279641584917
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Effect_of_sanctions_%27like_war%27_says_Iran%27s_Ahmadinejad",
+        2
+      ],
+      "prompt_tokens": 202,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.7655247279575892,
+        -2.3196310997009277,
+        -0.3693108992143111,
+        -0.5226140022277832
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Asia/Bhutan",
+        2
+      ],
+      "prompt_tokens": 200,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.7773186468308971,
+        -0.48822370389612707,
+        -1.1746706529097124,
+        -0.6371302286783854
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Ancient_Civilizations/Greeks",
+        2
+      ],
+      "prompt_tokens": 147,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.32204416063096786,
+        -0.2893520832061768,
+        -1.5761112213134765,
+        -0.4299216667811076
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Dangerous_animals",
+        1
+      ],
+      "prompt_tokens": 88,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.1287551548170007,
+        -1.4258750568736682,
+        -1.0075759887695312,
+        -0.800503158569336
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Four_killed,_four_others_injured_in_Buffalo,_New_York_shooting",
+        1
+      ],
+      "prompt_tokens": 147,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -0.6437122065846513,
+        -1.3082413051439368,
+        -0.9779615856352306,
+        -0.5507392287254333
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Funeral_travel",
+        2
+      ],
+      "prompt_tokens": 114,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -0.7577447117985906,
+        -0.7444842356555866,
+        -0.6602690161728277,
+        -0.6328955216841264
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Applied_Ecology/Nature_Tourism",
+        1
+      ],
+      "prompt_tokens": 126,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -1.3912007468087333,
+        -1.1286575317382812,
+        -0.98606201171875,
+        -1.7859712080522017
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Russian_military_cargo_jet_crash_kills_eleven_in_Siberia",
+        1
+      ],
+      "prompt_tokens": 132,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.7336246490478515,
+        -1.0436675331809304,
+        -0.48386613946211965,
+        -0.955877801646357
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Matt_Kenseth_wins_third_NASCAR_Sprint_Cup_race_of_2012",
+        2
+      ],
+      "prompt_tokens": 169,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -4.575285911560059,
+        -4.493134498596191,
+        -4.8713154792785645,
+        -4.931492805480957
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Aggregators",
+        1
+      ],
+      "prompt_tokens": 107,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.8875582948022959,
+        -1.2686996459960938,
+        -0.7297449111938477,
+        -0.996284908718533
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Lucid_Dreaming/Introduction",
+        1
+      ],
+      "prompt_tokens": 168,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.2702449798583983,
+        -0.9908574911264273,
+        -1.2505395071847099,
+        -0.7179981729258662
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/China_promises_cut_in_carbon_dioxide_emissions",
+        2
+      ],
+      "prompt_tokens": 151,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -0.9245939254760742,
+        -0.9606014251708984,
+        -1.0058072647958431,
+        -0.79575945879962
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Managing_Groups_and_Teams/How_Do_You_Build_High-performing_Virtual_Teams%3F",
+        2
+      ],
+      "prompt_tokens": 184,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.6636455399649483,
+        -0.390575681413923,
+        -0.6473676136561802,
+        -1.0453117544000798
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Canadian_professional_wrestler_Luna_Vachon_dies_aged_48",
+        2
+      ],
+      "prompt_tokens": 173,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -3.0059561729431152,
+        -0.964900016784668,
+        -0.5173945824305216,
+        -0.40096253615159255
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Remembering_the_Templars",
+        2
+      ],
+      "prompt_tokens": 138,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.30007922649383545,
+        -0.4314250648021698,
+        -0.1395586609840393,
+        -0.45388683676719666
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/BBC_newsreader_sacked_after_conviction_for_wounding_teenager",
+        1
+      ],
+      "prompt_tokens": 142,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.4723410265786307,
+        -1.1277654266357422,
+        -1.147756814956665,
+        -0.6457603091285342
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Infectious_diseases",
+        2
+      ],
+      "prompt_tokens": 164,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.397724946339925,
+        -1.557976450238909,
+        -1.3019298315048218,
+        -2.491745948791504
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Hong_Kong",
+        1
+      ],
+      "prompt_tokens": 195,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.2112317615085177,
+        -0.29582558978687634,
+        -0.7160313394334581,
+        -1.3434584140777588
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Introduction_to_Sociology/Socialization",
+        1
+      ],
+      "prompt_tokens": 256,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -1.0054801940917968,
+        -0.8032903671264648,
+        -1.6158103942871094,
+        -2.012716293334961
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:World_Heritage_Sites/Serengeti",
+        2
+      ],
+      "prompt_tokens": 151,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.14882370233535766,
+        -0.5115408646432977,
+        -0.7275449889046806,
+        -0.5003951787948608
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Meteora",
+        2
+      ],
+      "prompt_tokens": 191,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -3.2481444222586497,
+        -2.4882569313049316,
+        -1.2301713228225708,
+        -2.4699731826782227
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Cross_country_skiing",
+        2
+      ],
+      "prompt_tokens": 177,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -2.0782045217660756,
+        -0.9294354915618896,
+        -0.6045968373616536,
+        -2.157396044049944
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Modern_Photography/Format",
+        1
+      ],
+      "prompt_tokens": 183,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -1.0100349585215251,
+        -0.8239056587219238,
+        -0.504596403666905,
+        -0.6303728103637696
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/San_Francisco",
+        1
+      ],
+      "prompt_tokens": 169,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.0064294923026607,
+        -0.5279862540108817,
+        -0.8308459195223722,
+        -1.3954568342729048
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Car_women%27s_rugby_7%27s_tournament",
+        1
+      ],
+      "prompt_tokens": 182,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -1.394144630432129,
+        -1.17824920018514,
+        -0.5889167116399396,
+        -0.7572560906410217
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Canadian_Prime_Minister_Harper_agrees_to_send_%27Clean_Air_Act%27_to_committee",
+        2
+      ],
+      "prompt_tokens": 255,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.5282213605683426,
+        -0.7136678099632263,
+        -1.0093589195838342,
+        -1.2271901766459148
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Karzai_declared_winner_of_Afghan_elections,_runoff_polls_cancelled",
+        1
+      ],
+      "prompt_tokens": 123,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -1.7122504370553153,
+        -0.7750056675502233,
+        -1.4874788431020884,
+        -0.8092122077941895
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/24_people_rescued_from_roller_coaster_at_California%27s_Great_America_theme_park",
+        2
+      ],
+      "prompt_tokens": 133,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.7557167477077908,
+        -0.7424137592315674,
+        -0.48145788056509836,
+        -1.0116145610809326
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Japanese_tourist_travels_through_37_countries_on_just_$2",
+        2
+      ],
+      "prompt_tokens": 80,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.2582809448242187,
+        -1.1849400656563895,
+        -2.787722587585449,
+        -1.313731590906779
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Cholera_outbreak_hits_Angola",
+        1
+      ],
+      "prompt_tokens": 122,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.315408935546875,
+        -0.6581538120905558,
+        -0.8178942544119698,
+        -0.35533352555899783
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:World_War_II/Battleships",
+        1
+      ],
+      "prompt_tokens": 192,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.7792289339262863,
+        -0.9229264068603515,
+        -0.560740078196806,
+        -1.0855658849080403
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Hill_stations_in_India",
+        2
+      ],
+      "prompt_tokens": 92,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -1.3829533503605769,
+        -0.9401329676310222,
+        -0.681405782699585,
+        -0.7274867466517857
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Large_earthquake_off_Japan,_tsunami_warning_issued",
+        1
+      ],
+      "prompt_tokens": 163,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.0408051139429997,
+        -0.7117833676545516,
+        -0.972885432996248,
+        -0.585763136545817
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/History_of_Islam/Early_Islam",
+        1
+      ],
+      "prompt_tokens": 218,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -1.1012790285307785,
+        -1.576369285583496,
+        -1.3639185428619385,
+        -1.2722977774483817
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Lucid_Dreaming/Induction_Techniques",
+        2
+      ],
+      "prompt_tokens": 184,
+      "gold": 3,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.2944325414197198,
+        -0.9462434869063528,
+        -0.6303013194691051,
+        -0.9548351230906017
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Huge_Gay_Pride_parade_held_in_Brazil",
+        2
+      ],
+      "prompt_tokens": 172,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.29537794113159177,
+        -0.16396630511564367,
+        -0.24681232821556828,
+        -0.6337075666947798
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Travel_insurance",
+        2
+      ],
+      "prompt_tokens": 171,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.4710945977105035,
+        -0.65625,
+        -0.588697101758874,
+        -0.8399577863288649
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Video_recording",
+        2
+      ],
+      "prompt_tokens": 149,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.9974343436104911,
+        -0.44302618737314264,
+        -0.8617219510285751,
+        -1.2762195042201452
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Culture_shock",
+        1
+      ],
+      "prompt_tokens": 180,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.7404259631508275,
+        -0.43109773820446384,
+        -0.6513726711273193,
+        -1.613513469696045
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:World_War_II/Battle_of_Britain",
+        1
+      ],
+      "prompt_tokens": 177,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -1.0947048323495048,
+        -1.0227604593549455,
+        -1.4378616015116374,
+        -2.016876697540283
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/A1GP_New_Zealand_speeds_its_way_into_record_books",
+        2
+      ],
+      "prompt_tokens": 190,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.93282379422869,
+        -1.3039596557617188,
+        -1.1208131371474848,
+        -0.733576407799354
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Applied_Ecology/New_Societies_and_Cultures",
+        1
+      ],
+      "prompt_tokens": 129,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.0998485789579504,
+        -0.9114910761515299,
+        -1.3141341739230685,
+        -0.8673500061035156
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Tokyo_2020",
+        1
+      ],
+      "prompt_tokens": 214,
+      "gold": 3,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.9310890544544567,
+        -1.0937767028808594,
+        -0.7193570818219867,
+        -1.228362825181749
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Travel_photography/Film",
+        1
+      ],
+      "prompt_tokens": 157,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.3156926772173714,
+        -1.193737833123458,
+        -1.1835385731288366,
+        -0.9503372593929893
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Golf",
+        1
+      ],
+      "prompt_tokens": 133,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -2.392154312133789,
+        -3.200039545694987,
+        -2.8548457622528076,
+        -3.583710479736328
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Introduction_to_Sociology/Race_and_Ethnicity",
+        1
+      ],
+      "prompt_tokens": 132,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -0.5001641658314487,
+        -0.41269038518269857,
+        -0.8432093533602628,
+        -0.5636878331502279
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Scientists_say_the_moon_is_slowly_shrinking",
+        2
+      ],
+      "prompt_tokens": 141,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.6578886168343681,
+        -0.6755861554827008,
+        -0.7187970297677176,
+        -0.6600713275727772
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Hospitality_exchange",
+        2
+      ],
+      "prompt_tokens": 184,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.756346905817751,
+        -0.5815841920914189,
+        -0.7085391386055652,
+        -1.031141636735302
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:The_Elements/Hydrogen",
+        2
+      ],
+      "prompt_tokens": 110,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.8207889199256897,
+        -0.7050716400146484,
+        -1.6531852722167968,
+        -1.2057658036549885
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Travel_advisories",
+        2
+      ],
+      "prompt_tokens": 163,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.1547372341156006,
+        -0.548673446864298,
+        -1.099984130859375,
+        -0.43304432302281476
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Glaciers",
+        2
+      ],
+      "prompt_tokens": 122,
+      "gold": 0,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -2.2209065755208335,
+        -1.2716861300998263,
+        -3.564012145996094,
+        -0.9189703464508057
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Cinque_Terre",
+        2
+      ],
+      "prompt_tokens": 176,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -1.3662402813251202,
+        -2.100109100341797,
+        -2.3089639490300957,
+        -2.4980284372965493
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Red_tide_affects_South_Padre_Island,_Mexico",
+        2
+      ],
+      "prompt_tokens": 149,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.6051198785955256,
+        -1.1769379325534985,
+        -2.124089241027832,
+        -0.8951282501220703
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Sandra_Fluke_insists_she_will_not_be_silenced",
+        2
+      ],
+      "prompt_tokens": 104,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.152204990386963,
+        -1.1657368586613581,
+        -1.0405620166233607,
+        -0.2385033369064331
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Ecuador",
+        2
+      ],
+      "prompt_tokens": 174,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.9957344748757102,
+        -0.9515767778669085,
+        -1.2606274454217208,
+        -1.1002226436839384
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Icelandic_Hekla_volcano_shows_signs_of_activity",
+        2
+      ],
+      "prompt_tokens": 169,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.8895545286290786,
+        -0.5854567527770996,
+        -0.6724663514357346,
+        -0.7604539534624886
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Spanish_football:_Sevilla_signs_Aleix_Vidal_from_FC_Barcelona",
+        2
+      ],
+      "prompt_tokens": 76,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -2.8486902713775635,
+        -4.8374528884887695,
+        -5.259344100952148,
+        -5.349162578582764
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Goats/Introduction",
+        1
+      ],
+      "prompt_tokens": 151,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.0745714732578822,
+        -1.5161170959472656,
+        -1.186990737915039,
+        -1.0121676581246513
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Tornado_safety",
+        1
+      ],
+      "prompt_tokens": 137,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -0.7281002771286738,
+        -1.0881664878443669,
+        -0.5005298502304975,
+        -0.40258193969726563
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Mallorca",
+        1
+      ],
+      "prompt_tokens": 128,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -3.6462972164154053,
+        -0.6324841499328613,
+        -3.0369359970092775,
+        -1.433877658843994
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Barcelona",
+        2
+      ],
+      "prompt_tokens": 161,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.8126963887895856,
+        -0.8757145745413644,
+        -0.9540934562683105,
+        -1.4587202072143555
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:How_Things_Work/Light_Bulb",
+        2
+      ],
+      "prompt_tokens": 168,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.45264355341593426,
+        -0.8400191068649292,
+        -0.7178175926208497,
+        -1.9648931503295899
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Mysticism/What_is_mysticism%3F",
+        1
+      ],
+      "prompt_tokens": 176,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -0.7274241977267795,
+        -0.5863734654017857,
+        -0.7032275813640935,
+        -0.40158051959538865
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Women%E2%80%99s_boxing_to_be_included_in_the_2012_Olympics_for_the_first_time",
+        2
+      ],
+      "prompt_tokens": 120,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.376645533243815,
+        -0.7390540228949652,
+        -0.7643216077019187,
+        -1.0817832946777344
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Charlotte_with_children",
+        2
+      ],
+      "prompt_tokens": 184,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.094604560307094,
+        -1.781045180100661,
+        -0.35359639387864333,
+        -1.438998858133952
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Leak_suggests_John_Kerry_will_recognise_Israel_as_Jewish_state",
+        2
+      ],
+      "prompt_tokens": 137,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -1.1670680454799107,
+        -0.5628458105999491,
+        -0.9285927749261623,
+        -0.6296472549438477
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Solar_System/Moon",
+        1
+      ],
+      "prompt_tokens": 136,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.867573882594253,
+        -0.49520435333251955,
+        -0.6173840547219301,
+        -0.6908437595811001
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:South_America/Venezuela",
+        2
+      ],
+      "prompt_tokens": 134,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -2.7278289794921875,
+        -0.7697571841153231,
+        -1.4083890914916992,
+        -3.159203211466471
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/The_Cold_War/Hungarian_Revolution",
+        1
+      ],
+      "prompt_tokens": 154,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.5797499247959682,
+        -1.117562514085036,
+        -1.5531226264105902,
+        -1.2244251135623816
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/California_bans_sale_of_violent_video_games_to_minors",
+        1
+      ],
+      "prompt_tokens": 127,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -0.33781568015493996,
+        -1.4692941393171037,
+        -0.30952104708043543,
+        -0.8651842541164823
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Hollywood_sign_modified_to_read_%27Hollyweed%27",
+        1
+      ],
+      "prompt_tokens": 119,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.8930733420632102,
+        -1.0788143157958985,
+        -1.7753364774915907,
+        -3.6494537353515626
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Nadal_beats_Raonic_to_reach_Australian_Open_semis",
+        2
+      ],
+      "prompt_tokens": 138,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.5286873626708984,
+        -0.6057487287019429,
+        -0.7338921603034524,
+        -1.0385629990521599
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Languages/Estonian",
+        1
+      ],
+      "prompt_tokens": 131,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.8896981239318847,
+        -0.9422609329223632,
+        -0.9214921951293945,
+        -0.9235677719116211
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Peak_Oil:_High_Tide_for_an_Oil_Addicted_World/Personal_Action",
+        1
+      ],
+      "prompt_tokens": 99,
+      "gold": 0,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.6726534470267918,
+        -1.3299996347138376,
+        -0.8494941836497822,
+        -0.6447202682495117
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Murals_and_graffiti",
+        2
+      ],
+      "prompt_tokens": 150,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.8870563507080078,
+        -2.9376015663146973,
+        -0.5500315497903263,
+        -1.1377853666033064
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/New_Australian_Prime_Minister_signs_Kyoto",
+        2
+      ],
+      "prompt_tokens": 124,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.3611134360818302,
+        -1.4721458071754092,
+        -2.0585142771402993,
+        -1.3829819997151693
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/New_South_Wales_government_starts_trial_of_hunting_in_national_parks",
+        2
+      ],
+      "prompt_tokens": 167,
+      "gold": 0,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.030111680951035,
+        -0.8146648406982422,
+        -0.7700992486415765,
+        -0.6536528269449869
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikibooks.org/wiki/Fundamentals_of_Transportation/Introduction",
+        2
+      ],
+      "prompt_tokens": 117,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.9849860149881114,
+        -1.1331312997000558,
+        -0.9971762437086839,
+        -0.8833646076481517
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/California_lawmaker_denies_affairs_after_sexual_discussion_becomes_public",
+        2
+      ],
+      "prompt_tokens": 108,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.46238171612774887,
+        -0.885350209362102,
+        -0.7188375221108491,
+        -0.8191865961602394
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Water_safety",
+        2
+      ],
+      "prompt_tokens": 165,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -0.7332063228526013,
+        -1.1391542496219758,
+        -0.9629579544067383,
+        -1.2664353052775066
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Hong_Kong_tourists_held_hostage_in_the_Philippines,_nine_killed",
+        2
+      ],
+      "prompt_tokens": 166,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.7174742221832275,
+        -1.0157399611039595,
+        -0.38730287551879883,
+        -0.935792605082194
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": [
+        "https://en.wikinews.org/wiki/Former_U.S._National_Security_Advisor_Zbigniew_Brzezinski_dies_aged_89",
+        1
+      ],
+      "prompt_tokens": 200,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -1.3681570688883464,
+        -1.591775621686663,
+        -2.2154111862182617,
+        -2.967380796160017
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Ancient_Civilizations/Babylonians",
+        1
+      ],
+      "prompt_tokens": 145,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.8438972473144531,
+        -1.375088599420363,
+        -1.3271033423287528,
+        -0.906700712261778
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Languages/Hindi",
+        2
+      ],
+      "prompt_tokens": 149,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -0.6186801541236139,
+        -0.48705260818069046,
+        -0.7479456733254826,
+        -0.5551502958257147
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Saturn%27s_moon_Titan_hosts_liquid_lakes_and_rivers",
+        1
+      ],
+      "prompt_tokens": 97,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.1689933776855468,
+        -0.9931148529052735,
+        -0.9362112045288086,
+        -1.851851463317871
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/War_zone_safety",
+        2
+      ],
+      "prompt_tokens": 163,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.0643912315368653,
+        -0.33269875844319663,
+        -0.3229945989755484,
+        -1.8055118322372437
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Goma",
+        1
+      ],
+      "prompt_tokens": 220,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.46475146033547143,
+        -0.8533951895577567,
+        -0.8150366465250651,
+        -3.369745042588976
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/New_Zealand_History/Polynesian_Settlement",
+        2
+      ],
+      "prompt_tokens": 214,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -2.160086154937744,
+        -0.42230093479156494,
+        -0.4244670867919922,
+        -0.8971639209323459
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Ancient_Civilizations/Egyptians",
+        1
+      ],
+      "prompt_tokens": 154,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -0.9698850191556491,
+        -0.7792093103582208,
+        -0.6342351701524522,
+        -1.1937925165349788
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Sensory_Systems/Visual_System",
+        2
+      ],
+      "prompt_tokens": 113,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -0.9562404950459799,
+        -0.6332607269287109,
+        -1.1318145933605375,
+        -0.8021405537923177
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Cook_Islands",
+        2
+      ],
+      "prompt_tokens": 183,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.351858139038086,
+        -1.4805132150650024,
+        -0.8435249328613281,
+        -0.6866639709472656
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Yoga/Yoga_Tales",
+        1
+      ],
+      "prompt_tokens": 192,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.8582863374189897,
+        -1.3044017444957385,
+        -1.5351052856445313,
+        -1.0633024286340784
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Kruger_National_Park",
+        2
+      ],
+      "prompt_tokens": 200,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.7661704401816091,
+        -0.8969923836844308,
+        -0.8347835540771484,
+        -0.654821557513738
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Renault_F1_launch_criminal_complaint_against_former_driver_over_race-fixing_allegation",
+        2
+      ],
+      "prompt_tokens": 125,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.143973130446214,
+        -1.0820176866319444,
+        -0.3906409880694221,
+        -1.1904195149739583
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Swiss_woman_gang-raped_in_Madhya_Pradesh,_India",
+        1
+      ],
+      "prompt_tokens": 167,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.1613068416200836,
+        -1.8641986846923828,
+        -0.9524561359036353,
+        -0.5016785157032502
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Brazilian_footballer_Gabriel_Jesus_signs_contract_extension_with_Manchester_City",
+        1
+      ],
+      "prompt_tokens": 102,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -4.775660991668701,
+        -2.0789008140563965,
+        -3.140869617462158,
+        -3.7759902477264404
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Accordion/Right_hand",
+        1
+      ],
+      "prompt_tokens": 131,
+      "gold": 0,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.5808268852953641,
+        -0.86041446760589,
+        -0.8686996187482562,
+        -0.5604955565254643
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Funeral_of_Pope_John_Paul_II_takes_place",
+        2
+      ],
+      "prompt_tokens": 128,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.6821279833393712,
+        -1.605434036254883,
+        -1.2318927591497248,
+        -0.5863516489664714
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Bali_climate_change_conference_begins",
+        1
+      ],
+      "prompt_tokens": 137,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.1520932239034902,
+        -0.8973052978515625,
+        -1.9664451599121093,
+        -0.3763615608215332
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Strong_6.3_earthquake_reported_in_Sumatra,_Indonesia",
+        2
+      ],
+      "prompt_tokens": 96,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.7830929756164551,
+        -0.4318877388449276,
+        -1.4919929504394531,
+        -1.2390877218807446
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:World_War_II/Submarines",
+        1
+      ],
+      "prompt_tokens": 177,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.9674386978149414,
+        -1.3884385426839192,
+        -1.1341317176818848,
+        -1.117240047454834
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Seven_killed_in_Chinese_bombing",
+        1
+      ],
+      "prompt_tokens": 94,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.9703394208635603,
+        -0.4369465897722942,
+        -1.2137418746948243,
+        -2.3073659261067707
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Australian_treasurer_enters_nuclear_debate",
+        2
+      ],
+      "prompt_tokens": 123,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.9544359842936198,
+        -1.7665176391601562,
+        -1.2378005981445312,
+        -1.5279617309570312
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Judge_orders_Baltimore_City_prison_to_produce_plan_for_improvement",
+        2
+      ],
+      "prompt_tokens": 191,
+      "gold": 3,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.3221909659249442,
+        -1.0947348521305964,
+        -0.6791215036429611,
+        -0.6969869477408273
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Trade_hall_roof_collapses_in_Poland",
+        1
+      ],
+      "prompt_tokens": 115,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.3139984695999711,
+        -1.2281905280219183,
+        -1.1874637138552782,
+        -0.951542209934544
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Studying_abroad",
+        1
+      ],
+      "prompt_tokens": 179,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.395284440782335,
+        -0.7335287240835336,
+        -1.1672136133367366,
+        -0.3764204297746931
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Alcoholic_beverages",
+        2
+      ],
+      "prompt_tokens": 130,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.8451840949781013,
+        -1.2134666442871094,
+        -1.3138693237304688,
+        -1.094067449155061
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Edmonton_prison_conflict_wounds_eight",
+        2
+      ],
+      "prompt_tokens": 166,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.1725114521227384,
+        -1.6821102142333983,
+        -0.734072208404541,
+        -0.7337965965270996
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Regional_coding",
+        2
+      ],
+      "prompt_tokens": 121,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.6172191478587963,
+        -0.7574678039550782,
+        -1.074875725640191,
+        -1.53267150455051
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Hiking",
+        2
+      ],
+      "prompt_tokens": 145,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.7117239379882813,
+        -1.0443260669708252,
+        -0.7263510386149089,
+        -0.7959938049316406
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Scottish_Justice_Secretary_%27acutely_aware_of_unusual_publicity%27_in_Kular_case",
+        1
+      ],
+      "prompt_tokens": 205,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.9559484720230103,
+        -0.7547560471754807,
+        -0.29958383660567434,
+        -1.1614665985107422
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:How_Things_Work/Rocket",
+        1
+      ],
+      "prompt_tokens": 146,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.5380694649436257,
+        -2.7627315521240234,
+        -1.9764043263026647,
+        -0.9592949748039246
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Basic_Physics_of_Digital_Radiography/The_Basics",
+        1
+      ],
+      "prompt_tokens": 145,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.0088609348643909,
+        -2.3279191970825197,
+        -0.8785199252041903,
+        -0.469777757471258
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/German_phrasebook",
+        1
+      ],
+      "prompt_tokens": 108,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.3574793679373605,
+        -1.5397797993251257,
+        -1.27411949634552,
+        -2.26550783429827
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/H5N1_confirmed_in_France",
+        1
+      ],
+      "prompt_tokens": 134,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -3.106650988260905,
+        -2.5834336280822754,
+        -2.615645408630371,
+        -1.93389892578125
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Tourist_plane_crash_in_Papua_New_Guinea_leaves_thirteen_dead",
+        2
+      ],
+      "prompt_tokens": 160,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.0781025264574133,
+        -0.8707917213439942,
+        -1.1352007184709823,
+        -0.9829983344444861
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Wikimedia_Foundation_addresses_controversial_content_conflict",
+        2
+      ],
+      "prompt_tokens": 143,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.072195189339774,
+        -0.7843567774846003,
+        -0.8752444982528687,
+        -1.596962070465088
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Corcovado_National_Park",
+        2
+      ],
+      "prompt_tokens": 206,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -0.7581743399302164,
+        -0.05413358552115304,
+        -0.3046494552067348,
+        -1.0255451202392578
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Introduction_to_Sociology/Culture",
+        1
+      ],
+      "prompt_tokens": 162,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.1588337110436482,
+        -0.8427326435945472,
+        -1.071318841749622,
+        -1.0704206986860796
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Khyber_Pakhtunkhwa_Provincial_Assembly_votes_to_merge_with_Pakistani_Federally_Administered_Tribal_Areas",
+        1
+      ],
+      "prompt_tokens": 111,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.4020259520586799,
+        -0.4365459382534027,
+        -0.5618737411499023,
+        -0.8561004400253296
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Effect_of_sanctions_%27like_war%27_says_Iran%27s_Ahmadinejad",
+        2
+      ],
+      "prompt_tokens": 185,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.5441523602134303,
+        -2.846052885055542,
+        -0.28899487994966055,
+        -0.702218873160226
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Asia/Bhutan",
+        2
+      ],
+      "prompt_tokens": 194,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.900135104939089,
+        -0.7039108276367188,
+        -1.1397460590709338,
+        -0.5363946358362833
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Ancient_Civilizations/Greeks",
+        2
+      ],
+      "prompt_tokens": 134,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.6468488574028015,
+        -0.07200204474585396,
+        -0.6390698977879116,
+        -0.5095985152504661
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Dangerous_animals",
+        1
+      ],
+      "prompt_tokens": 86,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -1.0827295780181885,
+        -1.6079336467542147,
+        -0.5733760652087984,
+        -0.7393302917480469
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Four_killed,_four_others_injured_in_Buffalo,_New_York_shooting",
+        1
+      ],
+      "prompt_tokens": 134,
+      "gold": 3,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.4576254526774088,
+        -1.6848777532577515,
+        -0.6229878425598144,
+        -1.4896485113328504
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Funeral_travel",
+        2
+      ],
+      "prompt_tokens": 120,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -0.6860262552897135,
+        -0.7100526428222657,
+        -0.578263521194458,
+        -0.5480216393103966
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Applied_Ecology/Nature_Tourism",
+        1
+      ],
+      "prompt_tokens": 127,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -1.3554488962346858,
+        -0.8877215915256076,
+        -0.7841835021972656,
+        -1.471724033355713
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Russian_military_cargo_jet_crash_kills_eleven_in_Siberia",
+        1
+      ],
+      "prompt_tokens": 140,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.7147703965504965,
+        -1.12296462059021,
+        -0.47571556384746844,
+        -1.0061344278269801
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Matt_Kenseth_wins_third_NASCAR_Sprint_Cup_race_of_2012",
+        2
+      ],
+      "prompt_tokens": 183,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -3.914879322052002,
+        -4.6407856941223145,
+        -4.823515892028809,
+        -4.683321475982666
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Aggregators",
+        1
+      ],
+      "prompt_tokens": 102,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -0.5731269518534342,
+        -0.45363533206102324,
+        -0.521216502556434,
+        -0.5777550232716095
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Lucid_Dreaming/Introduction",
+        1
+      ],
+      "prompt_tokens": 160,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.0285834312438964,
+        -0.7739244348862592,
+        -0.9290842833342375,
+        -0.2763864653451102
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/China_promises_cut_in_carbon_dioxide_emissions",
+        2
+      ],
+      "prompt_tokens": 155,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.3859114470305267,
+        -0.6681858471461705,
+        -0.8302774782533999,
+        -0.6929107393537249
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Managing_Groups_and_Teams/How_Do_You_Build_High-performing_Virtual_Teams%3F",
+        2
+      ],
+      "prompt_tokens": 179,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.554980214436849,
+        -0.2882992949666856,
+        -0.4676350951194763,
+        -0.7398221333821614
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Canadian_professional_wrestler_Luna_Vachon_dies_aged_48",
+        2
+      ],
+      "prompt_tokens": 172,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.3977313041687012,
+        -0.7778120040893555,
+        -0.46825114885965985,
+        -0.3481543247516339
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Remembering_the_Templars",
+        2
+      ],
+      "prompt_tokens": 139,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.0794602632522583,
+        -1.0866132736206056,
+        -0.4267795244852702,
+        -0.8114395141601562
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/BBC_newsreader_sacked_after_conviction_for_wounding_teenager",
+        1
+      ],
+      "prompt_tokens": 127,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.7811934429666271,
+        -1.5508795844184027,
+        -1.8171831130981446,
+        -0.836548646291097
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Infectious_diseases",
+        2
+      ],
+      "prompt_tokens": 159,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.7635282278060913,
+        -1.1808786392211914,
+        -1.0830848693847657,
+        -1.930129157172309
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Hong_Kong",
+        1
+      ],
+      "prompt_tokens": 196,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.5353879928588867,
+        -0.696448530469622,
+        -0.9543880013858571,
+        -1.374021291732788
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Introduction_to_Sociology/Socialization",
+        1
+      ],
+      "prompt_tokens": 246,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.544464111328125,
+        -1.1041456858317058,
+        -1.0595708211263022,
+        -1.5029025077819824
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:World_Heritage_Sites/Serengeti",
+        2
+      ],
+      "prompt_tokens": 159,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.45790218171619235,
+        -0.9583290100097657,
+        -0.7802155358450753,
+        -0.38292059217180524
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Meteora",
+        2
+      ],
+      "prompt_tokens": 164,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -3.767196273803711,
+        -3.643742084503174,
+        -0.6941894888877869,
+        -1.6288025379180908
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Cross_country_skiing",
+        2
+      ],
+      "prompt_tokens": 163,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -1.5851298570632935,
+        -0.47665841238839285,
+        -1.3063892884687944,
+        -1.497464316231864
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Modern_Photography/Format",
+        1
+      ],
+      "prompt_tokens": 165,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -1.0880114906712581,
+        -0.6329933643341065,
+        -0.6127437065387594,
+        -0.7744208744594029
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/San_Francisco",
+        1
+      ],
+      "prompt_tokens": 174,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.0335158582003612,
+        -0.569744618733724,
+        -0.7831256005071825,
+        -0.8631025243688513
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Car_women%27s_rugby_7%27s_tournament",
+        1
+      ],
+      "prompt_tokens": 174,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.0395228646018289,
+        -0.4035386624543563,
+        -1.2552849054336548,
+        -0.6393773290846083
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Canadian_Prime_Minister_Harper_agrees_to_send_%27Clean_Air_Act%27_to_committee",
+        2
+      ],
+      "prompt_tokens": 255,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.7302641296386718,
+        -0.9289658864339193,
+        -1.799013955252511,
+        -1.609841537475586
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Karzai_declared_winner_of_Afghan_elections,_runoff_polls_cancelled",
+        1
+      ],
+      "prompt_tokens": 127,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.8699868146110984,
+        -1.4642891883850098,
+        -1.2610810223747702,
+        -0.9689908027648926
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/24_people_rescued_from_roller_coaster_at_California%27s_Great_America_theme_park",
+        2
+      ],
+      "prompt_tokens": 119,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -2.199962774912516,
+        -0.48713119824727374,
+        -1.2063283920288086,
+        -1.077891731262207
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Japanese_tourist_travels_through_37_countries_on_just_$2",
+        2
+      ],
+      "prompt_tokens": 85,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.8094693697415865,
+        -0.32629262076483834,
+        -1.1421658198038738,
+        -1.90328369140625
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Cholera_outbreak_hits_Angola",
+        1
+      ],
+      "prompt_tokens": 107,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -2.116640930175781,
+        -0.8393479983011881,
+        -0.80937317439488,
+        -0.457418491965846
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:World_War_II/Battleships",
+        1
+      ],
+      "prompt_tokens": 194,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.7781658172607422,
+        -1.969965934753418,
+        -1.404012609411169,
+        -0.8667366321270282
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Hill_stations_in_India",
+        2
+      ],
+      "prompt_tokens": 89,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.9534928248478816,
+        -1.0217267990112304,
+        -1.4503562450408936,
+        -0.6479820675320096
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Large_earthquake_off_Japan,_tsunami_warning_issued",
+        1
+      ],
+      "prompt_tokens": 157,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.159839215485946,
+        -1.3522119936735735,
+        -0.7059658368428549,
+        -0.5169440437765682
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/History_of_Islam/Early_Islam",
+        1
+      ],
+      "prompt_tokens": 213,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -0.9235936757680532,
+        -1.155344080041956,
+        -1.1509013886147357,
+        -1.2413537642535042
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Lucid_Dreaming/Induction_Techniques",
+        2
+      ],
+      "prompt_tokens": 181,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -2.4210052490234375,
+        -0.676453635806129,
+        -1.2217805862426758,
+        -0.8922658370713056
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Huge_Gay_Pride_parade_held_in_Brazil",
+        2
+      ],
+      "prompt_tokens": 173,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -0.41186636970156715,
+        -0.34935275246115294,
+        -0.15391752123832703,
+        -0.3535925058218149
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Travel_insurance",
+        2
+      ],
+      "prompt_tokens": 199,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.6340692901611328,
+        -0.5678323109944662,
+        -0.7326322514960106,
+        -0.5714641694099672
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Video_recording",
+        2
+      ],
+      "prompt_tokens": 140,
+      "gold": 3,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.9234148482201805,
+        -0.5636603546142578,
+        -1.1806925260103667,
+        -1.2392611503601074
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Culture_shock",
+        1
+      ],
+      "prompt_tokens": 181,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.7296317251105058,
+        -0.9614503648546007,
+        -0.7316213020911584,
+        -0.7310537389806799
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:World_War_II/Battle_of_Britain",
+        1
+      ],
+      "prompt_tokens": 184,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -0.6215270587376186,
+        -0.5341642697652181,
+        -0.6293486754099528,
+        -1.31031676701137
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/A1GP_New_Zealand_speeds_its_way_into_record_books",
+        2
+      ],
+      "prompt_tokens": 205,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.9000730206889491,
+        -1.2090349197387695,
+        -0.8066238580748092,
+        -0.7877795961168077
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Applied_Ecology/New_Societies_and_Cultures",
+        1
+      ],
+      "prompt_tokens": 125,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.7861572566785311,
+        -1.3126829465230305,
+        -1.0504832016794305,
+        -1.3237450463431222
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Tokyo_2020",
+        1
+      ],
+      "prompt_tokens": 213,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.1035703023274739,
+        -1.0020679897732205,
+        -1.0714635848999023,
+        -0.8028954592618075
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Travel_photography/Film",
+        1
+      ],
+      "prompt_tokens": 160,
+      "gold": 3,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.3858290910720825,
+        -1.3378555509779189,
+        -0.6320156684288611,
+        -1.1023167504204645
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Golf",
+        1
+      ],
+      "prompt_tokens": 127,
+      "gold": 1,
+      "prediction": 1,
+      "correct": true,
+      "scores": [
+        -1.7390724817911785,
+        -1.3973746299743652,
+        -2.983006000518799,
+        -1.838524627685547
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Introduction_to_Sociology/Race_and_Ethnicity",
+        1
+      ],
+      "prompt_tokens": 131,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.7592587471008301,
+        -0.9922153766338642,
+        -0.9115598962662068,
+        -0.8173975084648758
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Scientists_say_the_moon_is_slowly_shrinking",
+        2
+      ],
+      "prompt_tokens": 124,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -0.7031883826622596,
+        -0.6008793445343666,
+        -0.8151492712632665,
+        -0.5868074629041884
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Hospitality_exchange",
+        2
+      ],
+      "prompt_tokens": 188,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.8357749446745841,
+        -0.9368913994460809,
+        -0.7916074825238578,
+        -0.8341702052525112
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:The_Elements/Hydrogen",
+        2
+      ],
+      "prompt_tokens": 105,
+      "gold": 3,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.4346107244491577,
+        -0.4868745274013943,
+        -1.0809801646641322,
+        -0.931979258855184
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Travel_advisories",
+        2
+      ],
+      "prompt_tokens": 152,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -1.136075728978866,
+        -0.6787581670851934,
+        -0.8184074278800718,
+        -0.6775088102921195
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Glaciers",
+        2
+      ],
+      "prompt_tokens": 118,
+      "gold": 0,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.9203093846638998,
+        -0.31147834232875277,
+        -1.46969473361969,
+        -0.5500713495107797
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Cinque_Terre",
+        2
+      ],
+      "prompt_tokens": 166,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.697671617780413,
+        -2.1081201008387973,
+        -1.3786334991455078,
+        -1.4515327877468533
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Red_tide_affects_South_Padre_Island,_Mexico",
+        2
+      ],
+      "prompt_tokens": 145,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.8266593470717921,
+        -1.5867376019877772,
+        -1.5411272048950195,
+        -0.5768212212456597
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Sandra_Fluke_insists_she_will_not_be_silenced",
+        2
+      ],
+      "prompt_tokens": 86,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -1.3617758750915527,
+        -1.147926688194275,
+        -0.5322165855994592,
+        -0.6414936065673829
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Ecuador",
+        2
+      ],
+      "prompt_tokens": 184,
+      "gold": 0,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.9344644854145665,
+        -0.8325607545914189,
+        -0.9028306258352179,
+        -0.6084377288818359
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Icelandic_Hekla_volcano_shows_signs_of_activity",
+        2
+      ],
+      "prompt_tokens": 147,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.6134312573601218,
+        -0.458190123240153,
+        -0.9796924591064453,
+        -1.0917299815586634
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Spanish_football:_Sevilla_signs_Aleix_Vidal_from_FC_Barcelona",
+        2
+      ],
+      "prompt_tokens": 69,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -2.55711030960083,
+        -4.249020576477051,
+        -4.122211456298828,
+        -4.193962574005127
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Goats/Introduction",
+        1
+      ],
+      "prompt_tokens": 153,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -1.518975067138672,
+        -1.3555738008939302,
+        -1.122039101340554,
+        -1.1117922465006511
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Tornado_safety",
+        1
+      ],
+      "prompt_tokens": 130,
+      "gold": 3,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.0973168450432855,
+        -0.7580419778823853,
+        -0.5357777168010843,
+        -0.9597193717956543
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Mallorca",
+        1
+      ],
+      "prompt_tokens": 109,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -4.39697790145874,
+        -1.576352882385254,
+        -2.790309524536133,
+        -1.8282305002212524
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Barcelona",
+        2
+      ],
+      "prompt_tokens": 166,
+      "gold": 1,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.7932709587944878,
+        -0.7628377278645834,
+        -0.3041333436965942,
+        -0.6617727279663086
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:How_Things_Work/Light_Bulb",
+        2
+      ],
+      "prompt_tokens": 150,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -3.0270970662434897,
+        -1.8333128415621245,
+        -1.1793259779612224,
+        -2.681454658508301
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Mysticism/What_is_mysticism%3F",
+        1
+      ],
+      "prompt_tokens": 166,
+      "gold": 3,
+      "prediction": 3,
+      "correct": true,
+      "scores": [
+        -0.9363686697823661,
+        -0.7665022095637535,
+        -0.796620080230433,
+        -0.6102412595587262
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Women%E2%80%99s_boxing_to_be_included_in_the_2012_Olympics_for_the_first_time",
+        2
+      ],
+      "prompt_tokens": 104,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -0.9399741291999817,
+        -0.7659723057466394,
+        -0.3764631483289931,
+        -1.0411237901256931
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Charlotte_with_children",
+        2
+      ],
+      "prompt_tokens": 162,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.6408424377441406,
+        -1.7095189094543457,
+        -0.8600728511810303,
+        -0.8908992767333984
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Leak_suggests_John_Kerry_will_recognise_Israel_as_Jewish_state",
+        2
+      ],
+      "prompt_tokens": 131,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.7578327075855152,
+        -0.7021147727966308,
+        -0.9746545155843099,
+        -0.6232080279656176
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Solar_System/Moon",
+        1
+      ],
+      "prompt_tokens": 121,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -0.750241430182206,
+        -0.7062272158536044,
+        -1.0659464055841619,
+        -0.8427102607593202
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:South_America/Venezuela",
+        2
+      ],
+      "prompt_tokens": 122,
+      "gold": 0,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -2.177288373311361,
+        -2.0347269058227537,
+        -1.519429365793864,
+        -0.789321502049764
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/The_Cold_War/Hungarian_Revolution",
+        1
+      ],
+      "prompt_tokens": 139,
+      "gold": 2,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -0.8211243947347006,
+        -1.0193119916048916,
+        -0.9873869008031385,
+        -0.6270436968122209
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/California_bans_sale_of_violent_video_games_to_minors",
+        1
+      ],
+      "prompt_tokens": 129,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.3105626937446244,
+        -0.7894738515218099,
+        -0.3578213808829324,
+        -0.882121205329895
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Hollywood_sign_modified_to_read_%27Hollyweed%27",
+        1
+      ],
+      "prompt_tokens": 118,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -0.7559043884277343,
+        -0.9009997049967448,
+        -0.974410163031684,
+        -0.9694789250691732
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Nadal_beats_Raonic_to_reach_Australian_Open_semis",
+        2
+      ],
+      "prompt_tokens": 144,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.7788094551332535,
+        -1.0741312408447266,
+        -1.5257281135110294,
+        -1.104392449061076
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Wikijunior:Languages/Estonian",
+        1
+      ],
+      "prompt_tokens": 123,
+      "gold": 2,
+      "prediction": 2,
+      "correct": true,
+      "scores": [
+        -0.7735392252604166,
+        -0.7812967754545665,
+        -0.7243207295735677,
+        -0.7732975369408017
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Peak_Oil:_High_Tide_for_an_Oil_Addicted_World/Personal_Action",
+        1
+      ],
+      "prompt_tokens": 101,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -0.5943499247233073,
+        -0.7259257560552552,
+        -1.0248792012532553,
+        -0.7598236083984375
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Murals_and_graffiti",
+        2
+      ],
+      "prompt_tokens": 150,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -0.6940440654754638,
+        -2.0580286979675293,
+        -0.9429381234305245,
+        -1.583150078268612
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/New_Australian_Prime_Minister_signs_Kyoto",
+        2
+      ],
+      "prompt_tokens": 122,
+      "gold": 1,
+      "prediction": 3,
+      "correct": false,
+      "scores": [
+        -3.053441365559896,
+        -1.342883586883545,
+        -0.8151416182518005,
+        -0.6983463852493851
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/New_South_Wales_government_starts_trial_of_hunting_in_national_parks",
+        2
+      ],
+      "prompt_tokens": 155,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -0.8176444313742898,
+        -1.0542066301618302,
+        -0.9931495666503907,
+        -1.4873553684779577
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikibooks.org/wiki/Fundamentals_of_Transportation/Introduction",
+        2
+      ],
+      "prompt_tokens": 109,
+      "gold": 2,
+      "prediction": 1,
+      "correct": false,
+      "scores": [
+        -1.2745128322292019,
+        -0.8950746199663948,
+        -1.0647881451775045,
+        -1.1630908250808716
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/California_lawmaker_denies_affairs_after_sexual_discussion_becomes_public",
+        2
+      ],
+      "prompt_tokens": 98,
+      "gold": 1,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -0.5165026389946372,
+        -1.3116126340978287,
+        -0.7138076782226562,
+        -0.9766292128452035
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikivoyage.org/wiki/Water_safety",
+        2
+      ],
+      "prompt_tokens": 156,
+      "gold": 0,
+      "prediction": 0,
+      "correct": true,
+      "scores": [
+        -0.7704185966972832,
+        -0.8623920168195452,
+        -1.7280312946864538,
+        -1.1287538437616258
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Hong_Kong_tourists_held_hostage_in_the_Philippines,_nine_killed",
+        2
+      ],
+      "prompt_tokens": 156,
+      "gold": 0,
+      "prediction": 2,
+      "correct": false,
+      "scores": [
+        -1.2714511023627386,
+        -1.0258606672286987,
+        -0.6316501177274264,
+        -0.9584391117095947
+      ]
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": [
+        "https://en.wikinews.org/wiki/Former_U.S._National_Security_Advisor_Zbigniew_Brzezinski_dies_aged_89",
+        1
+      ],
+      "prompt_tokens": 197,
+      "gold": 2,
+      "prediction": 0,
+      "correct": false,
+      "scores": [
+        -1.1054873996310763,
+        -1.5184704916817802,
+        -1.4405994415283203,
+        -2.277824810573033
+      ]
+    }
+  ]
+}

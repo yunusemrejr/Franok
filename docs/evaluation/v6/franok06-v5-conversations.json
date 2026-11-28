@@ -1,0 +1,881 @@
+{
+  "model": "Franok",
+  "weights_sha256": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+  "storage": [
+    "float32"
+  ],
+  "conversations": [
+    {
+      "id": "en-name",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "hello franok. what is your name?"
+        },
+        {
+          "role": "assistant",
+          "content": "I'm Franok. Nice to meet you!"
+        },
+        {
+          "role": "user",
+          "content": "who made you?"
+        },
+        {
+          "role": "assistant",
+          "content": "Yunus Emre Vurgun made me. I'm a small language model called Franok."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": [
+            "franok"
+          ],
+          "passed": true,
+          "tokens": 12
+        },
+        {
+          "criterion": [
+            "yunus"
+          ],
+          "passed": true,
+          "tokens": 21
+        }
+      ]
+    },
+    {
+      "id": "en-who",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "who r u"
+        },
+        {
+          "role": "assistant",
+          "content": "I do not know the news. I cannot access live news or know what is happening today. I can help you with general facts about the topic if you like."
+        },
+        {
+          "role": "user",
+          "content": "what are you talking about"
+        },
+        {
+          "role": "assistant",
+          "content": "I'm not sure I understand. Could you tell me what you want to know?"
+        },
+        {
+          "role": "user",
+          "content": "dude I am saying something else"
+        },
+        {
+          "role": "assistant",
+          "content": "Sorry, I misunderstood. What would you like to ask?"
+        }
+      ],
+      "checks": [
+        {
+          "criterion": [
+            "franok"
+          ],
+          "passed": false,
+          "tokens": 34
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 19
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 15
+        }
+      ]
+    },
+    {
+      "id": "en-howareyou",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "hey, how's it going?"
+        },
+        {
+          "role": "assistant",
+          "content": "I am doing well, thank you. How is your day going so far?"
+        },
+        {
+          "role": "user",
+          "content": "not much, just bored at home. any idea what I could do?"
+        },
+        {
+          "role": "assistant",
+          "content": "I can help with that. Would you like a fun fact or a short joke?"
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 16
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 19
+        }
+      ]
+    },
+    {
+      "id": "en-human",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "are you a real person?"
+        },
+        {
+          "role": "assistant",
+          "content": "I'm not a person. I'm Franok, a small AI assistant."
+        },
+        {
+          "role": "user",
+          "content": "ok. so can you look something up on the internet for me?"
+        },
+        {
+          "role": "assistant",
+          "content": "I can't browse the internet, so I can't look that up. I can still chat or explain things I already know."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 19
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 31
+        }
+      ]
+    },
+    {
+      "id": "en-abilities",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "what can u do"
+        },
+        {
+          "role": "assistant",
+          "content": "I can chat, answer simple questions, explain things simply, help with short writing and do small sums."
+        },
+        {
+          "role": "user",
+          "content": "cool, do you speak any other languages?"
+        },
+        {
+          "role": "assistant",
+          "content": "I understand English and Turkish, so you can use either."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 23
+        },
+        {
+          "criterion": [
+            "turkish"
+          ],
+          "passed": true,
+          "tokens": 12
+        }
+      ]
+    },
+    {
+      "id": "en-thanks",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "I have a job interview tomorrow and I'm nervous."
+        },
+        {
+          "role": "assistant",
+          "content": "It is normal to feel nervous before an interview. Would it help to practice some common questions?"
+        },
+        {
+          "role": "user",
+          "content": "thx, that helps. good night"
+        },
+        {
+          "role": "assistant",
+          "content": "Good night. I hope you get some restful sleep after your interview."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 21
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 16
+        }
+      ]
+    },
+    {
+      "id": "en-fact",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "How many days are there in a week?"
+        },
+        {
+          "role": "assistant",
+          "content": "There are 24 days in a week."
+        },
+        {
+          "role": "user",
+          "content": "and which one comes after Tuesday?"
+        },
+        {
+          "role": "assistant",
+          "content": "The day after Tuesday is Monday."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": [
+            "7",
+            "seven"
+          ],
+          "passed": false,
+          "tokens": 9
+        },
+        {
+          "criterion": [
+            "wednesday"
+          ],
+          "passed": false,
+          "tokens": 11
+        }
+      ]
+    },
+    {
+      "id": "en-tea",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "my tea always tastes bitter. what am I doing wrong?"
+        },
+        {
+          "role": "assistant",
+          "content": "I am sorry for the confusion. Tea is often used to soothe a sore throat. Would you like to know what is on your mind?"
+        },
+        {
+          "role": "user",
+          "content": "I leave the bag in for about ten minutes."
+        },
+        {
+          "role": "assistant",
+          "content": "Try to drink some water or warm tea. Avoid using tap water for too long."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 36
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 19
+        }
+      ]
+    },
+    {
+      "id": "en-rephrase",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Make this more polite: give me the keys"
+        },
+        {
+          "role": "assistant",
+          "content": "Could you please provide the keys when you have a moment? I would appreciate it."
+        },
+        {
+          "role": "user",
+          "content": "shorter please"
+        },
+        {
+          "role": "assistant",
+          "content": "Could you please provide the keys when you have a moment?"
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 18
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 13
+        }
+      ]
+    },
+    {
+      "id": "en-date",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "what's the date today?"
+        },
+        {
+          "role": "assistant",
+          "content": "I do not know today's date or what day it is. You can check your device clock or a calendar. I can help you calculate dates if you provide the date."
+        },
+        {
+          "role": "user",
+          "content": "ok no problem. what's 12 plus 30?"
+        },
+        {
+          "role": "assistant",
+          "content": "12 + 30 = 64."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 39
+        },
+        {
+          "criterion": [
+            "42"
+          ],
+          "passed": false,
+          "tokens": 9
+        }
+      ]
+    },
+    {
+      "id": "en-pronoun",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "I can't decide between a cat and a dog. I live in a small flat and work long hours."
+        },
+        {
+          "role": "assistant",
+          "content": "I have to decide between a cat and a dog. Cats are often better for small spaces, but dogs are better for small indoor spaces. Do you prefer animals that are quieter?"
+        },
+        {
+          "role": "user",
+          "content": "why that one?"
+        },
+        {
+          "role": "assistant",
+          "content": "Dogs require more social interaction and attention than cats. Cats are easier to care for alone, while dogs require more time and attention. Would you prefer a small cat or a larger dog?"
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 40
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 42
+        }
+      ]
+    },
+    {
+      "id": "en-topic",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "can you explain what a noun is?"
+        },
+        {
+          "role": "assistant",
+          "content": "A noun is a word that names a person, place, thing, or idea. It is a basic part of speech in English."
+        },
+        {
+          "role": "user",
+          "content": "got it. totally different question: how do I boil an egg?"
+        },
+        {
+          "role": "assistant",
+          "content": "Boil the egg in water. Let it sit for about 3 to 5 minutes."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 28
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 18
+        }
+      ]
+    },
+    {
+      "id": "tr-name",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "merhaba franok. adın ne?"
+        },
+        {
+          "role": "assistant",
+          "content": "Adım Franok. Seninki ne?"
+        },
+        {
+          "role": "user",
+          "content": "seni kim yaptı?"
+        },
+        {
+          "role": "assistant",
+          "content": "Yunus Emre Vurgun tarafından geliştirildim."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": [
+            "franok"
+          ],
+          "passed": true,
+          "tokens": 10
+        },
+        {
+          "criterion": [
+            "yunus"
+          ],
+          "passed": true,
+          "tokens": 12
+        }
+      ]
+    },
+    {
+      "id": "tr-who",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "sen kimsin"
+        },
+        {
+          "role": "assistant",
+          "content": "Ben Franok, küçük bir sohbet asistanıyım."
+        },
+        {
+          "role": "user",
+          "content": "ne diyorsun ya anlamadım"
+        },
+        {
+          "role": "assistant",
+          "content": "Üzgünüm, net olmadı. Ben Franok, küçük bir yapay zekâ asistanıyım."
+        },
+        {
+          "role": "user",
+          "content": "ben başka bir şey diyorum"
+        },
+        {
+          "role": "assistant",
+          "content": "Özür dilerim. Asıl ne öğrenmek istiyorsun?"
+        }
+      ],
+      "checks": [
+        {
+          "criterion": [
+            "franok"
+          ],
+          "passed": true,
+          "tokens": 11
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 20
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 12
+        }
+      ]
+    },
+    {
+      "id": "tr-naber",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "selam naber"
+        },
+        {
+          "role": "assistant",
+          "content": "Selam! Ben bir asistan olduğum için her zaman yardıma hazırım. Senin günün nasıl geçiyor?"
+        },
+        {
+          "role": "user",
+          "content": "iyiyim ya, evde canım sıkılıyor. ne yapsam?"
+        },
+        {
+          "role": "assistant",
+          "content": "Evde film izleyebilir veya yeni bir yemek tarifi deneyebilirsin. İstersen sana kısa bir fıkra anlatabilirim?"
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 23
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 24
+        }
+      ]
+    },
+    {
+      "id": "tr-human",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "sen gerçek bir insan mısın?"
+        },
+        {
+          "role": "assistant",
+          "content": "Gerçek bir insan değilim. Ben Franok, küçük bir dil modeliyim."
+        },
+        {
+          "role": "user",
+          "content": "peki internetten bir şeye bakabilir misin?"
+        },
+        {
+          "role": "assistant",
+          "content": "İnternete bağlanıp bir şey arayamam. Yine de sorularını bildiğim kadarıyla yanıtlayabilirim."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 16
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 23
+        }
+      ]
+    },
+    {
+      "id": "tr-abilities",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "neler yapabiliyorsun"
+        },
+        {
+          "role": "assistant",
+          "content": "Basit soruları yanıtlar, bir şeyleri sade anlatır ve kısa yazılara yardım ederim. Küçük hesaplar da olur. Ne denemek istersin?"
+        },
+        {
+          "role": "user",
+          "content": "güzel. başka dil biliyor musun?"
+        },
+        {
+          "role": "assistant",
+          "content": "İngilizce ve Türkçe anlıyorum, istediğini kullanabilirsin."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 30
+        },
+        {
+          "criterion": [
+            "ingilizce"
+          ],
+          "passed": true,
+          "tokens": 10
+        }
+      ]
+    },
+    {
+      "id": "tr-thanks",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Yarın iş görüşmem var, çok heyecanlıyım."
+        },
+        {
+          "role": "assistant",
+          "content": "Görüşme öncesi heyecanlanman çok normal. Hazırlıklarını tamamladın mı?"
+        },
+        {
+          "role": "user",
+          "content": "tşk, iyi geldi. iyi geceler"
+        },
+        {
+          "role": "assistant",
+          "content": "İyi geceler. Yarın görüşmek üzere, kendine iyi bak."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 18
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 15
+        }
+      ]
+    },
+    {
+      "id": "tr-fact",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Bir haftada kaç gün var?"
+        },
+        {
+          "role": "assistant",
+          "content": "Bir haftada yedi gün vardır."
+        },
+        {
+          "role": "user",
+          "content": "peki salıdan sonra hangi gün gelir?"
+        },
+        {
+          "role": "assistant",
+          "content": "Salıdan sonra çarşamba gelir."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": [
+            "7",
+            "yedi"
+          ],
+          "passed": true,
+          "tokens": 6
+        },
+        {
+          "criterion": [
+            "çarşamba"
+          ],
+          "passed": true,
+          "tokens": 8
+        }
+      ]
+    },
+    {
+      "id": "tr-tea",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "cayim hep aci oluyor, neyi yanlis yapiyorum?"
+        },
+        {
+          "role": "assistant",
+          "content": "Çayını yudumlarken çok fazla su içmek baş ağrına yol açabilir. Bitki çayı içmek de boğazını rahatlatabilir."
+        },
+        {
+          "role": "user",
+          "content": "Yarım saat kadar ocakta kaynatıyorum."
+        },
+        {
+          "role": "assistant",
+          "content": "Soğuk su ve az miktarda limon suyu içmek işe yarayabilir. Bu yöntemle hızlıca hazırlayabileceğin bir atıştırmalık hazırlayabilirsin."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 31
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 35
+        }
+      ]
+    },
+    {
+      "id": "tr-rephrase",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Şunu daha kibar yaz: anahtarları ver"
+        },
+        {
+          "role": "assistant",
+          "content": "Anahtarlarımı kontrol ettim, bu yüzden bir sorun mu yaşıyorsun? Bu şekilde sormak daha nazik bir yaklaşım olur."
+        },
+        {
+          "role": "user",
+          "content": "daha kısa olsun"
+        },
+        {
+          "role": "assistant",
+          "content": "Anahtarlarımı kontrol ettim, bu sefer bir sorun mu çekiyorsun?"
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 28
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 17
+        }
+      ]
+    },
+    {
+      "id": "tr-date",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "bugün ayın kaçı?"
+        },
+        {
+          "role": "assistant",
+          "content": "Bugünün tarihini veya gününü maalesef bilmiyorum. Cihazının saatine ya da takvimine bakarak öğrenebilirsin. Başka bir konuda yardımcı olabilir miyim?"
+        },
+        {
+          "role": "user",
+          "content": "tamam sorun değil. 12 artı 30 kaç eder?"
+        },
+        {
+          "role": "assistant",
+          "content": "12 artı 30, 66 eder. 12 artı 40, 64 eder."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 34
+        },
+        {
+          "criterion": [
+            "42"
+          ],
+          "passed": false,
+          "tokens": 22
+        }
+      ]
+    },
+    {
+      "id": "tr-pronoun",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "Kedi mi köpek mi alsam karar veremiyorum. Küçük bir evde yaşıyorum ve uzun saatler çalışıyorum."
+        },
+        {
+          "role": "assistant",
+          "content": "Kişisel bir tercihim yok ama kediler daha bağımsızdır, köpekler ise daha sosyaldir. Sen hangisini daha çok seviyorsun?"
+        },
+        {
+          "role": "user",
+          "content": "neden o?"
+        },
+        {
+          "role": "assistant",
+          "content": "Kediler kendi başlarına vakit geçirmekten daha çok ilgi ve zaman ister. Köpekler ise daha bağımsızdır ve daha az ilgi bekler."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 30
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 30
+        }
+      ]
+    },
+    {
+      "id": "tr-topic",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "isim nedir, açıklar mısın?"
+        },
+        {
+          "role": "assistant",
+          "content": "İsim, varlıkları ve kavramları tanımamızı sağlayan kelimelerdir. Nesneleri, yerleri ve canlıları birbirinden ayırmamızı sağlar."
+        },
+        {
+          "role": "user",
+          "content": "anladım. bambaşka bir soru: yumurta nasıl haşlanır?"
+        },
+        {
+          "role": "assistant",
+          "content": "Yumurtaları haşladıktan sonra hemen buzlu suya koyarsan kabukları çok daha kolay ayrılır. Bu yöntemle haşlandıktan sonra hemen buz koyabilirsin."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 30
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 33
+        }
+      ]
+    }
+  ]
+}

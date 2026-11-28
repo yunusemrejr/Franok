@@ -64,3 +64,5 @@ The stable [Ubuntu download URL](https://franok.yunusemrevurgun.com/downloads/ub
 ## Licence and attribution
 
 Franok's code and trained weights are [MIT licensed](../LICENSE). The model is by Yunus Emre Vurgun. See the [data guide](data.md) for upstream dataset licences and attribution.
+
+See the [0.6 evaluation](evaluation/v6/final.md) for export sizes, checksums and runtime measurements.

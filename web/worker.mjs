@@ -174,7 +174,7 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed }) {
       tell('token', {
         id,
         text: decoder.decode(tok.pieces[id], { stream: true }),
-        ...(echo && echo.weight >= ECHO_THRESHOLD ? { echo: { position: echo.position, weight: echo.weight } } : {}),
+        ...(echo && echo.weight >= ECHO_THRESHOLD && live.tokens[echo.position] === id ? { echo: { position: echo.position, weight: echo.weight } } : {}),
       });
       const last = i + 1 === limit;
       logits = engine.step(id, !last);

@@ -18,7 +18,7 @@ For a source installation, see the [deployment guide](docs/deployment.md#ubuntu)
 
 The C runtime uses WebAssembly SIMD, with a relaxed-SIMD build where supported. It uses int8 activations and Q4 or Q8 weights in groups of 32. A site or app with cross-origin isolation can split matrix work across up to four shared-memory threads with bit-identical results; otherwise the runtime uses one thread. It processes the prompt in blocks of 16 tokens. When a follow-up extends a saved or live conversation state, the runtime processes only the new tokens. State snapshots can be saved and restored.
 
-`TODO(number: final decode/prefill tok/s with trained Q4; random-weight Chrome test on Ryzen 5 7530U: about 400 decode and 1,100 prefill with four threads, about 160 decode with one thread; Franok 0.5 in Node: about 150 decode with one thread)`
+On an AMD Ryzen 5 7530U, Node WASM with relaxed SIMD and four threads measured Q4 decode at 434.4 tokens/s at position 32 and prefill at 953 tokens/s. With one thread, Q4 measured 174.6 tokens/s decode and 550 tokens/s prefill. See the [0.6 evaluation](docs/evaluation/v6/final.md) for Q8 and longer prefixes.
 
 ## Trace the architecture
 
@@ -28,7 +28,7 @@ Open **Architecture** in the app to trace Echo and the delta state. See the [arc
 
 ## Train or inspect the model
 
-Pretraining ran for 190 minutes on one Google Colab A100 80 GB GPU at about 222,000 tokens per second. The 4.22-billion-token corpus came from 16 pinned sources and was about 52% English and 48% Turkish. Chat fine-tuning then trained on assistant tokens.
+Pretraining ran for 180.13 minutes on one A100 80 GB GPU at about 221,000 tokens per second, processing 2.33 billion tokens. The 3.78-billion-token training corpus came from 16 sources. Chat fine-tuning then trained on assistant tokens.
 
 - [Training stages and reproduction commands](docs/training.md)
 - [Dataset sources, licences and attributions](docs/data.md)
@@ -39,8 +39,10 @@ Build the SIMD runtime with `bash runtime/build.sh`.
 
 ## Evaluation
 
-- `TODO(number: Franok 0.6 blind-judge wins against Franok 0.5 and LFM2-350M in English and Turkish)`
-- `TODO(number: Franok 0.6 long-session recall with Echo enabled and disabled)`
+- On the 50-turn conversation set, a blind judge passed Franok 0.6 on 29 turns against 14 for Franok 0.5 and 10 for LFM2-350M.
+- Long-session needle recall was 0/24 exact per language at each tested length with Echo enabled and disabled.
+
+See the [0.6 evaluation](docs/evaluation/v6/final.md) for methods, results and limitations.
 
 Earlier evaluation reports: [0.5](docs/evaluation/v5/final.md), [0.4](https://github.com/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/docs/evaluation/v4/final.md), [0.3](https://github.com/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/docs/evaluation/v3/final.md), [0.2](https://github.com/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/docs/evaluation/v2/README.md) and [0.1](https://github.com/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/docs/evaluation/README.md). For training before 0.6, see the [archived Colab notebook](https://colab.research.google.com/github/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/training/Franok.ipynb).
 

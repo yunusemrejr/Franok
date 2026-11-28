@@ -1,0 +1,1171 @@
+{
+  "suite": "xquad",
+  "dataset_revision": "51adfef1c1287aab1d2d91b5bead9bcfb9c68583",
+  "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+  "summary": {
+    "en": {
+      "count": 64,
+      "exact": 0.0,
+      "f1": 0.0813221609595722
+    },
+    "tr": {
+      "count": 64,
+      "exact": 0.03125,
+      "f1": 0.10951203616644793
+    }
+  },
+  "items": [
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5730a4d02461fd1900a9cf2d",
+      "prompt_tokens": 208,
+      "answer": "France spread along with their imperialism.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572881d34b864d1900164a5b",
+      "prompt_tokens": 209,
+      "answer": "Chinese physicians, the Nestorian physician, founded the Office of Western Medicine in 1263",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572669a9dd62a815002e8417",
+      "prompt_tokens": 212,
+      "answer": "The principle of faunal succession was developed independently of evolutionary thought.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5726385e271a42140099d799",
+      "prompt_tokens": 301,
+      "answer": "The packet label for each packet is stored in the destination address, source address, and port number.",
+      "exact": 0,
+      "f1": 0.5454545454545454
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5727cc15ff5b5019007d9578",
+      "prompt_tokens": 203,
+      "answer": "The Harvard Medical School, Harvard School of Dental Medicine, and the Harvard School of Public Health are located on a 3",
+      "exact": 0,
+      "f1": 0.17391304347826086
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56e1b62ecd28a01900c67aa3",
+      "prompt_tokens": 272,
+      "answer": "The time required to output an answer on a deterministic Turing machine is expressed as the total number of state trans",
+      "exact": 0,
+      "f1": 0.10526315789473684
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57286fa83acd2414000df9e6",
+      "prompt_tokens": 268,
+      "answer": "Geegen was the emperor.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57273e50dd62a815002e9a03",
+      "prompt_tokens": 239,
+      "answer": "The compiles and reports on data about the size of design and construction companies are collected by ENR, which is",
+      "exact": 0,
+      "f1": 0.09523809523809523
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572fc8a904bcaa1900d76d21",
+      "prompt_tokens": 184,
+      "answer": "The Scottish Parliament has set up to scrutinise private bills submitted to the Scottish Parliament by an outside party",
+      "exact": 0,
+      "f1": 0.1111111111111111
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572940973f37b319004781a7",
+      "prompt_tokens": 172,
+      "answer": "The IPCC report has since acknowledged that the date is incorrect, while reaffirming that the conclusion in",
+      "exact": 0,
+      "f1": 0.125
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57273a465951b619008f8702",
+      "prompt_tokens": 144,
+      "answer": "The three things needed for construction to take place are:\n\n1. Construction: The construction process begins with planning",
+      "exact": 0,
+      "f1": 0.09523809523809523
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5725cc38ec44d21400f3d5bb",
+      "prompt_tokens": 400,
+      "answer": "The principle treaties that form the European Union began with common rules for coal and steel, and then atomic energy,",
+      "exact": 0,
+      "f1": 0.56
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5730b2ac2461fd1900a9cfb4",
+      "prompt_tokens": 293,
+      "answer": "The name of Wesley's famous sermon in which he warned against the dangers of drinking is",
+      "exact": 0,
+      "f1": 0.11764705882352941
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56bf36b93aeaaa14008c9564",
+      "prompt_tokens": 182,
+      "answer": "The Broncos defeated the Pittsburgh Steelers in the AFC Championship Game, 20-",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5727aec03acd2414000de991",
+      "prompt_tokens": 190,
+      "answer": "The major US city that the is the university located is Harvard.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572fc6f204bcaa1900d76cf6",
+      "prompt_tokens": 193,
+      "answer": "The Scottish Parliament is more than the main committee, and committees can also meet at other locations throughout Scotland.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572735a15951b619008f86c0",
+      "prompt_tokens": 391,
+      "answer": "In 1998, ABC started using a minimalist graphical identity, designed by Pittard Sull",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5725f39638643c19005acef9",
+      "prompt_tokens": 177,
+      "answer": "The types of recordings used to help restore the original tapes were:\n\n1. Radio shake",
+      "exact": 0,
+      "f1": 0.13333333333333333
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5727d1c93acd2414000ded40",
+      "prompt_tokens": 176,
+      "answer": "In 2007, Harvard College end its early admissions program in 2007 as the program was",
+      "exact": 0,
+      "f1": 0.13333333333333333
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56beb4343aeaaa14008c925d",
+      "prompt_tokens": 369,
+      "answer": "Luke Kuechly registered sixth in the league, with a total of six sacks.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56d726b60d65d214001983ed",
+      "prompt_tokens": 312,
+      "answer": "The Panthers player who got a penalty was a 2-yard touchdown run and Manning completed a",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5725f8f5ec44d21400f3d7b5",
+      "prompt_tokens": 294,
+      "answer": "The average household size was 3.07.",
+      "exact": 0,
+      "f1": 0.3333333333333333
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572914f46aef051400154a46",
+      "prompt_tokens": 170,
+      "answer": "The result of the 2007 election was that President Obama visited China at the invitation of President Xi J",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56dfa0d84a1a83140091ebba",
+      "prompt_tokens": 223,
+      "answer": "Tesla was renowned for his achievements and showmanship, eventually earning him a reputation",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57293e221d046914007791d5",
+      "prompt_tokens": 260,
+      "answer": "The WG I Summary for Policymakers reports that global mean temperature will increase by about 0.3 �",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572920d73f37b31900478056",
+      "prompt_tokens": 209,
+      "answer": "The percentage of girls in prostution in Kenya is around 30% in 2009.",
+      "exact": 0,
+      "f1": 0.13333333333333333
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572a13841d0469140077973e",
+      "prompt_tokens": 188,
+      "answer": "Thomas Piketty's job is to study the Kuznets curve hypothesis, which states that with",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "571cb27fdd7acb1400e4c133",
+      "prompt_tokens": 259,
+      "answer": "Paleoclimatologists want information about the weather feature in the water molecules of ice core samples that are up",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572663a9f1498d1400e8ddf2",
+      "prompt_tokens": 236,
+      "answer": "The second timeline is needed because the first and second timelines are represented in the first and second sections of the passage",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56e181d9e3433e1400422fa3",
+      "prompt_tokens": 162,
+      "answer": "The way in which integers are commonly expressed in mathematical objects is as follows:\n\n1. The binary alphabet is enc",
+      "exact": 0,
+      "f1": 0.1
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572828383acd2414000df5c3",
+      "prompt_tokens": 230,
+      "answer": "Doctor Who played Doctor Who on stage in the 70's.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5726ea985951b619008f8263",
+      "prompt_tokens": 234,
+      "answer": "Some large pharmacy management companies are also independent business owners, but some are also independent business owners.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56dfb5777aa994140058e021",
+      "prompt_tokens": 146,
+      "answer": "Robert Lane and Benjamin Vail, the two businessmen in the company, were in charge of Tes",
+      "exact": 0,
+      "f1": 0.5263157894736842
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57268a8fdd62a815002e88d0",
+      "prompt_tokens": 309,
+      "answer": "The tunnels constructed through Newcastle's city center are called tunnels.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5728e715ff5b5019007da917",
+      "prompt_tokens": 221,
+      "answer": "The Plowshares organization temporarily closed GCSB Waihopai by padlocking the g",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5726847f708984140094c8ae",
+      "prompt_tokens": 243,
+      "answer": "Lindisfarne are a folk-rock group with a strong Tyneside connection. They formed in",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5726e37ef1498d1400e8eedb",
+      "prompt_tokens": 205,
+      "answer": "The V&A received the Talbot Hughes collection.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572fdb17b2c2fd1400568521",
+      "prompt_tokens": 271,
+      "answer": "The term for judging the boundaries of sanity to which individuals wishing to sit on the SP must adhere is",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57114e8d50c2381900b54a5e",
+      "prompt_tokens": 219,
+      "answer": "The Rankine cycle is typically used as a bottoming cycle in combined-cycle gas turbine power stations",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56e7796637bdd419002c4001",
+      "prompt_tokens": 237,
+      "answer": "A Charter school may require that their teachers meet the standards to be highly qualified by the state in which they teach",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56e1254ae3433e1400422c66",
+      "prompt_tokens": 85,
+      "answer": "Tesla published in 1937.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572671e55951b619008f72d7",
+      "prompt_tokens": 238,
+      "answer": "The Grainger Market replaced an earlier market originally built in 1808.",
+      "exact": 0,
+      "f1": 0.18181818181818182
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57264d9edd62a815002e80ff",
+      "prompt_tokens": 169,
+      "answer": "Nixon was elected by Nixon.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572ffee1947a6a140053cf16",
+      "prompt_tokens": 231,
+      "answer": "Iqbal returned to Lahore in 1908.",
+      "exact": 0,
+      "f1": 0.2857142857142857
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5733f1784776f41900661576",
+      "prompt_tokens": 206,
+      "answer": "British begin to build fort under William Trent, a company of 40 men under William Trent.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572743fb708984140094db93",
+      "prompt_tokens": 169,
+      "answer": "In the early 1970s, ABC completed its transition to color.",
+      "exact": 0,
+      "f1": 0.2
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56e1ee4de3433e1400423212",
+      "prompt_tokens": 213,
+      "answer": "The complexity classes RP, BPP, PP, BQP, MA, and PH are",
+      "exact": 0,
+      "f1": 0.14285714285714285
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572750e8dd62a815002e9af0",
+      "prompt_tokens": 229,
+      "answer": "A project that fails to adhere to codes is likely to fail.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57268da7f1498d1400e8e3a0",
+      "prompt_tokens": 349,
+      "answer": "The  fossils found in the Burgess Shale lack were likely ctenophores.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "56beb86b3aeaaa14008c92bf",
+      "prompt_tokens": 145,
+      "answer": "John Elway was the oldest quarterback ever to lead two different teams to multiple Super Bowls.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57373d0cc3c5551400e51e86",
+      "prompt_tokens": 337,
+      "answer": "The concept of force an integral part of Aristotelian cosmology is the concept of an integral part of the",
+      "exact": 0,
+      "f1": 0.25
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5726eb8bf1498d1400e8efe6",
+      "prompt_tokens": 237,
+      "answer": "A common autoimmune disease.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57309ef18ab72b1400f9c604",
+      "prompt_tokens": 294,
+      "answer": "Hobson argues that domestic social reforms could cure the international disease of imperialism by removing its",
+      "exact": 0,
+      "f1": 0.21052631578947367
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57286951ff5b5019007da20f",
+      "prompt_tokens": 214,
+      "answer": "The founder of the Oracle Corporation was Thomas S. Ricketts, who was the third richest",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5728eef92ca10214002daab3",
+      "prompt_tokens": 242,
+      "answer": "The plea bargain is sometimes taken as an act of disobedience.",
+      "exact": 0,
+      "f1": 0.18181818181818182
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "571144d1a58dae1900cd6d71",
+      "prompt_tokens": 160,
+      "answer": "The heat source used in toy steam engines is typically used in various sources, most commonly from burning combust",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5725edfe38643c19005acea1",
+      "prompt_tokens": 205,
+      "answer": "The West Side is the center of Fresno, also known as the \"fresno\" or \"fr",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5729281baf94a219006aa121",
+      "prompt_tokens": 275,
+      "answer": "Kenya is active in several sports, among them cricket, rallying, football, rugby union",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5710eca0a58dae1900cd6b3a",
+      "prompt_tokens": 356,
+      "answer": "In 1700, the Virginia General Assembly passed an act to naturalise the 148 Hugu",
+      "exact": 0,
+      "f1": 0.16666666666666666
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572811434b864d1900164390",
+      "prompt_tokens": 304,
+      "answer": "Donna Noble played the character Donna Noble.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "570d28bdb3d812140066d4a7",
+      "prompt_tokens": 215,
+      "answer": "The Bedigo and Geelong Australian Labor Party is favored in Bedigo and Geelong",
+      "exact": 0,
+      "f1": 0.15384615384615385
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "57096b66200fba1400367fab",
+      "prompt_tokens": 221,
+      "answer": "BSkyB's sport portfolio includes four subscription channels, including sports, films, and news.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "572757bef1498d1400e8f691",
+      "prompt_tokens": 217,
+      "answer": "Christian academies are \"sparking in the face of school desegregation\" because they are \"",
+      "exact": 0,
+      "f1": 0.14285714285714285
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "en",
+      "key": "5725d79e89a1e219009abf90",
+      "prompt_tokens": 234,
+      "answer": "The crew members on the test flight of the AS-206 were Commander (CDR) Command Mo",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5730a4d02461fd1900a9cf2d",
+      "prompt_tokens": 210,
+      "answer": "Fransa, sömürge imparatorluğunu kurmaya başladığında destek oldu.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572881d34b864d1900164a5b",
+      "prompt_tokens": 233,
+      "answer": "Müslüman tıbbı",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572669a9dd62a815002e8417",
+      "prompt_tokens": 206,
+      "answer": "Faunistik ardışıklık ilkesi",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5726385e271a42140099d799",
+      "prompt_tokens": 292,
+      "answer": "<<bir sanal devre veya bayt akımı olarak da bilinen bir sanal devre veya bayt akımı olarak",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5727cc15ff5b5019007d9578",
+      "prompt_tokens": 203,
+      "answer": "Harvard Tıp Okulu, Longwood Tıp ve Akademik Alanında 21 dönümlük (145 hektar",
+      "exact": 0,
+      "f1": 0.5882352941176471
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56e1b62ecd28a01900c67aa3",
+      "prompt_tokens": 274,
+      "answer": "DTIME",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57286fa83acd2414000df9e6",
+      "prompt_tokens": 268,
+      "answer": "1321",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57273e50dd62a815002e9a03",
+      "prompt_tokens": 235,
+      "answer": "ENR, inşaat sektörü için en büyük ticaret dergisidir.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572fc8a904bcaa1900d76d21",
+      "prompt_tokens": 194,
+      "answer": "Edinburgh Tramvay Ağı, Glasgow Havaalanı Demiryolu Bağlantısı, A",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572940973f37b319004781a7",
+      "prompt_tokens": 174,
+      "answer": "IPCC'nin 2035 yılına kadar küresel ve bölgesel ölçekte geçmişte ve günümüzde Kar ve Buz Fark",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57273a465951b619008f8702",
+      "prompt_tokens": 160,
+      "answer": "Gerekli",
+      "exact": 0,
+      "f1": 0.2857142857142857
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5725cc38ec44d21400f3d5bb",
+      "prompt_tokens": 392,
+      "answer": "1957'deki Roma Antlaşması ve 1992'deki Maastricht Antlaşması'yla birlikte,",
+      "exact": 0,
+      "f1": 0.15384615384615385
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5730b2ac2461fd1900a9cfb4",
+      "prompt_tokens": 297,
+      "answer": "Papazlığa ait kaygıları dile getiren vaazın adı \"Para Kullanımı\" idi.",
+      "exact": 0,
+      "f1": 0.3333333333333333
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56bf36b93aeaaa14008c9564",
+      "prompt_tokens": 173,
+      "answer": "20-18",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5727aec03acd2414000de991",
+      "prompt_tokens": 198,
+      "answer": "Boston'un büyük şehri Cambridge'dir.",
+      "exact": 0,
+      "f1": 0.4
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572fc6f204bcaa1900d76cf6",
+      "prompt_tokens": 189,
+      "answer": "İskoç Parlamentosu'ndaki komiteler, diğer parlamenter sistemlerden daha güçlüdür.",
+      "exact": 0,
+      "f1": 0.2222222222222222
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572735a15951b619008f86c0",
+      "prompt_tokens": 386,
+      "answer": "2000'den beri kullanılan mevcut sürümde dört nota imza, sonrasındaki her televizyon sezonunda güncellenmiştir.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5725f39638643c19005acef9",
+      "prompt_tokens": 180,
+      "answer": "Müzik, CBS News arşivi ve Johnson Space Center'da yapılan kinescope kayıtlarını içeriyordu",
+      "exact": 0,
+      "f1": 0.2857142857142857
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5727d1c93acd2414000ded40",
+      "prompt_tokens": 167,
+      "answer": "2016",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56beb4343aeaaa14008c925d",
+      "prompt_tokens": 395,
+      "answer": "118",
+      "exact": 1,
+      "f1": 1.0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56d726b60d65d214001983ed",
+      "prompt_tokens": 306,
+      "answer": "Anderson, Broncos'a yeni bir takım yenilgiler tattırdı.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5725f8f5ec44d21400f3d7b5",
+      "prompt_tokens": 276,
+      "answer": "111.529",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572914f46aef051400154a46",
+      "prompt_tokens": 172,
+      "answer": "2007 seçiminin sonucu neydi?",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56dfa0d84a1a83140091ebba",
+      "prompt_tokens": 222,
+      "answer": "Tesla, 7 Ocak 1943'te vefat etti.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57293e221d046914007791d5",
+      "prompt_tokens": 267,
+      "answer": "CO2'nin pekişmiş sera etkisinin yarısından fazlasından sorumlu olduğunu güvenle hesaplıyorlar.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572920d73f37b31900478056",
+      "prompt_tokens": 221,
+      "answer": "UNICEF'in 2016 tahminlerine göre, Malindi, Mombasa, Kilifi ve D",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572a13841d0469140077973e",
+      "prompt_tokens": 205,
+      "answer": "1970'lerden bu yana gelişmiş dünyadaki ekonomik eşitsizlikteki önemli artışı",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "571cb27fdd7acb1400e4c133",
+      "prompt_tokens": 253,
+      "answer": "%12 daha ağır olan oksijen-18'i içeren su molekülleri, %12 daha ağır olan oksijen",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572663a9f1498d1400e8ddf2",
+      "prompt_tokens": 230,
+      "answer": "İkinci zaman çizelgesi, yıldız işaretleriyle gösterilen önceki zaman çizelgelerinin alt bölümleridir.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56e181d9e3433e1400422fa3",
+      "prompt_tokens": 167,
+      "answer": "Tam sayıların sıkça ifade edilme şekli tam sayıların ikili düzen gösterimidir.",
+      "exact": 0,
+      "f1": 0.2857142857142857
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572828383acd2414000df5c3",
+      "prompt_tokens": 210,
+      "answer": "Doktor Kim'i 70lerde sahnede oynayan aktör Terry Nation'du.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5726ea985951b619008f8263",
+      "prompt_tokens": 236,
+      "answer": "Danışman eczacılar genellikle bakım evlerinde hizmet vermektedir, ancak giderek daha fazla diğer kurumlarda ve kurum",
+      "exact": 0,
+      "f1": 0.1
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56dfb5777aa994140058e021",
+      "prompt_tokens": 159,
+      "answer": "Edison",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57268a8fdd62a815002e88d0",
+      "prompt_tokens": 296,
+      "answer": "Nexus adına DB Regio tarafından işletiliyor ve Newcastle Havaalanı, Tynemouth,",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5728e715ff5b5019007da917",
+      "prompt_tokens": 201,
+      "answer": "Graham Brownlee, \"sivil itaatsizlikler, ahlaki diyaloglarda bulunmak gibi",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5726847f708984140094c8ae",
+      "prompt_tokens": 243,
+      "answer": "Müzik endüstrisinde ilk folk metal grubu olarak kabul edilen grup Geordie'dir.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5726e37ef1498d1400e8eedb",
+      "prompt_tokens": 204,
+      "answer": "1913",
+      "exact": 1,
+      "f1": 1.0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572fdb17b2c2fd1400568521",
+      "prompt_tokens": 244,
+      "answer": "1975 Avam Kamarası Diskalifiye Yasası",
+      "exact": 0,
+      "f1": 0.15384615384615385
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57114e8d50c2381900b54a5e",
+      "prompt_tokens": 228,
+      "answer": "%63'lük teorik bir Carnot çevrimi verimliliği sağlar",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56e7796637bdd419002c4001",
+      "prompt_tokens": 255,
+      "answer": "Tam zamanlı profesyonellere yönelik gereksinimler",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56e1254ae3433e1400422c66",
+      "prompt_tokens": 85,
+      "answer": "1937",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572671e55951b619008f72d7",
+      "prompt_tokens": 256,
+      "answer": "1954 yılında çıkan bir yangının tahrip edilmesi ve yerine kafes çelik kemerli ahşap çatı ile değiştir",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57264d9edd62a815002e80ff",
+      "prompt_tokens": 174,
+      "answer": "1972",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572ffee1947a6a140053cf16",
+      "prompt_tokens": 236,
+      "answer": "1934",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5733f1784776f41900661576",
+      "prompt_tokens": 234,
+      "answer": "16 Nisan 1754'te 500 kişiye Fort Venango'dan güneye ilerleyen kal",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572743fb708984140094db93",
+      "prompt_tokens": 167,
+      "answer": "1970'lerin başında ABC renge geçişini tamamlamıştır.",
+      "exact": 0,
+      "f1": 0.2857142857142857
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56e1ee4de3433e1400423212",
+      "prompt_tokens": 200,
+      "answer": "PP, PP, BQP, MA, PH, vb. karmaşıklık sınıfları, karmaşık",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572750e8dd62a815002e9af0",
+      "prompt_tokens": 218,
+      "answer": "görevi kötüye kullananlar",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57268da7f1498d1400e8e3a0",
+      "prompt_tokens": 337,
+      "answer": "Paleontologlar, Burgess Şalesi'nde bulunan fosillerde taraklıların bulunmadığını bul",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "56beb86b3aeaaa14008c92bf",
+      "prompt_tokens": 150,
+      "answer": "John Elway, Super Bowl XXXIII'te oynadığında 39 yaşındaydı.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57373d0cc3c5551400e51e86",
+      "prompt_tokens": 304,
+      "answer": "Güç kavramının ayrılmaz bir parçasıydı.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5726eb8bf1498d1400e8efe6",
+      "prompt_tokens": 229,
+      "answer": "Hashimoto tiroiditi, romatoid artrit, diabetes mellitus tip 1 ve",
+      "exact": 0,
+      "f1": 0.36363636363636365
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57309ef18ab72b1400f9c604",
+      "prompt_tokens": 304,
+      "answer": "J.A. Hobson, emperyalizm ve Avrupa'ya etkilerini araştırmak için emperyalizm ve",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57286951ff5b5019007da20f",
+      "prompt_tokens": 215,
+      "answer": "Microsoft CEOsu, Oracle kurucusu ve Amerika'nın en zengin üçüncü adamı Larry Ellison,",
+      "exact": 0,
+      "f1": 0.2857142857142857
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5728eef92ca10214002daab3",
+      "prompt_tokens": 216,
+      "answer": "sivil itaatsizlere bir itiraf pazarlığı önerisinde bulunur.",
+      "exact": 0,
+      "f1": 0.2222222222222222
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "571144d1a58dae1900cd6d71",
+      "prompt_tokens": 151,
+      "answer": "Elektrikli ısıtma elemanı",
+      "exact": 0,
+      "f1": 0.5
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5725edfe38643c19005acea1",
+      "prompt_tokens": 210,
+      "answer": "Mahalle, geleneksel olarak Fresno'nun Afrikalı-Amerikalı topluluğunun merkezi kabul edilir.",
+      "exact": 0,
+      "f1": 0.2
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5729281baf94a219006aa121",
+      "prompt_tokens": 272,
+      "answer": "Mısır ve Etiyopya'dan rekabet hakimiyeti devam ediyor.",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5710eca0a58dae1900cd6b3a",
+      "prompt_tokens": 338,
+      "answer": "Manakintown'da 12 Mayıs 1705'te, Virginia Genel Kurulu hâlâ Manakintown",
+      "exact": 0,
+      "f1": 0.2
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572811434b864d1900164390",
+      "prompt_tokens": 293,
+      "answer": "Donna Noble, Martha Jones'la birlikte Rose Tyler'la birlikte Senkronize",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "570d28bdb3d812140066d4a7",
+      "prompt_tokens": 211,
+      "answer": "Melbourne'ün merkezinde en güçlü parti, Melbourne'ün batı ve kuzey işçi sınıfı banliyö",
+      "exact": 0,
+      "f1": 0.14285714285714285
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "57096b66200fba1400367fab",
+      "prompt_tokens": 218,
+      "answer": "Duyuru, Setanta Sports'un dijital karasal platformda abonelik hizmeti olarak Mart ayında faaliyet",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "572757bef1498d1400e8f691",
+      "prompt_tokens": 213,
+      "answer": "[Kaynak belirtilmeli]",
+      "exact": 0,
+      "f1": 0
+    },
+    {
+      "weights": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+      "lang": "tr",
+      "key": "5725d79e89a1e219009abf90",
+      "prompt_tokens": 241,
+      "answer": "Astronotlar, Ay'daki araç dışı aktiviteye (EVA) uyum sağlamak için tasarlanmış yeni",
+      "exact": 0,
+      "f1": 0
+    }
+  ]
+}

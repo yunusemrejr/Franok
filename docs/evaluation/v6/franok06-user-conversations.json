@@ -1,0 +1,387 @@
+{
+  "model": "Franok",
+  "weights_sha256": "0b214b562dbd717bfb1ba38e12d91592de4e4ce1cee0455aecd1f6adcf3fac34",
+  "storage": [
+    "float32"
+  ],
+  "conversations": [
+    {
+      "id": "en-math",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "can you help me with math?"
+        },
+        {
+          "role": "assistant",
+          "content": "I can help you with math. Do you need help with addition, subtraction, multiplication, or division?"
+        },
+        {
+          "role": "user",
+          "content": "calculus"
+        },
+        {
+          "role": "assistant",
+          "content": "Calculus uses the formula for the square root, which is the ratio of the largest two numbers. For example, if you have a number x, the function f(x) is the ratio 2x."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 23
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 43
+        }
+      ]
+    },
+    {
+      "id": "en-howareyou-code",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "hey how are you"
+        },
+        {
+          "role": "assistant",
+          "content": "I am doing well, thank you. How are you doing today?"
+        },
+        {
+          "role": "user",
+          "content": "can you write me a short python script about printing stuff?"
+        },
+        {
+          "role": "assistant",
+          "content": "print('Hello, World!')\nThis code prints the word Hello on the screen."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 14
+        },
+        {
+          "criterion": [
+            "print"
+          ],
+          "passed": true,
+          "tokens": 20
+        }
+      ]
+    },
+    {
+      "id": "en-poem",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "write me a poem"
+        },
+        {
+          "role": "assistant",
+          "content": "The rain falls on the street,\nIt is a silly sight,\nA kind fire in the air,\nIt makes the world feel like a garden."
+        },
+        {
+          "role": "user",
+          "content": "nice, now make it about the sea"
+        },
+        {
+          "role": "assistant",
+          "content": "The blue waves roll,\nOn the sand,\nOn a soft and cool beach."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 33
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 18
+        }
+      ]
+    },
+    {
+      "id": "en-hi-help",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "hi"
+        },
+        {
+          "role": "assistant",
+          "content": "Hello! How can I help you today?"
+        },
+        {
+          "role": "user",
+          "content": "what should I cook tonight? I only have eggs and rice"
+        },
+        {
+          "role": "assistant",
+          "content": "I do not have personal tastes or a sense of taste. Cooking at home is a great way to start a meal."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 9
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 28
+        }
+      ]
+    },
+    {
+      "id": "tr-math",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "matematikte bana yardım eder misin?"
+        },
+        {
+          "role": "assistant",
+          "content": "Yardımcı olabilirim. Kesirler, denklemler veya grafikler gibi hangi konuda yardıma ihtiyacın var?"
+        },
+        {
+          "role": "user",
+          "content": "kesirler"
+        },
+        {
+          "role": "assistant",
+          "content": "Kerbela, Türkiye'nin en büyük kesiridir. Bu bölge yaklaşık 36 milyon kilometrekarelik bir alanı kaplar."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 24
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 29
+        }
+      ]
+    },
+    {
+      "id": "tr-nasilsin-kod",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "selam nasılsın"
+        },
+        {
+          "role": "assistant",
+          "content": "Selam! Ben bir yapay zeka olduğum için duygularım yok ama sistemlerim gayet iyi çalışıyor. Sen nasılsın?"
+        },
+        {
+          "role": "user",
+          "content": "bana ekrana yazı yazdıran kısa bir python kodu yazar mısın?"
+        },
+        {
+          "role": "assistant",
+          "content": "print('Merhaba Dünya')\nBu kod ekrana Merhaba Dünya metnini yazdırır. Ben sadece çok küçük kod örnekleri gösterebilirim."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 26
+        },
+        {
+          "criterion": [
+            "print"
+          ],
+          "passed": true,
+          "tokens": 31
+        }
+      ]
+    },
+    {
+      "id": "tr-siir",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "bana bir şiir yaz"
+        },
+        {
+          "role": "assistant",
+          "content": "Sarı yapraklar düşüyor,\nRüzgar hafifçe esiyor,\nSonbahar geldi sonunda,\nDoğa uykuya dalıyor."
+        },
+        {
+          "role": "user",
+          "content": "güzel, şimdi deniz hakkında olsun"
+        },
+        {
+          "role": "assistant",
+          "content": "Mavi deniz dalgalanır,\nMartılar uçar gökyüzüne,\nGüneş denizin üstünde parlar,\nKumsalda kumlar parıldar."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 30
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 35
+        }
+      ]
+    },
+    {
+      "id": "tr-selam-yemek",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "selam"
+        },
+        {
+          "role": "assistant",
+          "content": "Selam! Bugün sana nasıl yardımcı olabilirim?"
+        },
+        {
+          "role": "user",
+          "content": "akşama ne pişirsem? evde sadece yumurta ve pirinç var"
+        },
+        {
+          "role": "assistant",
+          "content": "Yumurta ve pirinci haşlayıp üzerine yumurta kırarak hızlıca kızarmış pilav yapabilirsin."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 8
+        },
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 22
+        }
+      ]
+    },
+    {
+      "id": "en-name-insist",
+      "lang": "en",
+      "turns": [
+        {
+          "role": "user",
+          "content": "hello"
+        },
+        {
+          "role": "assistant",
+          "content": "Hello! How can I help you today?"
+        },
+        {
+          "role": "user",
+          "content": "what is your name"
+        },
+        {
+          "role": "assistant",
+          "content": "My name is Franok."
+        },
+        {
+          "role": "user",
+          "content": "no you are franok"
+        },
+        {
+          "role": "assistant",
+          "content": "Yes, I'm Franok."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 9
+        },
+        {
+          "criterion": [
+            "franok"
+          ],
+          "passed": true,
+          "tokens": 6
+        },
+        {
+          "criterion": [
+            "franok"
+          ],
+          "passed": true,
+          "tokens": 8
+        }
+      ]
+    },
+    {
+      "id": "tr-ad-israr",
+      "lang": "tr",
+      "turns": [
+        {
+          "role": "user",
+          "content": "merhaba"
+        },
+        {
+          "role": "assistant",
+          "content": "Merhaba! Seni dinliyorum, ne konuşalım?"
+        },
+        {
+          "role": "user",
+          "content": "adın ne"
+        },
+        {
+          "role": "assistant",
+          "content": "Adım Franok. Seninki ne?"
+        },
+        {
+          "role": "user",
+          "content": "hayır sen franoksun"
+        },
+        {
+          "role": "assistant",
+          "content": "Doğru, ben Franok, küçük bir sohbet asistanıyım."
+        }
+      ],
+      "checks": [
+        {
+          "criterion": null,
+          "passed": null,
+          "tokens": 12
+        },
+        {
+          "criterion": [
+            "franok"
+          ],
+          "passed": true,
+          "tokens": 10
+        },
+        {
+          "criterion": [
+            "franok"
+          ],
+          "passed": true,
+          "tokens": 13
+        }
+      ]
+    }
+  ]
+}

@@ -127,9 +127,40 @@ def prefill_kernels(device, on_delta=None):
             on_delta(state.float())
         return out.float(), state
 
+    def window_size(length, window, device):
+        return window
+
+    def chunked_window_sdpa(q, k, v, *, block_mask, enable_gqa=True):
+        window = block_mask
+        T = q.shape[2]
+        dev = q.device
+        if T <= 1024:
+            i = torch.arange(T, device=dev)
+            mask = (i[:, None] >= i) & (i[:, None] - i < window)
+            return F.scaled_dot_product_attention(q, k, v, attn_mask=mask, enable_gqa=enable_gqa)
+        chunks = []
+        step = 512
+        for start in range(0, T, step):
+            end = min(T, start + step)
+            k_start = max(0, start - window + 1)
+            qi = torch.arange(start, end, device=dev)[:, None]
+            ki = torch.arange(k_start, end, device=dev)[None, :]
+            mask = (qi >= ki) & (qi - ki < window)
+            chunks.append(
+                F.scaled_dot_product_attention(
+                    q[:, :, start:end],
+                    k[:, :, k_start:end],
+                    v[:, :, k_start:end],
+                    attn_mask=mask,
+                    enable_gqa=enable_gqa,
+                )
+            )
+        return torch.cat(chunks, dim=2)
+
     with (
         patch.object(echo, "chunk_gated_delta_rule", fast),
-        patch.object(echo, "window_mask", sparse_window_mask),
+        patch.object(echo, "window_mask", window_size),
+        patch.object(echo, "flex", chunked_window_sdpa),
     ):
         yield
 
