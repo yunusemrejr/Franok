@@ -143,8 +143,8 @@
         </section>
         <section id="about" class="document architecture" hidden aria-labelledby="architecture-title">
           <header class="dochead">
-            <h1 id="architecture-title">Three ways to remember</h1>
-            <p>Read one sentence token by token and see how Franok keeps track of it.</p>
+            <h1 id="architecture-title">How Franok works</h1>
+            <p>A small English–Turkish language model, trained from random weights and running on your device. Trace a sentence through its three kinds of memory, then read how each part works and how it learned.</p>
             <p id="model-facts" hidden></p>
           </header>
           <section class="memory-lab" aria-label="Trace a sentence">
@@ -190,16 +190,174 @@
               <ol id="pieceOdds" aria-label="Most likely next token pieces"></ol>
             </div>
           </section>
-          <details class="memory-notes">
-            <summary>Where these sit in the model</summary>
-            <dl>
-              <div><dt>Sliding window</dt><dd>Three of Franok’s twelve layers use sliding-window attention.</dd></div>
-              <div><dt>Delta memory</dt><dd>Each of nine layers keeps four matrices. Each token decays the previous state and writes a correction to it.</dd></div>
-              <div><dt>Echo</dt><dd>In layer eight, Echo finds up to two earlier exact matches for each suffix length from one to four tokens. It reads the token after each match and can also give weight to no match.</dd></div>
-            </dl>
-          </details>
-          <p id="eval-facts" hidden></p>
-          <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok">Source on GitHub ↗</a><a href="https://huggingface.co/yunusemrejr/Franok">Franok on Hugging Face ↗</a></div>
+          <div class="guide">
+            <section class="guide-part" aria-labelledby="g-path">
+              <h2 id="g-path">One piece at a time</h2>
+              <p>Franok writes a reply one small piece of text at a time. Each piece it picks goes back in as input, and the model predicts the piece after it. This makes it an <b>autoregressive, decoder-only language model</b>, the same family as most chat models, built at a size that fits in a browser.</p>
+              <ol class="flow" aria-label="From text to the next piece">
+                <li><b>Text</b><span>What you type</span></li>
+                <li><b>Pieces</b><span>Token IDs from a list of 16,384</span></li>
+                <li><b>12 layers</b><span>512 numbers per piece, refined 12 times</span></li>
+                <li><b>Scores</b><span>A probability for each possible piece</span></li>
+                <li><b>Next piece</b><span>Drawn, then fed back in</span></li>
+              </ol>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-tokens">
+              <h2 id="g-tokens">Text becomes numbered pieces</h2>
+              <p>A <b>tokenizer</b> cuts text into pieces from a fixed list of 16,384 entries, its <b>vocabulary</b>. Common words are usually one piece, many Turkish words split along their suffixes, and every digit is its own piece. Each piece, or <b>token</b>, has an ID number, and the model only ever sees those numbers.</p>
+              <figure class="pieces">
+                <ol aria-label="Evlerimizden çıktık, as Franok's tokens">
+                  <li><b>Ev</b><span>7684</span></li><li><b>ler</b><span>345</span></li><li><b>imiz</b><span>1742</span></li><li><b>den</b><span>479</span></li><li><b>çık</b><span>748</span></li><li><b>tık</b><span>1886</span></li><li><b>.</b><span>29</span></li>
+                </ol>
+                <figcaption>“Evlerimizden çıktık.” (We left our houses.) House, plural, our, from; leave, past tense with “we”. Piece above, token ID below.</figcaption>
+              </figure>
+              <p>Each ID then looks up a row of 512 numbers in a learned table, the <b>token embedding</b>. Those 512 numbers are the piece’s starting meaning, and the layers keep rewriting them.</p>
+              <details class="deep">
+                <summary>Tokenizer details</summary>
+                <p>Byte-level <b>BPE</b> (byte-pair encoding) fitted from scratch on a stratified sample of Franok’s own training sources. It starts from all 256 byte values, so any text can be encoded. It does no normalization and adds no leading space. A regex first splits word runs (letters with combining marks), single digits, punctuation runs and whitespace:</p>
+                <pre> ?[\p{L}\p{M}]+| ?\p{N}| ?[^\s\p{L}\p{M}\p{N}]+|\s+(?!\S)|\s+</pre>
+                <p>IDs 0–15 are reserved control markers: <code>PAD 0</code>, <code>BOS 1</code>, <code>END 2</code>, <code>USER 3</code>, <code>ASSISTANT 4</code>, <code>EN 5</code>, <code>TR 6</code>, <code>SYSTEM 7</code>. Typing a marker’s name produces ordinary text, never the marker. On held-out text, one token covers 3.63 bytes of English, 3.92 of Turkish, 3.64 of code and 3.95 of chat on average. An 8,192-entry vocabulary fitted on the same sample reached 3.26, 3.49, 3.37 and 3.52.</p>
+              </details>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-layers">
+              <h2 id="g-layers">Twelve layers, three kinds of memory</h2>
+              <p>Every layer does two things to each piece. First a <b>mixer</b> gathers information from earlier pieces. Then a <b>feed-forward network</b> works on what was gathered, using knowledge stored in its weights. Franok uses two kinds of mixer in a repeating pattern, and adds a third memory, Echo, in layer 8.</p>
+              <figure class="stack">
+                <ol aria-label="Franok's twelve layers">
+                  <li class="g"><span>1</span>Delta</li><li class="g"><span>2</span>Delta</li><li class="g"><span>3</span>Delta</li><li class="s"><span>4</span>Window</li>
+                  <li class="g"><span>5</span>Delta</li><li class="g"><span>6</span>Delta</li><li class="g"><span>7</span>Delta</li><li class="s e"><span>8</span>Window <em>+ Echo</em></li>
+                  <li class="g"><span>9</span>Delta</li><li class="g"><span>10</span>Delta</li><li class="g"><span>11</span>Delta</li><li class="s"><span>12</span>Window</li>
+                </ol>
+                <figcaption>Nine gated delta layers and three sliding-window attention layers. Every layer ends with the same kind of SwiGLU feed-forward network.</figcaption>
+              </figure>
+              <details class="deep">
+                <summary>Block structure and parameter count</summary>
+                <p>Width 512, pattern <code>GGGS GGGS GGGS</code>. Each block is pre-norm and residual: <code>x += Mixer(norm(x))</code>, then in layer 8 <code>x += Echo(norm(x))</code>, then <code>x += FFN(norm(x))</code>. <b>RMSNorm</b> is <code>w ⊙ x / √(mean(x²) + 10⁻⁵)</code>. The <b>SwiGLU</b> feed-forward network computes <code>W_down(SiLU(W_gate u) ⊙ W_up u)</code> with hidden width 1,408. No linear layer has a bias.</p>
+                <table>
+                  <caption>48,472,816 learned parameters</caption>
+                  <tbody>
+                    <tr><th scope="row">Token embedding, shared with the output</th><td>8,388,608</td></tr>
+                    <tr><th scope="row">Nine gated delta mixers</th><td>11,889,864</td></tr>
+                    <tr><th scope="row">Three sliding-window mixers</th><td>1,966,464</td></tr>
+                    <tr><th scope="row">Echo</th><td>262,824</td></tr>
+                    <tr><th scope="row">Twelve SwiGLU networks</th><td>25,952,256</td></tr>
+                    <tr><th scope="row">RMSNorm scales</th><td>12,800</td></tr>
+                  </tbody>
+                </table>
+                <p>Weights start random, drawn from <code>N(0, 0.02²)</code>. Residual output matrices start smaller, at standard deviation <code>0.02 / √24</code>, so the twelve stacked updates begin near zero.</p>
+              </details>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-window">
+              <h2 id="g-window">Sliding window: the last page, word for word</h2>
+              <p>Three layers look straight back at the latest 512 pieces, roughly a page of text, and decide which of them matter for the current piece. This is <b>attention</b>, the core idea of the transformer. Franok limits it to a <b>sliding window</b>, so anything older than 512 pieces drops out of this view and the work per piece stops growing.</p>
+              <details class="deep">
+                <summary>Attention details</summary>
+                <p><b>Grouped-query attention</b>: 8 query heads share 2 key/value heads, each 64 wide. Queries and keys get their own learned RMSNorm (<b>QK-norm</b>). <b>RoPE</b> (rotary position embedding) rotates coordinate pair <code>(2j, 2j+1)</code> by angle <code>p · 10000^(−2j/64)</code> at absolute position <code>p</code>. Head <code>h</code> uses key/value head <code>⌊h/4⌋</code> and computes <code>softmax(q·k / 8)</code> over positions <code>p−512 &lt; p′ ≤ p</code>. The key/value cache is a fixed ring of 512 entries per layer.</p>
+              </details>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-delta">
+              <h2 id="g-delta">Delta memory: a running summary</h2>
+              <p>Nine layers keep a summary of everything read so far in a fixed grid of numbers, four 128 × 128 matrices per layer. For each new piece the grid fades a little, then stores a correction: the difference between what it already recalled for this piece and what the piece actually brings. The grid never grows, so updating it costs the same at piece 50,000 as at piece 50, but old details blur. The method is called <b>gated DeltaNet</b>, after the <b>delta rule</b> for learning from prediction errors.</p>
+              <details class="deep">
+                <summary>Gated delta rule</summary>
+                <p>Inputs <code>q</code>, <code>k</code>, <code>v</code> each pass through a width-4 causal depthwise convolution and SiLU, then split into 4 heads of 128; <code>q</code> and <code>k</code> are L2-normalized per head. With <code>u</code> the normalized layer input:</p>
+                <pre>β  = sigmoid(W_b u)                        how strongly to write
+g  = −exp(A_log) ⊙ softplus(W_a u + dt_bias) how much to forget
+S̄  = exp(g) · S_previous
+δ  = β · (v − S̄ᵀ k)                         the correction
+S  = S̄ + k δᵀ
+o  = Sᵀ q / √128</pre>
+                <p>Each head’s readout gets a shared RMSNorm, is multiplied by <code>SiLU(W_g u)</code> and projected 512 → 512. Training uses the chunked kernel from <code>flash-linear-attention</code>; the browser runs the same recurrence one token at a time. Design from Yang, Kautz and Hatamizadeh, <a href="https://arxiv.org/abs/2412.06464">Gated Delta Networks</a> (2024).</p>
+              </details>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-echo">
+              <h2 id="g-echo">Echo: what followed last time</h2>
+              <p>In layer 8, Echo checks whether the last one to four pieces have appeared earlier in the conversation, as far back as 262,144 pieces. For each match it reads what came right after and offers that as a hint. Having seen “the code is 42”, a later “the code is” points Echo to “4”, the piece that came next last time; one step later, “is 4” points to “2”. The model learns how far to trust each hint and can choose none of them.</p>
+              <p><b>Echo</b> is Franok’s own layer. Transformers often learn this copy pattern by themselves, in what researchers call <a href="https://arxiv.org/abs/2209.11895">induction heads</a>. Echo builds it in as exact matching, so it reaches far past the 512-piece window without attending to every earlier piece.</p>
+              <details class="deep">
+                <summary>Matching and readout</summary>
+                <p>For each suffix length <code>n = 1…4</code> ending at position <code>t</code>, Echo takes the two most recent earlier positions <code>s</code> where the same suffix ends, within the current document. That gives up to 8 slots. Per head (2 heads of 64):</p>
+                <pre>score[h,c] = qe[t,h] · ke[s,h] / 8
+           + slot_bias[h,c] + dist_bias[h, min(⌊log₂(t−s)⌋, 10)]
+o[h]       = Σ_c softmax(score)[h,c] · ve[s_c + 1, h]</pre>
+                <p>The softmax also includes a learned <b>null slot</b> with zero value, so the layer can ignore every match. Scores use the match end, values come from the piece after it. The runtime finds candidates through hash buckets and checks the actual token IDs, so a hash collision never creates a match. It stores <code>ke</code> and <code>ve</code> as float16, and this store is the only state that grows with the session, up to 262,144 positions.</p>
+              </details>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-choose">
+              <h2 id="g-choose">Choosing the next piece</h2>
+              <p>After layer 12, Franok compares the piece’s 512 numbers with every row of the embedding table, which gives one score per vocabulary entry. A <b>softmax</b> turns the scores into probabilities. The app then draws a piece: <b>temperature</b> controls how adventurous the draw is, and <b>top-p</b> leaves out the unlikely tail. Because the same table reads pieces in and scores them out, this is called <b>tied embeddings</b>.</p>
+              <details class="deep">
+                <summary>Output and sampling</summary>
+                <p><code>logits = E · RMSNorm(x)</code> with <code>E</code> of shape <code>[16384, 512]</code>, no bias and no logit cap. Reserved IDs never appear in decoded text. Generation stops at <code>END</code> or at the reply limit. In the trace above, <b>Predict the next piece</b> shows the top probabilities and the prediction loss <code>−ln p</code> in nats for the piece that actually follows.</p>
+              </details>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-train">
+              <h2 id="g-train">How Franok learned</h2>
+              <p>All 48.5 million numbers started random. Training showed the model real text and asked it to guess every next piece. A wrong guess is measured as <b>loss</b>, how surprised the model was. After each batch, <b>backpropagation</b> works out which way to nudge every number to be less surprised, and an <b>optimizer</b> applies the nudge. Franok has no base model: it borrowed no other model’s weights.</p>
+              <div class="stages" role="region" aria-label="Training stages" tabindex="0">
+                <table>
+                  <thead><tr><th scope="col">Stage</th><th scope="col">What it practised</th><th scope="col">Amount</th></tr></thead>
+                  <tbody>
+                    <tr><th scope="row">Tokenizer</th><td>Cutting English, Turkish, code and chat into 16,384 pieces</td><td>A sample of the training sources</td></tr>
+                    <tr><th scope="row">Pretraining</th><td>Guessing the next piece of web text, encyclopedia articles, stories, math, Python and dialogue</td><td>2.33 billion tokens, 180 minutes on one A100 80 GB GPU</td></tr>
+                    <tr><th scope="row">Conversation tuning</th><td>Writing the assistant’s side of a conversation</td><td>135 million tokens, 12 minutes</td></tr>
+                    <tr><th scope="row">Long-session tuning</th><td>Answering from turns far outside the 512-piece window</td><td>65 million tokens, 6 minutes</td></tr>
+                    <tr><th scope="row">Export</th><td>Rounding the weights so they download fast and run on a laptop</td><td>Q4 34.9 MB, Q8 54.8 MB</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>Pretraining drew on 16 open sources, weighted 52% English and 48% Turkish. Conversation tuning is <b>supervised fine-tuning</b>, or SFT: the model reads the whole conversation but is graded only on the assistant’s words. It used 134,769 conversations per language, filtered to remove overlap with the held-out test conversations. Some of these dialogues were written by larger open models, Gemma 4 26B and 31B. Franok learned from that text, never from their weights.</p>
+              <p>Long-session tuning joins up to 20 conversations into one 8,192-token session. Every fifth session mentions a locker number near the start and asks for it again at the end, so the answer lies beyond the sliding window and must come through delta memory or Echo.</p>
+              <details class="deep">
+                <summary>Objective, optimizer and schedule</summary>
+                <p>The loss is next-token <b>cross-entropy</b>, the mean of <code>−ln p(correct next token)</code>. SFT applies it only to assistant reply tokens and their <code>END</code>, never to role markers, user or system text, or padding. Held-out pretraining loss finished at 2.0827 nats, averaged across the 16 sources.</p>
+                <p><b>Muon</b> updates hidden weight matrices: it keeps momentum (0.95), forms a Nesterov-style update and approximately orthogonalizes it with five Newton–Schulz iterations, which evens out the update across directions. Learning rate 0.02. <b>AdamW</b> (lr 0.003, β 0.9/0.95, fused on CUDA) handles embeddings, norms, convolutions, decay parameters and Echo biases. Weight decay is 0.1 on linear weights. Both follow a <b>warmup–stable–decay</b> schedule: 200 warmup steps, a constant rate, then a linear decay over the last 20% of the wall-clock budget. Training ran under bfloat16 autocast with a default global gradient-norm limit of 1.0.</p>
+                <p>Each source <code>i</code> with <code>Nᵢ</code> available tokens and nominal weight <code>wᵢ</code> is sampled with probability proportional to <code>min(wᵢ, 4Nᵢ / (5 × 10⁹))</code>, which keeps small sources from repeating too often. Rows are random contiguous windows. Short SFT packs whole conversations into 2,048-token rows; long SFT pads sessions to 8,192. Runs: 4,436 pretraining steps, 258 short SFT steps, 124 long SFT steps.</p>
+              </details>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-device">
+              <h2 id="g-device">Running on your device</h2>
+              <p>Replies are computed on your device, and conversations are saved only in your browser or the Ubuntu app. The weights download once and stay cached. A small C program compiled to <b>WebAssembly</b> does the arithmetic with vector instructions (<b>SIMD</b>), split across up to four threads where the browser allows it. To fit in 34.9 MB, each group of 32 weights shares one scale and stores 4-bit whole numbers, which is <b>Q4 quantization</b>. The Ubuntu app uses the larger Q8 file by default.</p>
+              <p>A conversation’s memory can be saved as a <b>state snapshot</b>. When a follow-up extends a saved or live state, Franok resumes from it and reads only your new message; otherwise it reads the conversation again.</p>
+              <details class="deep">
+                <summary>Runtime details</summary>
+                <p>Activations are quantized to signed int8 in groups of 32; each weight group has a float32 scale. Q4 packs two codes per byte (<code>code − 8</code>), Q8 stores signed codes in [−127, 127]. The kernels arrange the integer dot products so no 16-bit lane can overflow, which keeps relaxed-SIMD results identical across machines. Threads split the matrix work and give bit-identical results to a single thread. Prefill runs in blocks of 16 tokens.</p>
+                <p>A snapshot holds the position, delta matrices and convolution histories, the sliding-window key/value rings and Echo’s token and float16 rings, checked against the model fingerprint on restore. On an AMD Ryzen 5 7530U, Node WASM with four threads decoded Q4 at 434.4 tokens/s at position 32 and 413.2 at position 20,000: speed barely changes as the session grows.</p>
+              </details>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-different">
+              <h2 id="g-different">What is different about Franok</h2>
+              <dl class="traits">
+                <div><dt>Built from zero</dt><dd>Its own tokenizer, random starting weights, its own trainer and its own runtime. No pretrained model sits underneath.</dd></div>
+                <div><dt>Steady cost per piece</dt><dd>Once the 512-piece window fills, the window and the delta memory stop growing. Only Echo’s store grows, with a cap. A standard transformer reads every earlier piece for each new one.</dd></div>
+                <div><dt>Exact recall built in</dt><dd>Echo looks up exact repeats across the whole session and lets the model weigh what followed them.</dd></div>
+                <div><dt>Two languages from the first step</dt><dd>The vocabulary was fitted on English and Turkish together, so common Turkish stems and suffixes are single pieces.</dd></div>
+                <div><dt>Small enough for a web page</dt><dd>34.9 MB of weights, running on the device with no server.</dd></div>
+              </dl>
+              <p>Gated delta layers, sliding-window attention, SwiGLU, RoPE and Muon come from published work. Echo, the way the three memories are combined and the browser runtime are this project’s.</p>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-limits">
+              <h2 id="g-limits">What it cannot do yet</h2>
+              <p>Franok 0.6 is an experiment, and the measurements say so. A blind judge passed 48 of 72 conversation turns across two test sets, against 25 for Franok 0.5 and 15 for LFM2-350M. Reading-comprehension scores sit near chance. In tests that hide a fact early in a long session, it recalled 0 of 24 exactly, with Echo on or off: Echo gives the model access to the earlier value, but this release has not learned to use it reliably. Check anything important.</p>
+              <p><a href="https://github.com/yunusemrejr/Franok/blob/v0.6.0/docs/evaluation/v6/final.md">Methods, transcripts and full results ↗</a></p>
+            </section>
+
+            <section class="guide-part" aria-labelledby="g-history">
+              <h2 id="g-history">How the design got here</h2>
+              <p>Versions 0.1 to 0.5 used a different design: 314 million parameters, where each layer sent every token to one of eight feed-forward banks chosen by a fixed rotation rule. Only about 50 million weights worked on any one token. Version 0.6 replaced it with the three-memory design. The download fell from 196 MB to 34.9 MB, and the judged conversation score rose from 14 to 29 of 50. The <a href="https://youtu.be/XtNThi_pBjM">two-minute film</a> explains the earlier banked design.</p>
+            </section>
+          </div>
+          <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/architecture.md">Architecture guide ↗</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/training.md">Training guide ↗</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/data.md">Training data ↗</a><a href="https://huggingface.co/yunusemrejr/Franok">Franok on Hugging Face ↗</a></div>
         </section>
         <section id="downloads" class="document" hidden>
           <div class="dochead">

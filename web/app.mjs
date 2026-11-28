@@ -37,12 +37,6 @@ if (Number.isFinite(release.parameters) && release.parameters > 0) facts.push(nu
 if (Number.isFinite(release.benchmark?.tokensPerSecond) && published(release.benchmark.device)) facts.push(number.format(release.benchmark.tokensPerSecond) + ' tokens/s on ' + release.benchmark.device);
 $('model-facts').textContent = facts.join(' · ');
 $('model-facts').hidden = !facts.length;
-if (published(release.evaluation?.summary)) {
-  $('eval-facts').hidden = false;
-  $('eval-facts').textContent = release.evaluation.summary;
-  const url = https(release.evaluation.url);
-  if (url) { const a = document.createElement('a'); a.href = url; a.textContent = ' Read the evaluation ↗'; $('eval-facts').append(a); }
-}
 const pkg = release.installer;
 if (https(pkg?.url) && published(pkg.file)) {
   $('downloaddeb').href = https(pkg.url);

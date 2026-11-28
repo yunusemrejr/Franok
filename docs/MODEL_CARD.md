@@ -46,19 +46,25 @@ Model files are in [releases/v0.6.0/](https://huggingface.co/yunusemrejr/Franok/
 
 The Ubuntu app is available as `franok_0.6.0_amd64.deb` on [GitHub Releases](https://github.com/yunusemrejr/Franok/releases/tag/v0.6.0). Earlier weights and adapters are available at the [0.3](https://huggingface.co/yunusemrejr/Franok/tree/v0.3.0) and [0.4](https://huggingface.co/yunusemrejr/Franok/tree/v0.4.0) revisions.
 
-## Architecture
+## How it works
 
-The decoder has width 512 and 12 layers in the pattern `G G G S` repeated three times. Each layer uses a SwiGLU feed-forward block with hidden width 1,408. The 16,384-entry vocabulary uses the same embedding matrix for token inputs and output scores.
+Franok writes one token, a small piece of text, at a time and feeds each one back in to predict the next: an autoregressive, decoder-only model. Its 16,384-entry byte-level BPE vocabulary was fitted on English and Turkish together, and many Turkish words split along their suffixes (`Evlerimizden` → `Ev · ler · imiz · den`). Each token becomes 512 numbers, and twelve layers refine them. Every layer first gathers information from earlier tokens with one of three kinds of memory, then transforms it with a SwiGLU feed-forward network of hidden width 1,408. The output scores reuse the input embedding matrix (tied embeddings).
 
-- **Gated delta (G):** four heads of width 128, a causal convolution of width four, and a fixed-size recurrent state per head.
-- **Sliding-window attention (S):** a 512-token window, eight query heads and two key/value heads of width 64, RMS normalization of queries and keys (QK-RMSNorm), and rotary position embeddings (RoPE).
-- **Echo:** in layer 7 (the eighth layer), Echo finds up to two exact matches for each suffix length from one to four tokens, taking the most recent first. Each match contributes the value from the position immediately after it. A learned null slot lets Echo assign weight to no match. It searches the most recent 262,144 positions of the session.
+| Layer | 1–3 | 4 | 5–7 | 8 | 9–11 | 12 |
+| --- | --- | --- | --- | --- | --- | --- |
+| Memory | Delta | Window | Delta | Window + Echo | Delta | Window |
 
-Only Echo's per-position key and value store grows with session length, up to its cap. Attention work per token stops growing once the 512-token window is full. See the [architecture guide](https://github.com/yunusemrejr/Franok/blob/main/docs/architecture.md) for the equations and state layout.
+- **Sliding window: the last page, word for word.** Sliding-window attention over the latest 512 tokens, with eight query heads sharing two key/value heads of width 64 (grouped-query attention), RMS-normalized queries and keys (QK-RMSNorm) and rotary position embeddings (RoPE). Work per token stops growing once the window is full.
+- **Delta memory: a running summary.** Gated DeltaNet layers keep four 128 × 128 matrices each. For every token the state decays, then stores the difference between the new value and what it already returned for that key (the gated delta rule). A causal convolution of width four sharpens the inputs. The state never grows; old details blur.
+- **Echo: what followed last time.** In layer 8, Echo finds up to two earlier exact matches for each suffix of one to four tokens, most recent first, within the last 262,144 positions. Each match contributes the value of the token right after it, and a learned null slot lets Echo ignore all of them. Transformers often learn this copy pattern implicitly as induction heads; Echo builds it in as exact matching.
+
+Only Echo's per-position key and value store grows with session length, up to its cap. The [architecture guide](https://github.com/yunusemrejr/Franok/blob/main/docs/architecture.md) explains each part in plain words, then gives the equations and state layout.
 
 ## Training and tokenizer
 
-Pretraining ran for 180.13 minutes on one A100 80 GB GPU at about 221,000 tokens per second, processing 2.33 billion tokens. The 3.78-billion-token training corpus drew from 16 sources. Training used bfloat16, Muon for eligible weight matrices and AdamW for the other parameters, with a warmup–stable–decay schedule tied to the time budget. Chat fine-tuning trained on assistant tokens only.
+All weights started random. Training showed the model text and asked it to predict every next token; the cross-entropy loss measured its surprise, and the optimizer adjusted the weights to reduce it. Pretraining ran for 180.13 minutes on one A100 80 GB GPU at about 221,000 tokens per second, processing 2.33 billion tokens. The 3.78-billion-token training corpus drew from 16 sources, weighted 52% English and 48% Turkish. Training used bfloat16, Muon for eligible weight matrices and AdamW for the other parameters, with a warmup–stable–decay schedule tied to the time budget.
+
+Supervised fine-tuning (SFT) then trained on conversations, scoring only the assistant's tokens: 135 million tokens in 2,048-token rows, then 65 million tokens in 8,192-token sessions that join up to 20 conversations. Every fifth long session gives a locker number at the start and asks for it at the end, beyond the 512-token window. SFT used 134,769 conversations per language, filtered against the held-out tests.
 
 The byte-level BPE tokenizer was fitted to a sample of the training sources. The table reports mean UTF-8 bytes per token on held-out text; higher values mean fewer tokens for the same text.
 
@@ -75,7 +81,7 @@ See [training objectives and reproduction commands](https://github.com/yunusemre
 
 The C runtime compiles to WebAssembly SIMD and relaxed SIMD. It uses int8 activations and Q4 or Q8 weights in groups of 32. With cross-origin isolation, up to four threads share memory and split the matrix work with bit-identical results. Without isolation, the runtime uses one thread. Prompt prefill processes blocks of 16 tokens. A follow-up that extends the live state or a saved snapshot processes only new tokens. If neither can be reused, the runtime replays the prompt.
 
-On an AMD Ryzen 5 7530U, Node WASM with relaxed SIMD and four threads measured Q4 decode at 434.4 tokens/s at position 32 and prefill at 953 tokens/s. With one thread, Q4 measured 174.6 tokens/s decode and 550 tokens/s prefill. See the [0.6 evaluation](evaluation/v6/final.md) for Q8 and longer prefixes.
+On an AMD Ryzen 5 7530U, Node WASM with relaxed SIMD and four threads measured Q4 decode at 434.4 tokens/s at position 32 and prefill at 953 tokens/s. With one thread, Q4 measured 174.6 tokens/s decode and 550 tokens/s prefill. See the [0.6 evaluation](https://github.com/yunusemrejr/Franok/blob/main/docs/evaluation/v6/final.md) for Q8 and longer prefixes.
 
 The browser and Ubuntu chat search earlier turns in the current conversation. Search starts with word matches; **Search by meaning across English and Turkish** combines word matches with similarity scores from a separate encoder. This ranks turns for the search interface, independently of the language model and its Echo layer.
 
@@ -90,7 +96,7 @@ The browser and Ubuntu chat search earlier turns in the current conversation. Se
 | Recall | 0/24 exact per language at each tested length, with Echo on and off |
 | Training and validation loss | Pretraining held-out mean 2.0827 nats; short SFT loss 1.794 → 1.170; long SFT loss 1.166 |
 
-A matching Echo suffix gives the model access to an earlier value; it does not guarantee that the reply repeats it or answers correctly. Verify important answers independently. The [Franok 0.6 evaluation](evaluation/v6/final.md) gives methods and full results.
+A matching Echo suffix gives the model access to an earlier value; it does not guarantee that the reply repeats it or answers correctly. Verify important answers independently. The [Franok 0.6 evaluation](https://github.com/yunusemrejr/Franok/blob/main/docs/evaluation/v6/final.md) gives methods and full results.
 
 ## Licence and attribution
 

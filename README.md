@@ -20,11 +20,15 @@ The C runtime uses WebAssembly SIMD, with a relaxed-SIMD build where supported. 
 
 On an AMD Ryzen 5 7530U, Node WASM with relaxed SIMD and four threads measured Q4 decode at 434.4 tokens/s at position 32 and prefill at 953 tokens/s. With one thread, Q4 measured 174.6 tokens/s decode and 550 tokens/s prefill. See the [0.6 evaluation](docs/evaluation/v6/final.md) for Q8 and longer prefixes.
 
-## Trace the architecture
+## How it works
 
-The 12 layers repeat three gated delta layers and one sliding-window attention layer, with model width 512. A delta layer updates a fixed-size state per head. Attention reads only the last 512 positions, so its cost does not grow beyond that window. Echo, in layer 7 (the eighth layer), looks for exact matches to the current one- to four-token suffix among the most recent 262,144 positions and reads what followed each match. Echo's per-position key and value store is the only session memory that grows with the conversation, up to that cap.
+Franok writes one token, a small piece of text, at a time and feeds each one back in to predict the next. A byte-level BPE tokenizer with 16,384 entries turns text into token IDs; Many Turkish words split along their suffixes: `Evlerimizden` becomes `Ev · ler · imiz · den`. Twelve layers of width 512 then refine each token using three kinds of memory:
 
-Open **Architecture** in the app to trace Echo and the delta state. See the [architecture guide](docs/architecture.md) for the equations and parameter counts. The [Franok 0.5 film](https://youtu.be/XtNThi_pBjM) covers the earlier routing architecture.
+- **Sliding window** (3 layers): attention over the latest 512 tokens, word for word. Its cost stops growing once the window is full.
+- **Delta memory** (9 layers): a gated DeltaNet keeps a fixed-size running summary of the whole session, four 128 × 128 matrices per layer, updated with the delta rule.
+- **Echo** (layer 8): finds exact earlier repeats of the last one to four tokens, up to 262,144 positions back, and reads what came right after each one. After `locker 4729`, a later `locker` points Echo to `4`, the token that followed, and the next step continues from `locker 4`. Echo's store is the only memory that grows with the session, up to that cap.
+
+The layers repeat `Delta Delta Delta Window` three times. Each one ends with a SwiGLU feed-forward network, and the output scores reuse the input embedding table. Open **Architecture** in the app to trace a sentence through the three memories. The [architecture guide](docs/architecture.md) explains each part in plain words, then gives the equations and parameter counts. The [Franok 0.5 film](https://youtu.be/XtNThi_pBjM) covers the earlier routing architecture.
 
 ## Train or inspect the model
 
