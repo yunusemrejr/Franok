@@ -1,25 +1,16 @@
 import assert from 'node:assert/strict';
-import { detectLanguage } from '../web/language.mjs';
-const cases = [
-  ['hey how are you', 'en'],
-  ['can you help me with math?', 'en'],
-  ['write me a poem', 'en'],
-  ['who r u', 'en'],
-  ['I am tired', 'en'],
-  ['what is 12 plus 30', 'en'],
-  ['selam naber', 'tr'],
-  ['sen kimsin', 'tr'],
-  ['bana bir şiir yaz', 'tr'],
-  ['cayim hep aci oluyor, neyi yanlis yapiyorum?', 'tr'],
-  ['Bir haftada kaç gün var?', 'tr'],
-  ['bugün ayın kaçı?', 'tr'],
-  ['yumurta nasıl haşlanır', 'tr'],
-  ['matematikte bana yardım eder misin?', 'tr'],
-  ['calculus', null],
-  ['42', null],
-  ['ok', 'en'],
-  ['kesirler', null],
-  ['python', null],
-];
-for (const [text, want] of cases) assert.equal(detectLanguage(text), want, text);
-console.log('ok: language detection,', cases.length, 'cases');
+import { languageNotice } from '../web/language.mjs';
+assert.equal(typeof languageNotice, 'object');
+assert.notEqual(languageNotice, null);
+for (const language of ['en', 'tr']) {
+  assert.equal(typeof languageNotice[language], 'string');
+  assert.ok(languageNotice[language].trim().length > 0);
+}
+console.log('ok: language notice');
+
+const { pointsAtOtherLanguage } = await import('../web/language.mjs');
+for (const text of ['Which language is spoken in Ankara?', 'Translate hello to Turkish.', 'Ankara’da hangi dil konuşulur?', 'İngilizce yaz', 'What is 2+2?', 'I like Thailand and malaysia.', ''])
+  assert.equal(pointsAtOtherLanguage(text), false, text);
+for (const text of ['Antworte bitte auf Deutsch.', 'Answer in German please', 'Bunu Fransızca yaz', 'ISPANYOLCA cevap ver', 'Привет, как дела?', 'こんにちは', 'reply in español', 'Please reply in Danish', 'Macarca yaz'])
+  assert.equal(pointsAtOtherLanguage(text), true, text);
+console.log('ok: language decision guard');

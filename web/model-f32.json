@@ -1,5 +1,5 @@
 {
-  "format": "franok-echo-v1",
+  "format": "franok-echo-v2",
   "weights": "f32",
   "embed": "f32",
   "config": {
@@ -27,7 +27,19 @@
     ],
     "matches": 2,
     "buckets": 11,
-    "echo_cap": 262144
+    "echo_cap": 262144,
+    "plan_layer": 7,
+    "plan_width": 256,
+    "plan_heads": [
+      12,
+      10,
+      6,
+      4,
+      6
+    ],
+    "plan_pick": 4,
+    "sense_width": 96,
+    "sense_tokens": 160
   },
   "tensors": {
     "embed": {
@@ -1164,8 +1176,213 @@
         512
       ],
       "type": "f32"
+    },
+    "plan.norm_a.weight": {
+      "offset": 193891280,
+      "bytes": 2048,
+      "shape": [
+        512
+      ],
+      "type": "f32"
+    },
+    "plan.norm_m.weight": {
+      "offset": 193893328,
+      "bytes": 2048,
+      "shape": [
+        512
+      ],
+      "type": "f32"
+    },
+    "plan.trunk.weight": {
+      "offset": 193895376,
+      "bytes": 1048576,
+      "shape": [
+        256,
+        1024
+      ],
+      "type": "f32"
+    },
+    "plan.intent.weight": {
+      "offset": 194943952,
+      "bytes": 12288,
+      "shape": [
+        12,
+        256
+      ],
+      "type": "f32"
+    },
+    "plan.intent.bias": {
+      "offset": 194956240,
+      "bytes": 48,
+      "shape": [
+        12
+      ],
+      "type": "f32"
+    },
+    "plan.decision.weight": {
+      "offset": 194956288,
+      "bytes": 10240,
+      "shape": [
+        10,
+        256
+      ],
+      "type": "f32"
+    },
+    "plan.decision.bias": {
+      "offset": 194966528,
+      "bytes": 40,
+      "shape": [
+        10
+      ],
+      "type": "f32"
+    },
+    "plan.format.weight": {
+      "offset": 194966576,
+      "bytes": 6144,
+      "shape": [
+        6,
+        256
+      ],
+      "type": "f32"
+    },
+    "plan.format.bias": {
+      "offset": 194972720,
+      "bytes": 24,
+      "shape": [
+        6
+      ],
+      "type": "f32"
+    },
+    "plan.length.weight": {
+      "offset": 194972752,
+      "bytes": 4096,
+      "shape": [
+        4,
+        256
+      ],
+      "type": "f32"
+    },
+    "plan.length.bias": {
+      "offset": 194976848,
+      "bytes": 16,
+      "shape": [
+        4
+      ],
+      "type": "f32"
+    },
+    "plan.tone.weight": {
+      "offset": 194976864,
+      "bytes": 6144,
+      "shape": [
+        6,
+        256
+      ],
+      "type": "f32"
+    },
+    "plan.tone.bias": {
+      "offset": 194983008,
+      "bytes": 24,
+      "shape": [
+        6
+      ],
+      "type": "f32"
+    },
+    "plan.steer.8.weight": {
+      "offset": 194983040,
+      "bytes": 77824,
+      "shape": [
+        512,
+        38
+      ],
+      "type": "f32"
+    },
+    "plan.steer.9.weight": {
+      "offset": 195060864,
+      "bytes": 77824,
+      "shape": [
+        512,
+        38
+      ],
+      "type": "f32"
+    },
+    "plan.steer.10.weight": {
+      "offset": 195138688,
+      "bytes": 77824,
+      "shape": [
+        512,
+        38
+      ],
+      "type": "f32"
+    },
+    "plan.steer.11.weight": {
+      "offset": 195216512,
+      "bytes": 77824,
+      "shape": [
+        512,
+        38
+      ],
+      "type": "f32"
+    },
+    "plan.pick_norm.weight": {
+      "offset": 195294336,
+      "bytes": 2048,
+      "shape": [
+        512
+      ],
+      "type": "f32"
+    },
+    "plan.pick.weight": {
+      "offset": 195296384,
+      "bytes": 8192,
+      "shape": [
+        4,
+        512
+      ],
+      "type": "f32"
+    },
+    "plan.pick.bias": {
+      "offset": 195304576,
+      "bytes": 16,
+      "shape": [
+        4
+      ],
+      "type": "f32"
+    },
+    "sense.salience": {
+      "offset": 195304592,
+      "bytes": 65536,
+      "shape": [
+        16384
+      ],
+      "type": "f32"
+    },
+    "sense.project.weight": {
+      "offset": 195370128,
+      "bytes": 196608,
+      "shape": [
+        96,
+        512
+      ],
+      "type": "f32"
+    },
+    "sense.lang.weight": {
+      "offset": 195566736,
+      "bytes": 4096,
+      "shape": [
+        2,
+        512
+      ],
+      "type": "f32"
+    },
+    "sense.lang.bias": {
+      "offset": 195570832,
+      "bytes": 8,
+      "shape": [
+        2
+      ],
+      "type": "f32"
     }
   },
-  "bytes": 193891280,
-  "sha256": "c3fa645654107f5ef6a12886beb66f740be61459db26689210646ee7cbde20fb"
+  "bytes": 195570848,
+  "sha256": "8cf0ca66e15f3203a07ffdeff4f5f8ea3eedce90a1ba253ec62bca31fe038535"
 }

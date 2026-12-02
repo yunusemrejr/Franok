@@ -1,0 +1,169 @@
+{
+  "source_counts": {
+    "squad-train": 59660,
+    "squad-val": 1633,
+    "parallel-train": 43884,
+    "parallel-val": 1116,
+    "tatoeba-train": 214429,
+    "tatoeba-val": 5571
+  },
+  "distinct_texts": 766253,
+  "tokenizer_sha256": "bdc66c797e968a50e03be57cb4dafd5043c3237f817594d60bbd641b9c8b27b3",
+  "seed": 66033,
+  "batch": 128,
+  "steps": 3000,
+  "threads": 4,
+  "training_seconds": 32.363953706004395,
+  "best_step": 2700,
+  "initial": {
+    "nll": 4.806930285692215,
+    "top1": 825,
+    "queries": 5120
+  },
+  "history": [
+    {
+      "step": 300,
+      "nll": 0.673898758739233,
+      "top1": 4316,
+      "queries": 5120
+    },
+    {
+      "step": 600,
+      "nll": 0.5903235163539649,
+      "top1": 4473,
+      "queries": 5120
+    },
+    {
+      "step": 900,
+      "nll": 0.5345350917428732,
+      "top1": 4542,
+      "queries": 5120
+    },
+    {
+      "step": 1200,
+      "nll": 0.5226807244122028,
+      "top1": 4551,
+      "queries": 5120
+    },
+    {
+      "step": 1500,
+      "nll": 0.4929392095655203,
+      "top1": 4610,
+      "queries": 5120
+    },
+    {
+      "step": 1800,
+      "nll": 0.4838085979223251,
+      "top1": 4601,
+      "queries": 5120
+    },
+    {
+      "step": 2100,
+      "nll": 0.4760816853493452,
+      "top1": 4614,
+      "queries": 5120
+    },
+    {
+      "step": 2400,
+      "nll": 0.46122044399380685,
+      "top1": 4600,
+      "queries": 5120
+    },
+    {
+      "step": 2700,
+      "nll": 0.45730807073414326,
+      "top1": 4625,
+      "queries": 5120
+    },
+    {
+      "step": 3000,
+      "nll": 0.45853789895772934,
+      "top1": 4628,
+      "queries": 5120
+    }
+  ],
+  "language": {
+    "en": {
+      "correct": 9841,
+      "total": 9868
+    },
+    "tr": {
+      "correct": 9381,
+      "total": 9398
+    },
+    "overall": {
+      "correct": 19222,
+      "total": 19266
+    },
+    "short_en": {
+      "correct": 1823,
+      "total": 1825
+    },
+    "short_tr": {
+      "correct": 3461,
+      "total": 3467
+    },
+    "short_overall": {
+      "correct": 5284,
+      "total": 5292
+    }
+  },
+  "retrieval": {
+    "total": {
+      "queries": 736,
+      "hybrid_top1": 486,
+      "meaning_top1": 375,
+      "lexical_top1": 400
+    },
+    "suites": {
+      "xquad-en-same": {
+        "queries": 64,
+        "hybrid_top1": 59,
+        "meaning_top1": 49,
+        "lexical_top1": 59
+      },
+      "xquad-en-cross": {
+        "queries": 64,
+        "hybrid_top1": 47,
+        "meaning_top1": 37,
+        "lexical_top1": 23
+      },
+      "xquad-tr-same": {
+        "queries": 64,
+        "hybrid_top1": 56,
+        "meaning_top1": 41,
+        "lexical_top1": 55
+      },
+      "xquad-tr-cross": {
+        "queries": 64,
+        "hybrid_top1": 46,
+        "meaning_top1": 39,
+        "lexical_top1": 27
+      },
+      "belebele-en-same": {
+        "queries": 120,
+        "hybrid_top1": 95,
+        "meaning_top1": 62,
+        "lexical_top1": 104
+      },
+      "belebele-en-cross": {
+        "queries": 120,
+        "hybrid_top1": 51,
+        "meaning_top1": 42,
+        "lexical_top1": 28
+      },
+      "belebele-tr-same": {
+        "queries": 120,
+        "hybrid_top1": 82,
+        "meaning_top1": 63,
+        "lexical_top1": 74
+      },
+      "belebele-tr-cross": {
+        "queries": 120,
+        "hybrid_top1": 50,
+        "meaning_top1": 42,
+        "lexical_top1": 30
+      }
+    }
+  }
+}

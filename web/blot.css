@@ -1,0 +1,12 @@
+/* The blot: five inks printed over each other. Where two inks overlap they mix, as on paper; the group is
+   isolated so they mix with each other and never with the ground behind them. */
+.blot { display: block; width: 132px; height: auto; overflow: visible; flex: none; }
+.blot .inks { isolation: isolate; }
+.ink { mix-blend-mode: multiply; }
+.ink-intent { fill: var(--carmine); }
+.ink-decision { fill: var(--vermilion); }
+.ink-format { fill: var(--sunflower); }
+.ink-length { fill: var(--leaf); }
+.ink-tone { fill: var(--azure); }
+.ink-yours { fill: var(--ink); mix-blend-mode: normal; }
+.blot .ghost { fill: var(--wash-deep); }

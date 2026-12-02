@@ -1,4 +1,4 @@
-"""Franok 0.6: gated-delta and sliding-window layers with exact n-gram recall."""
+"""Franok 0.7: gated-delta and sliding-window layers with exact n-gram recall, plus the Plan and Sense circuits (work/v7/spec.md)."""
 
 from dataclasses import asdict, dataclass, fields
 import math
@@ -14,7 +14,23 @@ except ImportError:
     chunk_gated_delta_rule = None
 
 BOS = 1
+END = 2
+USER = 3
+ASSISTANT = 4
 CONV = 4
+SENSE_MIN_ID = 16
+SALIENCE_INIT = 0.5413  # softplus(0.5413) = 1
+NO_LABEL = 255
+
+PLAN_CLASSES = {
+    "intent": ("chat", "identity", "fact", "explain", "howto", "math", "code", "write", "transform", "advice", "recall", "other"),
+    "decision": ("answer", "compute", "recall", "clarify", "decline", "language", "chart", "design", "convert", "timer"),
+    "format": ("line", "paragraph", "steps", "list", "code", "value"),
+    "length": ("brief", "short", "medium", "long"),
+    "tone": ("warm", "cool", "earth", "night", "vivid", "soft"),
+}
+PLAN_HEADS = tuple(PLAN_CLASSES)
+PICK_CLASSES = ("none", "label", "value", "topic")
 
 
 @dataclass(frozen=True)
@@ -37,6 +53,12 @@ class Config:
     matches: int = 2
     buckets: int = 11
     echo_cap: int = 262144
+    plan_layer: int = 7  # Plan reads the residual stream after this block; -1 = no Plan circuit
+    plan_width: int = 256
+    plan_heads: tuple = (12, 10, 6, 4, 6)  # intent, decision, format, length, tone
+    plan_pick: int = 4  # per-token slot classes of the Pick head; 0 = no Pick head
+    sense_width: int = 96  # 0 = no Sense circuit
+    sense_tokens: int = 160
 
     def __post_init__(self):
         if len(self.kinds) != self.layers or set(self.kinds) - {"G", "S"}:
@@ -47,6 +69,17 @@ class Config:
             raise ValueError("s_heads must be a multiple of s_kv_heads")
         if self.vocab ** max(self.orders) >= 2**63:
             raise ValueError("n-gram codes overflow int64")
+        if self.plan_layer != -1:
+            if not 0 <= self.plan_layer <= self.layers - 2:
+                raise ValueError(f"plan_layer {self.plan_layer} must be -1 or in 0..{self.layers - 2}")
+            if len(self.plan_heads) != len(PLAN_HEADS) or min(self.plan_heads) < 1 or self.plan_width < 1 or self.plan_pick < 0:
+                raise ValueError(f"plan_heads {self.plan_heads} must hold {len(PLAN_HEADS)} positive class counts, plan_width must be positive and plan_pick >= 0")
+        if self.sense_width < 0 or (self.sense_width and self.sense_tokens < 1):
+            raise ValueError("sense_width must be >= 0 and sense_tokens >= 1")
+
+    @property
+    def plan_classes(self):
+        return sum(self.plan_heads)
 
     @classmethod
     def from_dict(cls, d):
@@ -63,6 +96,7 @@ class Config:
 class State:
     position: int
     layers: list
+    plan: dict = None  # sum [B, 512] (float64), count [B] (-1 before the first USER), own and p [B, P], active [B], pick [B, plan_pick]
 
 
 class EchoMemory:
@@ -386,6 +420,186 @@ class Block(nn.Module):
         return x + self.ffn(self.norm2(x))
 
 
+def last_position(flag):
+    """[B, T] bool -> index of the latest True at or before each position, -1 where none."""
+    pos = torch.arange(flag.shape[1], device=flag.device)
+    return torch.cummax(torch.where(flag, pos, -1), 1).values
+
+
+def turn_mean(h, ids):
+    """Running mean of h [B, T, d] over the current user message: tokens after the last USER, ASSISTANT excluded, this token included.
+
+    At an ASSISTANT position that is exactly the spec's mean over u < s < a. Zero when the span is empty or no USER came before.
+    The cumulative sum runs in float64, so rows of 8192 tokens stay exact.
+    """
+    user = ids == USER
+    start = last_position(user)
+    take = (start >= 0) & ~user & (ids != ASSISTANT)
+    total = torch.cumsum(h.double() * take[..., None], 1)
+    count = torch.cumsum(take.long(), 1)
+    base = start.clamp(min=0)
+    total = total - total.gather(1, base[..., None].expand(-1, -1, h.shape[-1]))
+    count = count - count.gather(1, base)
+    return (total / count.clamp(min=1)[..., None]).float()
+
+
+def force_table(force, classes, batch, device):
+    """{head: class | per-row sequence (None or -1 = keep)} -> {head: (row mask [B] bool, class [B] long)}."""
+    table = {}
+    for name, value in (force or {}).items():
+        if name not in classes:
+            raise ValueError(f"force names unknown head {name!r}; heads are {list(classes)}")
+        rows = torch.as_tensor([-1 if v is None else v for v in value] if isinstance(value, (list, tuple)) else value, device=device)
+        rows = rows.long().expand(batch) if rows.ndim == 0 else rows.long()
+        if rows.shape != (batch,):
+            raise ValueError(f"force[{name!r}] must be one class or {batch} entries, got shape {tuple(rows.shape)}")
+        if (rows >= classes[name]).any() or (rows < -1).any():
+            raise ValueError(f"force[{name!r}] outside 0..{classes[name] - 1}")
+        table[name] = (rows >= 0, rows.clamp(min=0))
+    return table
+
+
+class Plan(nn.Module):
+    """Reads the residual stream at each ASSISTANT token and steers the layers above it (work/v7/spec.md)."""
+
+    def __init__(self, c):
+        super().__init__()
+        self.c = c
+        self.classes = dict(zip(PLAN_HEADS, c.plan_heads))
+        self.norm_a = nn.RMSNorm(c.width, eps=1e-5)
+        self.norm_m = nn.RMSNorm(c.width, eps=1e-5)
+        self.trunk = nn.Linear(2 * c.width, c.plan_width, bias=False)
+        for name, classes in self.classes.items():
+            setattr(self, name, nn.Linear(c.plan_width, classes))
+        self.steer = nn.ModuleDict(
+            {str(layer): nn.Linear(c.plan_classes, c.width, bias=False) for layer in range(c.plan_layer + 1, c.layers)}
+        )
+        if c.plan_pick:
+            self.pick_norm = nn.RMSNorm(c.width, eps=1e-5)
+            self.pick = nn.Linear(c.width, c.plan_pick)
+
+    def logits(self, h, m):
+        """Head logits {name: [..., K]} from the residual h and the turn mean m, both [..., width]."""
+        z = F.silu(self.trunk(torch.cat((self.norm_a(h.float()), self.norm_m(m.float())), -1)))
+        return {name: getattr(self, name)(z).float() for name in PLAN_HEADS}
+
+    def pick_logits(self, h):
+        """Slot class logits [..., plan_pick] of every token from its residual h [..., width]."""
+        return self.pick(self.pick_norm(h.float())).float()
+
+    def distribution(self, logits, replace):
+        """(own [..., P], register [..., P]): the model's softmaxes, and the same with replaced segments one-hot.
+
+        replace: {head: (mask [...] bool, class [...] long)}.
+        """
+        own, register = [], []
+        for name, classes in self.classes.items():
+            p = logits[name].softmax(-1)
+            own.append(p)
+            if name in replace:
+                mask, cls = replace[name]
+                p = torch.where(mask[..., None], F.one_hot(cls, classes).to(p.dtype), p)
+            register.append(p)
+        return torch.cat(own, -1), torch.cat(register, -1)
+
+    def forward(self, h, ids, labels=None, gold_mix=0.0, force=None):
+        """Parallel pass: (head logits at every position, plus "pick" logits when there is a Pick head; register [B, T, P] to steer with, detached)."""
+        B, T = ids.shape
+        asst = ids == ASSISTANT
+        logits = self.logits(h, turn_mean(h, ids))
+        if self.c.plan_pick:
+            logits["pick"] = self.pick_logits(h)
+        replace = {}
+        if gold_mix > 0:
+            if labels is None or labels.shape != (B, T, len(PLAN_HEADS)):
+                raise ValueError(f"gold_mix needs plan_labels of shape {(B, T, len(PLAN_HEADS))}")
+            labels = labels.long().to(ids.device)
+            draw = torch.rand(B, T, device=ids.device) < gold_mix  # one draw per reply, shared by format and length
+            for k in (PLAN_HEADS.index("format"), PLAN_HEADS.index("length")):
+                name = PLAN_HEADS[k]
+                labelled = asst & draw & (labels[..., k] != NO_LABEL)
+                if (labelled & (labels[..., k] >= self.classes[name])).any():
+                    raise ValueError(f"plan_labels hold a {name} class outside 0..{self.classes[name] - 1}")
+                replace[name] = (labelled, labels[..., k].clamp(max=self.classes[name] - 1))
+        for name, (rows, cls) in force_table(force, self.classes, B, ids.device).items():
+            replace[name] = (asst & rows[:, None], cls[:, None].expand(B, T))
+        _, register = self.distribution(logits, replace)
+        # r_t = p(a) from the last ASSISTANT a <= t, until an END token after a
+        a, e = last_position(asst), last_position(ids == END)
+        held = register.detach().gather(1, a.clamp(min=0)[..., None].expand(-1, -1, register.shape[-1]))
+        return logits, torch.where((a > e)[..., None], held, torch.zeros_like(held))
+
+    def init_state(self, batch, device):
+        return {
+            "sum": torch.zeros(batch, self.c.width, dtype=torch.float64, device=device),
+            "count": torch.full((batch,), -1, dtype=torch.long, device=device),  # -1: no USER seen yet
+            "own": torch.zeros(batch, self.c.plan_classes, device=device),
+            "p": torch.zeros(batch, self.c.plan_classes, device=device),
+            "active": torch.zeros(batch, dtype=torch.bool, device=device),
+            "pick": torch.zeros(batch, self.c.plan_pick, device=device),  # pick logits of the last processed token
+        }
+
+    def step(self, h, tokens, st, force=None):
+        """One token per row: update the turn mean and register in st, return the register r [B, P] to steer with."""
+        user, asst, end = tokens == USER, tokens == ASSISTANT, tokens == END
+        count = st["count"]
+        mean = torch.where((count > 0)[:, None], st["sum"] / count.clamp(min=1)[:, None], 0.0)
+        own, register = self.distribution(
+            self.logits(h, mean), force_table(force, self.classes, tokens.shape[0], tokens.device)
+        )
+        take = (count >= 0) & ~user & ~asst
+        st["sum"] = torch.where(user[:, None], 0.0, st["sum"] + take[:, None] * h.double())
+        st["count"] = torch.where(user, 0, count + take)
+        st["own"] = torch.where(asst[:, None], own, st["own"])
+        st["p"] = torch.where(asst[:, None], register, st["p"])
+        st["active"] = (st["active"] | asst) & ~end
+        if self.c.plan_pick:
+            st["pick"] = self.pick_logits(h)
+        return torch.where(st["active"][:, None], st["p"], 0.0)
+
+    def read(self, st):
+        """Per row: None before the first ASSISTANT token, else the model's own probabilities and the register, per head."""
+        edges = torch.tensor(self.c.plan_heads).cumsum(0).tolist()
+        split = lambda p: {name: p[a:b].tolist() for name, a, b in zip(PLAN_HEADS, [0] + edges, edges)}
+        return [
+            None if not own.any() else {"own": split(own), "register": split(p), "active": bool(active)}
+            for own, p, active in zip(st["own"], st["p"], st["active"])
+        ]
+
+
+class Sense(nn.Module):
+    """Language and a meaning vector from the tied embedding alone; no layer runs."""
+
+    def __init__(self, c, embed):
+        super().__init__()
+        self.c = c
+        self._tied = [embed]  # a list keeps the shared embedding out of this module's own parameters
+        self.salience = nn.Parameter(torch.full((c.vocab,), SALIENCE_INIT))
+        self.project = nn.Linear(c.width, c.sense_width, bias=False)
+        self.lang = nn.Linear(c.width, 2)
+
+    def forward(self, rows):
+        """rows: list of token-id lists -> (meaning [n, sense_width] unit vectors, lang [n, 2] probabilities, en then tr)."""
+        c = self.c
+        kept = [[int(t) for t in row if t >= SENSE_MIN_ID][: c.sense_tokens] for row in rows]
+        if any(not 0 <= t < c.vocab for row in kept for t in row):
+            raise ValueError(f"token ids must be below the vocabulary size {c.vocab}")
+        embed = self._tied[0].weight.detach()  # trained separately on a frozen embedding
+        ids = torch.zeros(len(kept), max(map(len, kept), default=0), dtype=torch.long, device=embed.device)
+        for i, row in enumerate(kept):
+            ids[i, : len(row)] = torch.tensor(row, dtype=torch.long)
+        count = torch.tensor([len(row) for row in kept], device=embed.device)
+        valid = torch.arange(ids.shape[1], device=embed.device) < count[:, None]
+        e = embed[ids].float()
+        a = F.softplus(self.salience[ids]) * valid
+        pooled = (a[..., None] * e).sum(1) / a.sum(1, keepdim=True).clamp(min=1e-30)
+        meaning = unit(self.project(pooled))
+        mean = (e * valid[..., None]).sum(1) / count.clamp(min=1)[:, None]
+        lang = self.lang(mean).softmax(-1)
+        empty = (count == 0)[:, None]
+        return torch.where(empty, 0.0, meaning), torch.where(empty, 0.5, lang)
+
+
 class Model(nn.Module):
     def __init__(self, c=Config()):
         super().__init__()
@@ -399,30 +613,98 @@ class Model(nn.Module):
             if isinstance(m, nn.Linear):
                 residual = name.endswith(("w_o", "w_eo", "w_down"))
                 nn.init.normal_(m.weight, std=0.02 / math.sqrt(2 * c.layers) if residual else 0.02)
+        # built after the 0.6 initialisation so that it draws the same numbers as Franok 0.6
+        self.plan = Plan(c) if c.plan_layer >= 0 else None
+        self.sense = Sense(c, self.embed) if c.sense_width else None
+        for module in (self.plan, self.sense):
+            for m in module.modules() if module is not None else ():
+                if isinstance(m, nn.Linear):
+                    nn.init.normal_(m.weight, std=0.02)
+                    if m.bias is not None:
+                        nn.init.zeros_(m.bias)
+        if self.plan is not None:
+            for steer in self.plan.steer.values():
+                nn.init.zeros_(steer.weight)
 
-    def forward(self, ids):
+    @property
+    def split(self):
+        """Blocks run before the Plan reads the stream: those up to and including plan_layer."""
+        return self.c.plan_layer + 1 if self.plan is not None else len(self.blocks)
+
+    def lower(self, ids):
+        """Embedding and the blocks up to the Plan layer: (x, matches, fast), the input of upper()."""
         if ids.ndim != 2 or ids.shape[1] == 0:
             raise ValueError("expected a nonempty [batch, time] tensor of token ids")
         c = self.c
         matches = find_matches(ids, c.orders, c.matches, c.vocab, c.echo_cap) if c.echo_layers else None
         x = self.embed(ids)
         fast = self.fast and ids.is_cuda
-        for block in self.blocks:
+        for block in self.blocks[: self.split]:
             x = block(x, matches, fast)
-        return F.linear(self.norm(x), self.embed.weight)
+        return x, matches, fast
+
+    def upper(self, x, ids, matches, fast, plan_labels=None, gold_mix=0.0, return_plan=False, force=None, steering=True):
+        """Plan and the steered blocks above it, then the logits (and the head logits [B, T, K] per head if return_plan)."""
+        plan = None
+        if self.plan is None:
+            if return_plan or force or gold_mix or plan_labels is not None:
+                raise ValueError("this model has no Plan circuit (plan_layer = -1)")
+            register = None
+        else:
+            plan, register = self.plan(x, ids, plan_labels, gold_mix, force)
+            register = register if steering else None
+        for i in range(self.split, len(self.blocks)):
+            if register is not None:
+                x = x + self.plan.steer[str(i)](register)
+            x = self.blocks[i](x, matches, fast)
+        logits = F.linear(self.norm(x), self.embed.weight)
+        return (logits, plan) if return_plan else logits
+
+    def forward(self, ids, plan_labels=None, gold_mix=0.0, return_plan=False, force=None, steering=True):
+        """ids [B, T] -> logits [B, T, vocab].
+
+        plan_labels [B, T, 5] (intent, decision, format, length, tone; 255 = none) and gold_mix: with that probability per reply the
+        format and length segments of the register are the labelled one-hot classes. force {head: class or per-row list} sets a
+        head's register segment at every ASSISTANT token. return_plan also returns the head logits {head: [B, T, K]} and "pick" [B, T, plan_pick]; only the
+        ASSISTANT positions are part of the contract. steering=False leaves the register out: the 0.6 network above the Plan.
+        """
+        x, matches, fast = self.lower(ids)
+        return self.upper(x, ids, matches, fast, plan_labels, gold_mix, return_plan, force, steering)
 
     def init_state(self, batch=1):
         device = self.embed.weight.device
-        return State(0, [block.init_state(batch, device) for block in self.blocks])
+        return State(
+            0,
+            [block.init_state(batch, device) for block in self.blocks],
+            self.plan.init_state(batch, device) if self.plan is not None else None,
+        )
 
     @torch.no_grad()
-    def step(self, token_ids, state):
-        """Decode one token per row: token_ids [B] -> logits [B, vocab]; state is updated in place."""
+    def step(self, token_ids, state, force=None):
+        """Decode one token per row: token_ids [B] -> logits [B, vocab]; state is updated in place.
+
+        state.plan["pick"] [B, plan_pick] holds the Pick logits of the processed token.
+
+        force {head: class or per-row list (None = keep)} overrides that head's register segment on rows whose token is ASSISTANT.
+        """
+        if force and self.plan is None:
+            raise ValueError("this model has no Plan circuit (plan_layer = -1)")
         x = self.embed(token_ids)
-        for block, st in zip(self.blocks, state.layers):
+        register = None
+        for i, (block, st) in enumerate(zip(self.blocks, state.layers)):
+            if self.plan is not None and i == self.split:
+                register = self.plan.step(x, token_ids, state.plan, force)
+            if register is not None:
+                x = x + self.plan.steer[str(i)](register)
             x = block.step(x, st, token_ids, state.position)
         state.position += 1
         return F.linear(self.norm(x), self.embed.weight), state
+
+    def read_plan(self, state):
+        """Plan of the last ASSISTANT token per row: None, or {"own": {head: probabilities}, "register": {head: probabilities}, "active": bool}."""
+        if self.plan is None:
+            raise ValueError("this model has no Plan circuit (plan_layer = -1)")
+        return self.plan.read(state.plan)
 
     def echo_attention(self, state):
         """Echo attention of the last step: {layer: [per row {"slots": {slot: (position, weights per head)}, "null": weights per head}]}."""

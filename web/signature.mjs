@@ -1,0 +1,2 @@
+// The plan Franok printed for its own name. The mark and the figure on the first screen are its blot.
+export const signature = {"p":{"intent":[0.99,0.0009,0.0009,0.0009,0.0009,0.0009,0.0009,0.0009,0.0009,0.0009,0.0009,0.0009],"decision":[0.999,0.0001,0.0001,0.0001,0.0001,0.0001,0.0001,0.0001,0.0001,0.0001],"format":[0.01,0.18,0.01,0.01,0.01,0.78],"length":[0.995,0.0017,0.0017,0.0017],"tone":[0.18,0.0633,0.0633,0.42,0.21,0.0633]}};

@@ -91,12 +91,12 @@ function show() {
     return;
   }
   win = new BrowserWindow({
-    title: 'Franok',
+    title: 'Franok — a language model that runs on your device',
     width: 1200,
     height: 830,
     minWidth: 360,
     minHeight: 420,
-    backgroundColor: '#f4f2ec',
+    backgroundColor: '#f3f6f9',
     icon: path.join(root, 'desktop', 'franok.png'),
     autoHideMenuBar: true,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },

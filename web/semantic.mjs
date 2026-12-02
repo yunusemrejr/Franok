@@ -1,52 +1,63 @@
-export async function loadRecallEncoder(tokenizer, spec) {
-  const response = await fetch(spec.url);
-  if (!response.ok) throw Error('Search weights unavailable.');
-  const bytes = await response.arrayBuffer();
-  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', bytes));
-  if (Array.from(digest, b => b.toString(16).padStart(2, '0')).join('') !== spec.sha256)
-    throw Error('Search weights failed verification.');
-  return new RecallEncoder(tokenizer, spec, bytes);
-}
+import { retrieve, terms } from './session.mjs';
 
-export class RecallEncoder {
-  constructor(tokenizer, config, buffer) {
-    this.tk = tokenizer;
-    this.c = config;
-    const bytes = new Uint8Array(buffer),
-      { vocab, width } = config;
-    if (config.format !== 'franok-recall-i8-v1' || bytes.length !== vocab * (4 + width))
-      throw Error('Invalid semantic index weights.');
-    this.scales = new Float32Array(bytes.buffer, 0, vocab);
-    this.weights = new Int8Array(bytes.buffer, vocab * 4);
-    this.cache = new WeakMap();
-  }
-  encode(text) {
-    const s = text.normalize('NFKC').replaceAll('İ', 'i').toLowerCase().trim();
-    let ids = this.tk.encode(s);
-    if (ids.length > 160) ids = [...ids.slice(0, 96), ...ids.slice(-64)];
-    const v = new Float32Array(this.c.width);
-    for (const id of ids) {
-      const scale = this.scales[id],
-        at = id * v.length;
-      for (let j = 0; j < v.length; j++) v[j] += scale * this.weights[at + j];
+export const normalizeSense = text => text.normalize('NFKC').replaceAll('İ', 'i').toLowerCase().trim();
+
+const idsForNormalized = (tokenizer, text) => tokenizer.encode(text).filter(id => id >= 16).slice(0, 160);
+export const senseIds = (tokenizer, text) => idsForNormalized(tokenizer, normalizeSense(text));
+
+export function createMeaningSearch({ tokenizer, sense }) {
+  if (typeof tokenizer?.encode !== 'function' || typeof sense !== 'function')
+    throw new TypeError('Meaning search requires a tokenizer and Sense callback.');
+  const cache = new Map();
+
+  function read(texts) {
+    const keys = texts.map(normalizeSense);
+    const missing = [...new Set(keys.filter(key => !cache.has(key)))];
+    if (missing.length) {
+      const rows = missing.map(normalized => idsForNormalized(tokenizer, normalized));
+      const batch = Promise.resolve().then(() => sense(rows)).then(({ width, vectors, lang }) => {
+        if (!Number.isInteger(width) || width <= 0 || !(vectors instanceof Float32Array) ||
+            vectors.length !== width * rows.length || !(lang instanceof Float32Array) ||
+            lang.length !== 2 * rows.length) throw new Error('Invalid Sense response shape.');
+        return { width, vectors, lang };
+      });
+      missing.forEach((key, i) => {
+        const value = batch.then(({ width, vectors, lang }) => ({
+          vector: vectors.slice(i * width, (i + 1) * width),
+          en: lang[2 * i],
+          tr: lang[2 * i + 1],
+        })).catch(error => {
+          cache.delete(key);
+          throw error;
+        });
+        cache.set(key, value);
+      });
     }
-    let size = 0;
-    for (const f of v) size += f * f;
-    size = Math.sqrt(size) || 1;
-    for (let i = 0; i < v.length; i++) v[i] /= size;
-    return v;
+    return Promise.all(keys.map(key => cache.get(key)));
   }
-  turn(t) {
-    const old = this.cache.get(t);
-    if (old?.text === t.text) return old.v;
-    const v = this.encode(t.text);
-    this.cache.set(t, { text: t.text, v });
-    return v;
-  }
-  score(query, turn) {
-    const v = this.turn(turn);
-    let s = 0;
-    for (let i = 0; i < v.length; i++) s += query[i] * v[i];
-    return s;
-  }
+
+  return {
+    async search(turns, query, limit = 20, lang = 'en') {
+      if (!turns.length || !terms(query, lang).length || limit === 0) return [];
+      // Snapshot texts before calling the worker so edits during the await do not change the ranking.
+      const docs = turns.map(({ text }) => ({ text }));
+      const [querySense, ...documentSense] = await read([query, ...docs.map(t => t.text)]);
+      const vectors = new Map(docs.map((turn, i) => [turn, documentSense[i].vector]));
+      const encoder = {
+        encode: () => querySense.vector,
+        score(queryVector, turn) {
+          const document = vectors.get(turn);
+          let dot = 0;
+          for (let i = 0; i < queryVector.length; i++) dot += queryVector[i] * document[i];
+          return dot;
+        },
+      };
+      return retrieve(docs, query, limit, lang, encoder).map(({ index, focus, lexical }) => ({ index, focus, lexical }));
+    },
+    async language(text) {
+      if (!normalizeSense(text)) return null;
+      const [{ en, tr }] = await read([text]);
+      return Math.max(en, tr) < 0.6 ? null : en >= tr ? 'en' : 'tr';
+    },
+  };
 }

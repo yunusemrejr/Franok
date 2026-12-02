@@ -1,50 +1,45 @@
 {
-  "version": "0.6.0",
+  "version": "0.7.0",
   "default": "q4",
-  "revision": "62974a25a02d239cdaf3b214ec40f76f0965f7d5",
+  "revision": "909f849e8096b539d35464a7779e21f106c94f69",
   "architectureWindow": 512,
-  "parameters": 48472816,
+  "parameters": 48892700,
   "benchmark": {
-    "tokensPerSecond": 434.4,
-    "device": "AMD Ryzen 5 7530U (4 threads, Node WASM)"
+    "tokensPerSecond": 192.7,
+    "device": "AMD Ryzen 5 7530U (4 threads, Node WASM, machine busy)"
   },
   "evaluation": {
-    "summary": "48/72 blind-judge rubric passes vs 25/72 for Franok 0.5; 1.137 EN / 1.049 TR bits per byte",
-    "url": "https://github.com/yunusemrejr/Franok/blob/v0.6.0/docs/evaluation/v6/final.md"
+    "summary": "Plan decision 96.2% and intent 92.2% on held-out rows; reply loss 1.504 with steering, 1.571 without",
+    "url": "https://github.com/yunusemrejr/Franok/blob/v0.7.0/docs/evaluation/v7/final.md"
   },
   "formats": {
     "q4": {
       "manifest": "./model-q4.json",
-      "bytes": 34851792,
-      "sha256": "86bdac100c9339cba1099687aeb0f88c035c363a8d503569eafabeef331bacbc",
-      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/62974a25a02d239cdaf3b214ec40f76f0965f7d5/releases/v0.6.0/model.q4"
+      "bytes": 36531360,
+      "sha256": "4b95c3d04cc9debe3ca1b728a5bf0de53b62b06d6a3a11907f38ef1fea9a7232",
+      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/909f849e8096b539d35464a7779e21f106c94f69/releases/v0.7.0/model.q4"
     },
     "q8": {
       "manifest": "./model-q8.json",
-      "bytes": 54840272,
-      "sha256": "90af65f950e3c098811bee4838f8ff210cf245b6660cb757175a8f58ffaa891a",
-      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/62974a25a02d239cdaf3b214ec40f76f0965f7d5/releases/v0.6.0/model.q8"
+      "bytes": 56519840,
+      "sha256": "490182ec02f64dba347ecc79f25668e603160c5d9d33ecfa38fc478165f853c9",
+      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/909f849e8096b539d35464a7779e21f106c94f69/releases/v0.7.0/model.q8"
     },
     "f32": {
       "manifest": "./model-f32.json",
-      "bytes": 193891280,
-      "sha256": "c3fa645654107f5ef6a12886beb66f740be61459db26689210646ee7cbde20fb",
-      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/62974a25a02d239cdaf3b214ec40f76f0965f7d5/releases/v0.6.0/model.f32"
+      "bytes": 195570848,
+      "sha256": "8cf0ca66e15f3203a07ffdeff4f5f8ea3eedce90a1ba253ec62bca31fe038535",
+      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/909f849e8096b539d35464a7779e21f106c94f69/releases/v0.7.0/model.f32"
     }
   },
   "installer": {
-    "file": "franok_0.6.0_amd64.deb",
-    "version": "0.6.0",
-    "url": "https://franok.yunusemrevurgun.com/downloads/franok_0.6.0_amd64.deb",
-    "bytes": 94031780,
-    "sha256": "33d9041121ab57cc73e72e593e2d08de8c5252eced8ab82536b1a8525b148e35"
+    "file": "franok_0.7.0_amd64.deb",
+    "version": "0.7.0",
+    "url": "https://franok.yunusemrevurgun.com/downloads/franok_0.7.0_amd64.deb",
+    "bytes": 92653956,
+    "sha256": "7b687eb94a8e56ebfeffa1e91e2ba85ead01593e5d310593dc356e5be6d0a868"
   },
-  "search": {
-    "format": "franok-recall-i8-v1",
-    "width": 96,
-    "vocab": 16384,
-    "maxTokens": 160,
-    "sha256": "b93e5a44b03ad0622d37c76e39a14f980439bc3308a3dcc3e760560113344076",
-    "url": "./recall.bin"
+  "plan": {
+    "hold": 0.6
   }
 }

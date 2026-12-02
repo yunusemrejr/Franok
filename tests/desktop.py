@@ -11,6 +11,8 @@ import tempfile
 import time
 from playwright.sync_api import expect, sync_playwright
 
+VERSION = json.loads((Path(__file__).resolve().parents[1] / 'package.json').read_text())['version']
+
 
 @contextmanager
 def launch(pw, launcher, profile, output, offline):
@@ -78,7 +80,7 @@ def main():
 
         prompt = 'Which language is spoken in Ankara?'
         with launch(pw, args.launcher, profile, args.output, offline=bool(args.seed_cache)) as page:
-            expect(page.locator('#precision')).to_have_text('v0.6.0 · Q8')
+            expect(page.locator('#precision')).to_have_text(f'v{VERSION} · Q8')
             answer = generate(page, prompt)
             page.bring_to_front()
             page.screenshot(path=args.output / 'desktop.png', timeout=20000, animations='disabled')
@@ -91,15 +93,15 @@ def main():
             page.locator('#query').fill('Ankara')
             page.locator('#matches button').filter(has_text='Ankara').first.click()
             expect(page.locator('#search')).not_to_be_visible()
-            page.locator('#architecture').click()
+            page.locator('[data-view=inside]:visible').first.click()
             page.locator('#run-trace').click()
             expect(page.locator('#trace-result')).to_be_visible(timeout=180000)
             page.locator('#predictPiece').click()
             expect(page.locator('#pieceOdds li').first).to_be_visible(timeout=180000)
-            page.locator('[data-view=chat]').first.click()
+            page.locator('[data-view=chat]:visible').first.click()
             generate(page, 'Say hello in Turkish.')
 
-    report = dict(version='0.6.0', precision='q8', restarted=True, offline=True,
+    report = dict(version=VERSION, precision='q8', restarted=True, offline=True,
                   saved_transcript=True, saved_model_state=True, word_search=True,
                   trace_and_predict=True, answer_had_text=bool(answer))
     (args.output / 'receipt.json').write_text(json.dumps(report, indent=2) + '\n')

@@ -1,12 +1,37 @@
-// Incremental Franok 0.6 decoder over runtime/echo.c. One engine holds one live session state;
+// Incremental Franok decoder over runtime/echo.c. One engine holds one live session state;
 // snapshot() and restore() move it in and out of memory as plain bytes.
-const FORMAT = 'franok-echo-v1';
+const FORMATS = new Set(['franok-echo-v1', 'franok-echo-v2']);
 const BITS = { q4: 4, q8: 8, f32: 32 };
 const MAGIC = 0x31434546;
+const SNAPSHOT_VERSION = 2;
 const HEADER = 32;
+export const PLAN_CLASSES = Object.freeze({
+  intent: Object.freeze(['chat', 'identity', 'fact', 'explain', 'howto', 'math', 'code', 'write', 'transform', 'advice', 'recall', 'other']),
+  decision: Object.freeze(['answer', 'compute', 'recall', 'clarify', 'decline', 'language', 'chart', 'design', 'convert', 'timer']),
+  format: Object.freeze(['line', 'paragraph', 'steps', 'list', 'code', 'value']),
+  length: Object.freeze(['brief', 'short', 'medium', 'long']),
+  tone: Object.freeze(['warm', 'cool', 'earth', 'night', 'vivid', 'soft']),
+  pick: Object.freeze(['none', 'label', 'value', 'topic']),
+});
+const PLAN_HEADS = Object.keys(PLAN_CLASSES).filter((head) => head !== 'pick');
+const PLAN_CLASS_COUNTS = new Map(PLAN_HEADS.map((head) => [head, PLAN_CLASSES[head].length]));
+const MAX_PLAN_HEADS = 8, MAX_PLAN_CLASSES = 64, PICK_CAP = 1024;
+const PLAN_TENSORS = { head: 3, sense: 3 + 2 * MAX_PLAN_HEADS };
+PLAN_TENSORS.pick = PLAN_TENSORS.sense + 4;
+PLAN_TENSORS.steer = PLAN_TENSORS.pick + 3;
+
+export function checkPlanForce(force = {}, sizes = PLAN_CLASS_COUNTS) {
+  if (!force || typeof force !== 'object' || Array.isArray(force)) throw Error('Plan force must be an object.');
+  for (const [head, index] of Object.entries(force)) {
+    if (!sizes.has(head) || !Number.isInteger(index) || index < 0 || index >= sizes.get(head))
+      throw Error('Invalid forced Plan class for ' + head + '.');
+  }
+  return force;
+}
 const CONFIG = {
   vocab: 0, width: 1, layers: 2, ffn: 3, g_heads: 4, g_dim: 5, s_heads: 6, s_kv_heads: 7, s_dim: 8, window: 9,
   echo_heads: 10, echo_dim: 11, orders: 12, matches: 13, buckets: 14, echo_cap: 15, body: 16, embed: 17, order: 18,
+  planFrom: 22, plan_width: 23, sense_width: 24, sense_tokens: 25, plan_pick: 26,
 };
 const SLOTS = {
   norm1: 0, norm2: 1, 'ffn.up': 2, 'ffn.down': 3, in: 4, out: 5, ba: 6, conv: 7, a_log: 8, dt_bias: 9, norm: 10, qnorm: 10,
@@ -28,11 +53,36 @@ export const parameterCount = (manifest) =>
 
 class Engine {
   constructor(instance, memory, manifest, bytes, options) {
-    if (manifest.format !== FORMAT) throw Error('Unsupported model format ' + manifest.format + '.');
-    if (!(manifest.weights in BITS) || !(manifest.embed in BITS)) throw Error('Unknown weight format.');
+    if (!FORMATS.has(manifest.format)) throw Error('Unsupported model format ' + manifest.format + '.');
+    if (!Object.hasOwn(BITS, manifest.weights) || !Object.hasOwn(BITS, manifest.embed)) throw Error('Unknown weight format.');
     if (bytes.byteLength !== manifest.bytes) throw Error('Incomplete model file.');
     const w = (this.w = memory ? { ...instance.exports, memory } : instance.exports);
-    const c = (this.c = manifest.config);
+    const legacy = manifest.format === 'franok-echo-v1';
+    const c = (this.c = legacy ? { ...manifest.config, plan_layer: -1, plan_pick: 0, sense_width: 0 } : manifest.config);
+    if (!Number.isInteger(c.layers) || c.layers < 1 || c.layers > 64) throw Error('Invalid layer count.');
+    if (!Number.isInteger(c.plan_layer) || c.plan_layer < -1 || (c.plan_layer >= 0 && c.plan_layer >= c.layers - 1)) throw Error('Invalid Plan layer.');
+    const dimension = (n) => Number.isInteger(n) && n >= 1 && n <= 65536;
+    if (!legacy && (!dimension(c.plan_width) || c.plan_width % 4 || !Array.isArray(c.plan_heads) ||
+        c.plan_heads.length < 1 || c.plan_heads.length > MAX_PLAN_HEADS ||
+        [...c.plan_heads].some((n) => !dimension(n) || n > MAX_PLAN_CLASSES) ||
+        c.plan_heads.reduce((sum, n) => sum + n, 0) > MAX_PLAN_CLASSES))
+      throw Error('Invalid Plan dimensions.');
+    if (!Number.isInteger(c.plan_pick) || c.plan_pick < 0 || c.plan_pick > MAX_PLAN_CLASSES || (c.plan_pick && c.plan_layer < 0))
+      throw Error('Invalid Pick dimensions.');
+    if ((!legacy && !dimension(c.sense_tokens)) || (c.sense_width !== 0 && !dimension(c.sense_width)))
+      throw Error('Invalid Sense dimensions.');
+    if (!legacy && (!w.circuit_tensors || !w.sense || !w.plan_sizes || !w.plan_info || !w.pick_info))
+      throw Error('This runtime does not support this Franok Echo v2 manifest.');
+    this.hasPlan = c.plan_layer >= 0;
+    const extraHeads = this.hasPlan && c.plan_heads.length > PLAN_HEADS.length ? Object.keys(manifest.tensors)
+      .map((name) => /^plan\.([a-z][a-z0-9_]*)\.bias$/.exec(name)?.[1])
+      .filter((name) => name && !Object.hasOwn(PLAN_CLASSES, name) && !['forced', 'register', 'active'].includes(name))
+      .sort((a, b) => manifest.tensors[`plan.${a}.bias`].offset - manifest.tensors[`plan.${b}.bias`].offset) : [];
+    const heads = [...PLAN_HEADS, ...extraHeads];
+    if (this.hasPlan && heads.length < c.plan_heads.length) throw Error('Model file lacks names for its Plan heads.');
+    this.planSizes = new Map(this.hasPlan ? c.plan_heads.map((n, i) => [heads[i], n]) : []);
+    this.planSize = [...this.planSizes.values()].reduce((sum, n) => sum + n, 0);
+    this.senseWidth = c.sense_width;
     this.vocab = c.vocab;
     this.window = c.window;
     this.cap = c.echo_cap;
@@ -85,6 +135,8 @@ class Engine {
     cfg[CONFIG.orders] = echoes ? c.orders.length : 0;
     cfg[CONFIG.body] = BITS[manifest.weights];
     cfg[CONFIG.embed] = BITS[manifest.embed];
+    cfg[CONFIG.planFrom] = c.plan_layer + 1;
+    if (this.hasPlan) new Uint32Array(w.memory.buffer, w.plan_sizes(), MAX_PLAN_HEADS).set(c.plan_heads);
     if (!(c.echo_cap >= 1 && c.echo_cap <= MAX_ECHO_CAP)) throw Error('Echo capacity outside 1..' + MAX_ECHO_CAP + '.');
     if (c.orders.length > 4 || c.orders.length * c.matches > 16) throw Error('Too many Echo orders.');
     c.orders.forEach((n, i) => (cfg[CONFIG.order + i] = n));
@@ -96,9 +148,14 @@ class Engine {
   bindTensors(manifest, base) {
     const { w, c } = this;
     const table = new Uint32Array(w.memory.buffer, w.tensors(), c.layers * PER_LAYER + 2);
-    const at = (name) => {
+    const at = (name, shape) => {
       const t = manifest.tensors[name];
-      if (!t || t.offset + t.bytes > manifest.bytes) throw Error('Model file lacks ' + name + '.');
+      if (!t || !Number.isSafeInteger(t.offset) || t.offset < 0 || t.offset % 16 ||
+          !Number.isSafeInteger(t.bytes) || t.bytes <= 0 || t.offset + t.bytes > manifest.bytes)
+        throw Error('Model file has missing or invalid tensor ' + name + '.');
+      if (shape && (t.type !== 'f32' || t.bytes !== 4 * shape.reduce((n, d) => n * d, 1) ||
+          t.shape.length !== shape.length || shape.some((d, i) => t.shape[i] !== d)))
+        throw Error('Tensor ' + name + ' must be f32 with shape ' + shape.join(' × ') + '.');
       return base + t.offset;
     };
     // The kernels work on tiles of 4 rows and groups of 32 columns; a matrix that is not a multiple would read past its end.
@@ -115,6 +172,34 @@ class Engine {
       if (c.echo_layers.includes(l)) names.push(...LAYER_TENSORS.E);
       for (const name of names) {
         table[l * PER_LAYER + SLOTS[/^[gs]\./.test(name) ? name.slice(2) : name]] = at('blocks.' + l + '.' + name);
+      }
+    }
+    if (this.hasPlan || this.senseWidth) {
+      const { head: headAt, sense, pick, steer } = PLAN_TENSORS;
+      const circuits = new Uint32Array(w.memory.buffer, w.circuit_tensors(), steer + c.layers);
+      const d = c.width;
+      if ((this.hasPlan || this.senseWidth) && (!Number.isInteger(d) || d <= 0 || d % 4)) throw Error('Invalid circuit input width.');
+      if (this.hasPlan) {
+        circuits[0] = at('plan.norm_a.weight', [d]);
+        circuits[1] = at('plan.norm_m.weight', [d]);
+        circuits[2] = at('plan.trunk.weight', [c.plan_width, 2 * d]);
+        let offset = headAt;
+        for (const [head, n] of this.planSizes) {
+          circuits[offset++] = at('plan.' + head + '.weight', [n, c.plan_width]);
+          circuits[offset++] = at('plan.' + head + '.bias', [n]);
+        }
+        for (let l = c.plan_layer + 1; l < c.layers; l++) circuits[steer + l] = at('plan.steer.' + l + '.weight', [d, this.planSize]);
+        if (c.plan_pick) {
+          circuits[pick] = at('plan.pick_norm.weight', [d]);
+          circuits[pick + 1] = at('plan.pick.weight', [c.plan_pick, d]);
+          circuits[pick + 2] = at('plan.pick.bias', [c.plan_pick]);
+        }
+      }
+      if (this.senseWidth) {
+        circuits[sense] = at('sense.salience', [c.vocab]);
+        circuits[sense + 1] = at('sense.project.weight', [c.sense_width, d]);
+        circuits[sense + 2] = at('sense.lang.weight', [2, d]);
+        circuits[sense + 3] = at('sense.lang.bias', [2]);
       }
     }
   }
@@ -148,6 +233,49 @@ class Engine {
       if (want) logits = new Float32Array(w.memory.buffer, out, this.vocab);
     }
     return logits;
+  }
+  setPlanForce(force) {
+    const checked = checkPlanForce(force, this.planSizes);
+    let i = 0;
+    for (const head of this.planSizes.keys()) {
+      if (!this.w.plan_force(i++, Object.hasOwn(checked, head) ? checked[head] + 1 : 0))
+        throw Error('The runtime rejected the Plan override.');
+    }
+  }
+  lastPlan() {
+    if (!this.hasPlan) return null;
+    const at = this.w.plan_info() >>> 2;
+    const register = at + MAX_PLAN_CLASSES, overrides = register + MAX_PLAN_CLASSES;
+    const flags = overrides + MAX_PLAN_HEADS;
+    if (!this.u32[flags]) return null;
+    const result = { forced: {}, register: Array.from(this.f32.subarray(register, register + this.planSize)), active: !!this.u32[flags + 1] };
+    let start = at, i = 0;
+    for (const [head, n] of this.planSizes) {
+      const p = Array.from(this.f32.subarray(start, start + n));
+      Object.defineProperty(result, head, { value: { top: p.reduce((best, v, j) => v > p[best] ? j : best, 0), p }, enumerable: true });
+      const forced = this.u32[overrides + i++];
+      if (forced) Object.defineProperty(result.forced, head, { value: forced - 1, enumerable: true });
+      start += n;
+    }
+    return result;
+  }
+  lastPick() {
+    if (!this.c.plan_pick) return [];
+    const at = this.w.pick_info() >>> 0;
+    return Array.from(this.u8.subarray(at + 4, at + 4 + Math.min(PICK_CAP, this.u32[at >>> 2])));
+  }
+  sense(ids) {
+    if (!this.senseWidth) throw Error('The loaded model does not support Sense.');
+    if (!Array.isArray(ids)) throw Error('Each Sense row must be a list of token ids.');
+    const { w } = this, at = w.sense_ids() >>> 2;
+    let n = 0;
+    for (const id of ids) {
+      if (!Number.isInteger(id) || id < 0 || id >= this.vocab) throw Error('Sense token outside the vocabulary: ' + id);
+      if (id >= 16 && n < this.c.sense_tokens) this.u32[at + n++] = id;
+    }
+    const out = w.sense(n) >>> 2;
+    if (!out) throw Error('Sense could not process the row.');
+    return { vector: this.f32.slice(out, out + this.senseWidth), lang: this.f32.slice(out + this.senseWidth, out + this.senseWidth + 2) };
   }
   // Mean absolute value of the first gated-delta state matrix in 16 x 16 tiles, row-major (8 x 8 tiles for 128 x 128).
   deltaTiles(tile = 16) {
@@ -190,7 +318,7 @@ class Engine {
     const pos = this.position;
     const l = this.layout(pos);
     const out = new Uint8Array(l.kvAt + l.kv);
-    new Uint32Array(out.buffer, 0, 8).set([MAGIC, 1, pos, l.persist, l.tokens, l.kv, this.kvBytes, this.hash]);
+    new Uint32Array(out.buffer, 0, 8).set([MAGIC, SNAPSHOT_VERSION, pos, l.persist, l.tokens, l.kv, this.kvBytes, this.hash]);
     out.set(this.u8.subarray(w.persist_ptr(), w.persist_ptr() + l.persist), HEADER);
     if (this.echoed) {
       out.set(this.u8.subarray(w.tokens_ptr(), w.tokens_ptr() + l.tokens), l.tokensAt);
@@ -210,8 +338,9 @@ class Engine {
     const foreign = Error('This snapshot does not belong to the loaded model.');
     if (buffer.byteLength < HEADER) throw foreign;
     const h = new Uint32Array(buffer.slice(0, HEADER));
+    if (h[0] === MAGIC && h[1] !== SNAPSHOT_VERSION) throw Error('Unsupported snapshot version ' + h[1] + ' (expected ' + SNAPSHOT_VERSION + ').');
     const l = this.layout(h[2]);
-    if (h[0] !== MAGIC || h[1] !== 1 || h[7] !== this.hash || h[6] !== this.kvBytes || h[3] !== l.persist ||
+    if (h[0] !== MAGIC || h[7] !== this.hash || h[6] !== this.kvBytes || h[3] !== l.persist ||
         h[4] !== l.tokens || h[5] !== l.kv || buffer.byteLength !== l.kvAt + l.kv)
       throw foreign;
     const bytes = new Uint8Array(buffer);
@@ -220,9 +349,9 @@ class Engine {
     if (this.echoed) {
       this.u8.set(bytes.subarray(l.tokensAt, l.tokensAt + l.tokens), w.tokens_ptr());
       this.u8.set(bytes.subarray(l.kvAt, l.kvAt + l.kv), w.kv_ptr());
-      w.rebuild();
     }
     if (this.position !== h[2]) throw Error('Snapshot position does not match its state.');
+    if (this.echoed || this.hasPlan) w.rebuild();
   }
 }
 

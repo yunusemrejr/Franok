@@ -1,4 +1,4 @@
-"""Export a Franok 0.6 checkpoint for the WASM decoder.
+"""Export a Franok Echo checkpoint for the WASM decoder.
 
 python -m training.sixth.export --run RUN --out OUT --weights q4 --embed 8
 """
@@ -13,13 +13,13 @@ import tempfile
 import numpy as np
 from safetensors import safe_open
 
-from franok.echo import CONV, Config
+from franok.echo import CONV, PLAN_HEADS, Config
 from training.export import quantize_grouped
 
 GROUP = 32
 CHUNK = 32768
 ALIGN = 16
-FORMAT = "franok-echo-v1"
+FORMAT = "franok-echo-v2"
 TYPES = ("q4", "q8", "f32")
 
 
@@ -171,6 +171,28 @@ def _plan(config, weights, embed):
             )
             one(p + "e.null_bias", "f32", (config.echo_heads,), p + "recall.null_bias")
             one(p + "e.out", weights, (width, e_inner), p + "recall.w_eo.weight")
+
+    def circuit(name, shape):
+        one(name, "f32", shape, name)
+
+    if config.plan_layer >= 0:
+        circuit("plan.norm_a.weight", (width,))
+        circuit("plan.norm_m.weight", (width,))
+        circuit("plan.trunk.weight", (config.plan_width, 2 * width))
+        for head, count in zip(PLAN_HEADS, config.plan_heads, strict=True):
+            circuit(f"plan.{head}.weight", (count, config.plan_width))
+            circuit(f"plan.{head}.bias", (count,))
+        for i in range(config.plan_layer + 1, config.layers):
+            circuit(f"plan.steer.{i}.weight", (width, sum(config.plan_heads)))
+        if config.plan_pick:
+            circuit("plan.pick_norm.weight", (width,))
+            circuit("plan.pick.weight", (config.plan_pick, width))
+            circuit("plan.pick.bias", (config.plan_pick,))
+    if config.sense_width:
+        circuit("sense.salience", (config.vocab,))
+        circuit("sense.project.weight", (config.sense_width, width))
+        circuit("sense.lang.weight", (2, width))
+        circuit("sense.lang.bias", (2,))
     return plan
 
 
@@ -236,7 +258,13 @@ def export(run, out, weights="q4", embed=None):
         raise ValueError(f"embed must be 4, 8 or 32, not {embed!r}")
     if weights == "f32" and embed != "f32":
         raise ValueError("f32 weights require --embed 32")
-    config = Config.from_dict(json.loads((run / "config.json").read_text()))
+    saved = json.loads((run / "config.json").read_text())
+    # Legacy checkpoints have no circuit settings or tensors. Never enable them implicitly.
+    saved.setdefault("plan_layer", -1)
+    if saved["plan_layer"] == -1:
+        saved.setdefault("plan_pick", 0)
+    saved.setdefault("sense_width", 0)
+    config = Config.from_dict(saved)
     plan = _plan(config, weights, embed)
     out.mkdir(parents=True, exist_ok=True)
     path = out / f"model.{weights}"
@@ -304,7 +332,7 @@ def export(run, out, weights="q4", embed=None):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Export a Franok 0.6 checkpoint.")
+    parser = argparse.ArgumentParser(description="Export a Franok Echo checkpoint.")
     parser.add_argument("--run", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--weights", choices=TYPES, default="q4")

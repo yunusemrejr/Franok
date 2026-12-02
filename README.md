@@ -1,55 +1,78 @@
-# Franok 0.6.0
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/assets/wordmark-dark.svg">
+  <img src="docs/assets/wordmark.svg" alt="Franok" width="240">
+</picture>
 
-Franok is an experimental English–Turkish language model by Yunus Emre Vurgun. It runs on your device in a browser or as an Ubuntu app. The model has 48,472,816 parameters and was trained from random initialization. It uses no base model or distilled weights; teacher-written dialogues are training data.
+Franok is a language model small enough to run inside a browser tab: 48.9 million parameters, English and Turkish, trained from random weights, with its own tokenizer, trainer and WebAssembly runtime. Nothing you type leaves your device.
 
-[Chat in your browser](https://franok.yunusemrevurgun.com/) · [Download for Ubuntu](https://franok.yunusemrevurgun.com/downloads/ubuntu) · [Weights on Hugging Face](https://huggingface.co/yunusemrejr/Franok/tree/main/releases/v0.6.0)
+It decides how to answer before it writes the first word, and shows you the decision. Ask for a sum and an exact calculator answers; give it numbers and it draws a chart; ask for a poster and it lays one out; ask how long and it starts a timer. The deciding, and the reading of your words and numbers, happen inside the network.
 
-## Chat locally
+[Open Franok in your browser](https://franok.yunusemrevurgun.com) · [Ubuntu app](https://franok.yunusemrevurgun.com/downloads/ubuntu) · [Weights on Hugging Face](https://huggingface.co/yunusemrejr/Franok)
 
-The browser downloads the 34.85 MB Q4 weights before the first reply. Franok 0.5's Q4 file was 196 MB. The Downloads page lists the Q4 and Q8 builds and the Ubuntu installer. To find an earlier turn in the current chat, open Search. It matches words by default. Turn on **Search by meaning across English and Turkish** to find related turns even when they use different words or the other language.
+![Franok answering a question, with its plan beside the reply](docs/assets/screen-chat.png)
+![A chart Franok drew from the numbers in a message](docs/assets/screen-made.png)
 
-Install the [v0.6.0 Debian package](https://github.com/yunusemrejr/Franok/releases/tag/v0.6.0) on amd64 Ubuntu:
+## What's new in 0.7
 
-```sh
-sudo apt install ./franok_0.6.0_amd64.deb
-```
+Three circuits now live in the same weights file as the language model and run in the same pass.
 
-For a source installation, see the [deployment guide](docs/deployment.md#ubuntu).
+- **Plan** reads the network's state at the moment a reply starts and settles five things: intent, decision, and the shape, size and tone of the reply. Its answer is written back into the last four layers, so the layers that write know what was decided.
+- **Pick** tags every word of your message as a label, a value, a topic or nothing. Charts, conversions, timers and designs are built from those tags, so a chart only ever shows numbers you typed.
+- **Sense** turns a text into 96 numbers that stand for its meaning, without running a single layer. Search inside a session uses it to find a turn by meaning, in either language.
 
-The C runtime uses WebAssembly SIMD, with a relaxed-SIMD build where supported. It uses int8 activations and Q4 or Q8 weights in groups of 32. A site or app with cross-origin isolation can split matrix work across up to four shared-memory threads with bit-identical results; otherwise the runtime uses one thread. It processes the prompt in blocks of 16 tokens. When a follow-up extends a saved or live conversation state, the runtime processes only the new tokens. State snapshots can be saved and restored.
+The interface shows all of it. Beside each reply sits a blot: a figure printed from the plan's probabilities, one ink per head, with the intent and the decision in words under it. Open it to read every head with its probability. Under the message box, the shape and size the model chose are filled with their ink; press another and your choice, in black, replaces the model's before the reply is written. The mark at the top of this page is the blot Franok printed for its own name.
 
-On an AMD Ryzen 5 7530U, Node WASM with relaxed SIMD and four threads measured Q4 decode at 434.4 tokens/s at position 32 and prefill at 953 tokens/s. With one thread, Q4 measured 174.6 tokens/s decode and 550 tokens/s prefill. See the [0.6 evaluation](docs/evaluation/v6/final.md) for Q8 and longer prefixes.
+The base network is Franok 0.6, frozen. It is a small model: it gets facts wrong and loses the thread in long answers. 0.7 changes what it does with a request. What it knows is unchanged.
+
+## Try it
+
+Open the [browser app](https://franok.yunusemrevurgun.com), install the [Ubuntu .deb](https://franok.yunusemrevurgun.com/downloads/ubuntu), or get the [weights](https://huggingface.co/yunusemrejr/Franok). The browser downloads the weights before the first reply. See the [deployment guide](docs/deployment.md) for source installation and release files.
 
 ## How it works
 
-Franok writes one token, a small piece of text, at a time and feeds each one back in to predict the next. A byte-level BPE tokenizer with 16,384 entries turns text into token IDs; Many Turkish words split along their suffixes: `Evlerimizden` becomes `Ev · ler · imiz · den`. Twelve layers of width 512 then refine each token using three kinds of memory:
+A 16,384-token byte-pair tokenizer turns text into tokens. Twelve layers of width 512 use gated DeltaNet memory, sliding-window attention and Echo recall to predict the next token. The layer sequence is `GGGSGGGSGGGS`.
 
-- **Sliding window** (3 layers): attention over the latest 512 tokens, word for word. Its cost stops growing once the window is full.
-- **Delta memory** (9 layers): a gated DeltaNet keeps a fixed-size running summary of the whole session, four 128 × 128 matrices per layer, updated with the delta rule.
-- **Echo** (layer 8): finds exact earlier repeats of the last one to four tokens, up to 262,144 positions back, and reads what came right after each one. After `locker 4729`, a later `locker` points Echo to `4`, the token that followed, and the next step continues from `locker 4`. Echo's store is the only memory that grows with the session, up to that cap.
+```text
+message ── tokens ──┬── Sense: meaning vector and language
+                   └── blocks 0–7 ──┬── Pick: token labels
+                                    ├── Plan: intent, decision, shape, size, tone
+                                    └── steering register ── blocks 8–11 ── reply
+```
 
-The layers repeat `Delta Delta Delta Window` three times. Each one ends with a SwiGLU feed-forward network, and the output scores reuse the input embedding table. Open **Architecture** in the app to trace a sentence through the three memories. The [architecture guide](docs/architecture.md) explains each part in plain words, then gives the equations and parameter counts. The [Franok 0.5 film](https://youtu.be/XtNThi_pBjM) covers the earlier routing architecture.
+Plan reads the residual stream after block 7 as the reply starts. Its five heads classify intent, decision, shape, size and tone, and write a steering register into the upper four blocks. Pick marks message tokens as label, value, topic or none. Sense produces a 96-number meaning vector and a language guess from token embeddings. See the [architecture guide](docs/architecture.md) for the equations.
 
-## Train or inspect the model
+## Measured results
 
-Pretraining ran for 180.13 minutes on one A100 80 GB GPU at about 221,000 tokens per second, processing 2.33 billion tokens. The 3.78-billion-token training corpus came from 16 sources. Chat fine-tuning then trained on assistant tokens.
+| Measure | Result |
+| --- | --- |
+| 0.6 blind-judge conversation passes | 29 of 50 turns; 0.5: 14; LFM2-350M: 10 |
+| 0.6 long-session needle recall | 0/24 exact per language at each tested length, with Echo on and off |
+| 0.7 hybrid search recall@1, XQuAD and Belebele | 486/736 queries; 0.6 search model: 469/736 |
+| 0.7 Sense held-out language guess | 99.77% |
+| 0.7 Plan head accuracy | intent 92.2%, decision 96.2%, shape 87.1%, size 78.5%, tone 88.6% |
+| 0.7 Pick accuracy | 98.6% of message tokens; values 88.4%, labels 78.7%, topics 51.9% |
+| 0.7 language-model loss, steering on / off | 1.5042 / 1.5709 nats |
+| 0.7 runtime speed | Q4 decode at 192.7 tokens/s and prefill at 479 tokens/s on four threads (Node WASM with relaxed SIMD, AMD Ryzen 5 7530U) while the machine was busy with other work, so a lower bound; 0.6 measured 434.4 tokens/s on the same machine when idle |
 
-- [Training stages and reproduction commands](docs/training.md)
-- [Dataset sources, licences and attributions](docs/data.md)
-- [Model card and evaluation](docs/MODEL_CARD.md)
-- [Packaging, Namecheap and Cloudflare deployment](docs/deployment.md)
+The blind judged comparison was not rerun for 0.7: no A100 was available. The base model's knowledge and reasoning are unchanged. The [0.6 report](docs/evaluation/v6/final.md) describes the earlier tests; the [0.7 report](docs/evaluation/v7/final.md) records circuit evaluation, runtime parity and speed.
 
-Build the SIMD runtime with `bash runtime/build.sh`.
+## Limits
 
-## Evaluation
+Franok is a small model: it gets facts wrong and can lose the thread in long answers. Charts need numbers in the message. Designs are typographic layouts from six art directions, not generated images. Meaning search can miss relevant turns. It writes English and Turkish only: a message that names another language, or is written in another script, gets a note saying so, and German or French text is read as English and answered poorly.
 
-- On the 50-turn conversation set, a blind judge passed Franok 0.6 on 29 turns against 14 for Franok 0.5 and 10 for LFM2-350M.
-- Long-session needle recall was 0/24 exact per language at each tested length with Echo enabled and disabled.
+## Build and test
 
-See the [0.6 evaluation](docs/evaluation/v6/final.md) for methods, results and limitations.
+Build the SIMD runtime with `bash runtime/build.sh`. From the repository root, run the focused tests:
 
-Earlier evaluation reports: [0.5](docs/evaluation/v5/final.md), [0.4](https://github.com/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/docs/evaluation/v4/final.md), [0.3](https://github.com/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/docs/evaluation/v3/final.md), [0.2](https://github.com/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/docs/evaluation/v2/README.md) and [0.1](https://github.com/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/docs/evaluation/README.md). For training before 0.6, see the [archived Colab notebook](https://colab.research.google.com/github/yunusemrejr/Franok/blob/14f0e0248dc4c9d083710d7f51094286a82d0c6f/training/Franok.ipynb).
+```sh
+node tests/make.mjs
+python -m tests.seventh_data
+python -m tests.seventh_makers
+python tests/browser.py
+```
 
-## Licence and attribution
+Read the [training guide](docs/training.md), [data sources and licences](docs/data.md), [model card](docs/MODEL_CARD.md) and [deployment guide](docs/deployment.md).
 
-Franok's code and trained weights are [MIT licensed](LICENSE). The source datasets retain their own licences; see the [data guide](docs/data.md) for the credits and pinned revisions.
+## Licence
+
+Franok's code and trained weights are [MIT licensed](LICENSE). Source datasets retain their own licences; see the [data guide](docs/data.md) for attribution.

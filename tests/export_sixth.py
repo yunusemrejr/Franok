@@ -28,6 +28,10 @@ CONFIG = Config(
     echo_heads=2,
     echo_dim=16,
     echo_cap=64,
+    plan_layer=1,
+    plan_width=32,
+    sense_width=24,
+    sense_tokens=8,
 )
 
 
@@ -74,13 +78,21 @@ def sources(state):
             out[p + "e.dist_bias"] = state[p + "recall.dist_bias"]
             out[p + "e.null_bias"] = state[p + "recall.null_bias"]
             out[p + "e.out"] = state[p + "recall.w_eo.weight"]
+    out.update((name, array) for name, array in state.items() if name.startswith(('plan.', 'sense.')))
     return out
 
 
 def check(manifest, out, weights, embed, expected):
     """Verify one export's manifest, byte layout and decoded values."""
     data = (out / f"model.{weights}").read_bytes()
-    assert manifest["format"] == "franok-echo-v1"
+    assert manifest["format"] == "franok-echo-v2"
+    assert manifest["config"]["plan_layer"] == CONFIG.plan_layer
+    assert manifest["config"]["plan_width"] == CONFIG.plan_width
+    assert tuple(manifest["config"]["plan_heads"]) == CONFIG.plan_heads == (12, 10, 6, 4, 6)
+    assert manifest["config"]["plan_pick"] == CONFIG.plan_pick == 4
+    assert manifest["config"]["sense_width"] == CONFIG.sense_width
+    assert manifest["config"]["sense_tokens"] == CONFIG.sense_tokens
+    assert all(t["type"] == "f32" for name, t in manifest["tensors"].items() if name.startswith(("plan.", "sense.")))
     assert manifest["weights"] == weights
     assert manifest["embed"] == embed
     assert manifest["config"]["width"] == CONFIG.width
@@ -180,6 +192,17 @@ def test_export():
             assert "extra" in str(error)
         else:
             raise AssertionError("an unused tensor should be rejected")
+        config = {k: v for k, v in CONFIG.to_dict().items() if not k.startswith(("plan_", "sense_"))}
+        legacy = root / "legacy"
+        legacy.mkdir()
+        (legacy / "config.json").write_text(json.dumps(config))
+        save_file({k: v for k, v in model.state_dict().items() if not k.startswith(("plan.", "sense."))}, legacy / "model.safetensors")
+        exported = export(legacy, root / "legacy-out")
+        assert exported["format"] == "franok-echo-v2"
+        assert exported["config"]["plan_layer"] == -1 and exported["config"]["plan_pick"] == 0
+        assert exported["config"]["sense_width"] == 0
+        assert not any(k.startswith(("plan.", "sense.")) for k in exported["tensors"])
+    print("export layout, circuit precision and legacy checkpoint compatibility ok")
 
 
 if __name__ == "__main__":

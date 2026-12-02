@@ -3,150 +3,133 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#f4f2ec" />
+    <meta name="theme-color" content="#f3f6f9" />
     <meta
       name="description"
-      content="An open English–Turkish language model for private, on-device conversations. Use Franok in the browser or download the Ubuntu desktop app."
+      content="Franok is an open English–Turkish language model that runs in your browser. It decides how to answer before it writes, draws charts and designs, and keeps every conversation on your device."
     />
-    <link rel="icon" href="./cup.svg" />
+    <link rel="icon" href="./franok.svg" />
+    <link rel="preload" href="./fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="./style.css" />
-    <title>Franok — on-device English and Turkish chat</title>
+    <link rel="stylesheet" href="./inside.css" />
+    <link rel="stylesheet" href="./blot.css" />
+    <link rel="stylesheet" href="./make.css" />
+    <title>Franok — a language model that runs in this tab</title>
   </head>
   <body>
     <a class="skip" href="#workspace">Skip to content</a>
-    <header class="mast">
-      <a class="brand" href="#chat" aria-label="Franok workspace"
-        ><img src="./cup.svg" alt="" width="38" height="38" /><strong>Franok</strong></a
-      >
-      <nav class="tabs" aria-label="Main">
-        <button data-view="chat" aria-current="page">Workspace</button
-        ><button data-view="about" id="architecture">Architecture</button
-        ><button data-view="downloads">Downloads</button>
-      </nav>
-      <div class="mastend">
-        <a class="github" href="https://github.com/yunusemrejr/Franok"
-          >GitHub <span aria-hidden="true">↗</span></a
-        ><button class="icon" id="theme" aria-label="Switch color theme" title="Switch color theme">
-          <svg><use href="#sun" /></svg>
-        </button>
-      </div>
-    </header>
     <svg class="symbols" xmlns="http://www.w3.org/2000/svg">
-      <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
-      <symbol id="searchicon" viewBox="0 0 24 24">
-        <circle cx="10.5" cy="10.5" r="6.5" />
-        <path d="m16 16 5 5" />
-      </symbol>
-      <symbol id="tune" viewBox="0 0 24 24">
-        <path d="M3 6h7m4 0h7M3 17h2m5 0h11" />
-        <circle cx="12" cy="6" r="2.5" />
-        <circle cx="7.5" cy="17" r="2.5" />
-      </symbol>
-      <symbol id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" /></symbol>
-      <symbol id="menuicon" viewBox="0 0 24 24">
-        <rect x="3" y="4" width="18" height="16" rx="2" />
-        <path d="M9 4v16" />
-      </symbol>
-      <symbol id="sun" viewBox="0 0 24 24">
-        <circle cx="12" cy="12" r="4" />
-        <path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2" />
-      </symbol>
-      <symbol id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></symbol>
-      <symbol id="chip" viewBox="0 0 24 24">
-        <rect x="5" y="5" width="14" height="14" rx="2" />
-        <path d="M8 2v3m4-3v3m4-3v3M8 19v3m4-3v3m4-3v3M2 8h3m-3 4h3m-3 4h3m14-8h3m-3 4h3m-3 4h3" />
-      </symbol>
+      <symbol id="mark" viewBox="0 0 64 64"><g transform="translate(-4.15 -5.57) scale(0.3013)" style="isolation:isolate"><path class="ink ink-intent" d="M120 39.9C121.4 39.9 122.6 38.9 124.3 37.6C126 36.3 127.9 34 130.2 32.1C132.5 30.2 135.2 27.8 137.9 26.2C140.7 24.6 143.7 23.3 146.5 22.6C149.3 21.9 152.1 21.8 154.6 22.1C157 22.4 159.3 23.3 161 24.5C162.7 25.7 164.2 27.5 164.8 29.5C165.5 31.6 165.5 34.2 164.8 36.8C164.1 39.4 162.4 42.6 160.6 45.3C158.8 48 156.2 50.9 154 53.2C151.8 55.5 149.4 57.5 147.5 59.1C145.7 60.7 144.1 61.9 142.8 63C141.5 64.1 140.6 64.8 139.9 65.5C139.2 66.2 138.8 66.8 138.4 67.3C138 67.8 137.9 68.3 137.7 68.7C137.6 69.2 137.5 69.6 137.5 70C137.4 70.4 137.4 70.8 137.4 71.3C137.4 71.7 137.4 72.1 137.4 72.6C137.4 73 137.4 73.4 137.3 73.9C137.2 74.3 137.2 74.8 137 75.2C136.9 75.7 136.7 76.1 136.5 76.5C136.2 76.9 135.9 77.3 135.5 77.7C135.2 78.1 134.8 78.4 134.3 78.7C133.9 79 133.3 79.3 132.8 79.5C132.3 79.7 131.7 79.9 131.1 80.1C130.6 80.2 130 80.3 129.4 80.4C128.8 80.5 128.2 80.5 127.6 80.6C127.1 80.6 126.5 80.6 126 80.6C125.4 80.7 124.9 80.7 124.4 80.7C123.8 80.7 123.4 80.7 122.9 80.7C122.4 80.7 121.9 80.6 121.4 80.6C120.9 80.6 120.5 80.6 120 80.6C119.5 80.6 119.1 80.6 118.6 80.6C118.1 80.6 117.6 80.7 117.1 80.7C116.6 80.7 116.2 80.7 115.6 80.7C115.1 80.7 114.6 80.7 114 80.6C113.5 80.6 112.9 80.6 112.4 80.6C111.8 80.5 111.2 80.5 110.6 80.4C110 80.3 109.4 80.2 108.9 80.1C108.3 79.9 107.7 79.7 107.2 79.5C106.7 79.3 106.1 79 105.7 78.7C105.2 78.4 104.8 78.1 104.5 77.7C104.1 77.3 103.8 76.9 103.5 76.5C103.3 76.1 103.1 75.7 103 75.2C102.8 74.8 102.8 74.3 102.7 73.9C102.6 73.4 102.6 73 102.6 72.6C102.6 72.1 102.6 71.7 102.6 71.3C102.6 70.8 102.6 70.4 102.5 70C102.5 69.6 102.4 69.2 102.3 68.7C102.1 68.3 102 67.8 101.6 67.3C101.2 66.8 100.8 66.2 100.1 65.5C99.4 64.8 98.5 64.1 97.2 63C95.9 61.9 94.3 60.7 92.5 59.1C90.6 57.5 88.2 55.5 86 53.2C83.8 50.9 81.2 48 79.4 45.3C77.6 42.6 75.9 39.4 75.2 36.8C74.5 34.2 74.5 31.6 75.2 29.5C75.8 27.5 77.3 25.7 79 24.5C80.7 23.3 83 22.4 85.4 22.1C87.9 21.8 90.7 21.9 93.5 22.6C96.3 23.3 99.3 24.6 102.1 26.2C104.8 27.8 107.5 30.2 109.8 32.1C112.1 34 114 36.3 115.7 37.6C117.4 38.9 118.6 39.9 120 39.9Z"/><path class="ink ink-decision" d="M120 69.5C122 69.5 123.7 68.5 126 67.2C128.2 65.8 130.7 63.4 133.6 61.5C136.4 59.5 139.8 57 143.2 55.3C146.6 53.6 150.4 52.1 153.9 51.3C157.5 50.5 161.2 50.2 164.5 50.4C167.8 50.6 171.1 51.3 173.7 52.4C176.4 53.6 178.9 55.3 180.5 57.4C182 59.5 183.1 62.3 183 65.3C182.9 68.3 181.8 72 180 75.5C178.2 79 175.1 82.9 172.2 86.2C169.3 89.4 165.6 92.6 162.5 95.2C159.5 97.7 156.4 99.8 153.9 101.6C151.5 103.3 149.5 104.6 147.8 105.8C146.1 106.9 145 107.7 144 108.5C143 109.2 142.4 109.8 141.8 110.4C141.3 111 141 111.5 140.7 112C140.4 112.5 140.2 113 140 113.5C139.9 113.9 139.8 114.4 139.7 114.9C139.5 115.4 139.5 115.9 139.3 116.3C139.2 116.8 139.1 117.3 138.9 117.8C138.7 118.3 138.4 118.7 138.2 119.2C137.9 119.6 137.6 120.1 137.2 120.5C136.8 120.9 136.3 121.3 135.9 121.6C135.4 122 134.8 122.3 134.3 122.6C133.7 122.9 133.2 123.1 132.6 123.3C132 123.6 131.4 123.8 130.8 123.9C130.2 124.1 129.5 124.3 128.9 124.4C128.3 124.5 127.7 124.7 127.1 124.8C126.5 124.9 126 125 125.4 125.1C124.8 125.2 124.2 125.3 123.6 125.3C123 125.4 122.4 125.5 121.8 125.5C121.2 125.5 120.6 125.6 120 125.6C119.4 125.6 118.8 125.5 118.2 125.5C117.6 125.5 117 125.4 116.4 125.3C115.8 125.3 115.2 125.2 114.6 125.1C114 125 113.5 124.9 112.9 124.8C112.3 124.7 111.7 124.5 111.1 124.4C110.5 124.3 109.8 124.1 109.2 123.9C108.6 123.8 108 123.6 107.4 123.3C106.8 123.1 106.3 122.9 105.7 122.6C105.2 122.3 104.6 122 104.1 121.6C103.7 121.3 103.2 120.9 102.8 120.5C102.4 120.1 102.1 119.6 101.8 119.2C101.6 118.7 101.3 118.3 101.1 117.8C100.9 117.3 100.8 116.8 100.7 116.3C100.5 115.9 100.5 115.4 100.3 114.9C100.2 114.4 100.1 113.9 100 113.5C99.8 113 99.6 112.5 99.3 112C99 111.5 98.7 111 98.2 110.4C97.6 109.8 97 109.2 96 108.5C95 107.7 93.9 106.9 92.2 105.8C90.5 104.6 88.5 103.3 86.1 101.6C83.6 99.8 80.5 97.7 77.5 95.2C74.4 92.6 70.7 89.4 67.8 86.2C64.9 82.9 61.8 79 60 75.5C58.2 72 57.1 68.3 57 65.3C56.9 62.3 58 59.5 59.5 57.4C61.1 55.3 63.6 53.6 66.3 52.4C68.9 51.3 72.2 50.6 75.5 50.4C78.8 50.2 82.5 50.5 86.1 51.3C89.6 52.1 93.4 53.6 96.8 55.3C100.2 57 103.6 59.5 106.4 61.5C109.3 63.4 111.8 65.8 114 67.2C116.3 68.5 118 69.5 120 69.5Z"/><path class="ink ink-format" d="M120 134.8C120.7 134.8 121.3 134.7 122.1 134.4C122.8 134.2 123.5 133.9 124.4 133.5C125.3 133.1 126.2 132.6 127.3 132.1C128.4 131.5 129.6 130.9 131 130.3C132.4 129.7 133.9 129.1 135.4 128.6C137 128.1 138.8 127.6 140.5 127.3C142.2 126.9 144.1 126.7 145.8 126.7C147.6 126.6 149.4 126.8 150.9 127.1C152.5 127.4 154.1 127.9 155.4 128.5C156.7 129.1 157.9 129.9 158.9 130.7C159.9 131.6 160.7 132.6 161.3 133.6C161.9 134.7 162.3 135.8 162.5 137C162.7 138.1 162.7 139.3 162.5 140.4C162.4 141.6 162 142.8 161.7 143.9C161.3 145 160.8 146 160.4 147C160.1 148.1 159.6 149 159.4 150C159.1 151 159 151.9 159.1 152.9C159.2 153.8 159.5 154.8 160 155.9C160.5 157 161.3 158.1 162.2 159.5C163.1 160.8 164.3 162.3 165.3 163.9C166.4 165.5 167.7 167.4 168.7 169.3C169.7 171.2 170.8 173.3 171.4 175.4C172 177.5 172.5 179.8 172.5 181.9C172.5 184 172.2 186.2 171.4 188.1C170.6 190 169.5 191.8 168 193.3C166.4 194.8 164.5 196.1 162.3 196.9C160.2 197.8 157.6 198.3 155 198.5C152.4 198.6 149.5 198.3 146.7 197.8C144 197.2 141.1 196.2 138.5 195.1C135.9 194.1 133.4 192.7 131.2 191.6C129 190.6 127 189.4 125.1 188.7C123.3 188 121.7 187.6 120 187.6C118.3 187.6 116.7 188 114.9 188.7C113 189.4 111 190.6 108.8 191.6C106.6 192.7 104.1 194.1 101.5 195.1C98.9 196.2 96 197.2 93.3 197.8C90.5 198.3 87.6 198.6 85 198.5C82.4 198.3 79.8 197.8 77.7 196.9C75.5 196.1 73.6 194.8 72 193.3C70.5 191.8 69.4 190 68.6 188.1C67.8 186.2 67.5 184 67.5 181.9C67.5 179.8 68 177.5 68.6 175.4C69.2 173.3 70.3 171.2 71.3 169.3C72.3 167.4 73.6 165.5 74.7 163.9C75.7 162.3 76.9 160.8 77.8 159.5C78.7 158.1 79.5 157 80 155.9C80.5 154.8 80.8 153.8 80.9 152.9C81 151.9 80.9 151 80.6 150C80.4 149 79.9 148.1 79.6 147C79.2 146 78.7 145 78.3 143.9C78 142.8 77.6 141.6 77.5 140.4C77.3 139.3 77.3 138.1 77.5 137C77.7 135.8 78.1 134.7 78.7 133.6C79.3 132.6 80.1 131.6 81.1 130.7C82.1 129.9 83.3 129.1 84.6 128.5C85.9 127.9 87.5 127.4 89.1 127.1C90.6 126.8 92.4 126.6 94.2 126.7C95.9 126.7 97.8 126.9 99.5 127.3C101.2 127.6 103 128.1 104.6 128.6C106.1 129.1 107.6 129.7 109 130.3C110.4 130.9 111.6 131.5 112.7 132.1C113.8 132.6 114.7 133.1 115.6 133.5C116.5 133.9 117.2 134.2 117.9 134.4C118.7 134.7 119.3 134.8 120 134.8Z"/><path class="ink ink-length" d="M120 144.2C121.6 144.2 123.1 144 124.8 143.7C126.5 143.3 128.3 142.8 130.1 142.3C132 141.8 134 141.1 136.1 140.7C138.2 140.2 140.4 139.8 142.6 139.7C144.7 139.5 146.9 139.5 149 139.8C151.1 140 153.1 140.5 155 141.2C156.8 141.9 158.6 142.8 160.1 143.8C161.6 144.8 163 146 164.1 147.3C165.2 148.6 166.2 150.1 166.8 151.5C167.5 153 167.9 154.6 168.1 156.2C168.2 157.8 168.1 159.5 167.7 161.1C167.3 162.7 166.6 164.4 165.6 166C164.7 167.6 163.4 169.1 162 170.6C160.7 172 159 173.3 157.5 174.5C155.9 175.7 154.2 176.7 152.6 177.6C151 178.5 149.4 179.3 148 180C146.5 180.7 145.2 181.2 144 181.8C142.8 182.3 141.7 182.7 140.8 183.1C139.8 183.5 139 183.8 138.2 184.1C137.4 184.4 136.8 184.7 136.1 185C135.5 185.2 135 185.5 134.5 185.7C133.9 186 133.5 186.2 133 186.4C132.5 186.7 132.1 186.9 131.7 187.1C131.2 187.3 130.8 187.5 130.4 187.7C130 187.9 129.6 188.1 129.1 188.2C128.7 188.4 128.3 188.6 127.8 188.7C127.4 188.8 127 188.9 126.5 189C126.1 189.1 125.6 189.2 125.2 189.3C124.7 189.3 124.3 189.4 123.9 189.4C123.4 189.5 123 189.5 122.6 189.5C122.1 189.5 121.7 189.5 121.3 189.5C120.8 189.6 120.4 189.6 120 189.6C119.6 189.6 119.2 189.6 118.7 189.5C118.3 189.5 117.9 189.5 117.4 189.5C117 189.5 116.6 189.5 116.1 189.4C115.7 189.4 115.3 189.3 114.8 189.3C114.4 189.2 113.9 189.1 113.5 189C113 188.9 112.6 188.8 112.2 188.7C111.7 188.6 111.3 188.4 110.9 188.2C110.4 188.1 110 187.9 109.6 187.7C109.2 187.5 108.8 187.3 108.3 187.1C107.9 186.9 107.5 186.7 107 186.4C106.5 186.2 106.1 186 105.5 185.7C105 185.5 104.5 185.2 103.9 185C103.2 184.7 102.6 184.4 101.8 184.1C101 183.8 100.2 183.5 99.2 183.1C98.3 182.7 97.2 182.3 96 181.8C94.8 181.2 93.5 180.7 92 180C90.6 179.3 89 178.5 87.4 177.6C85.8 176.7 84.1 175.7 82.5 174.5C81 173.3 79.3 172 78 170.6C76.6 169.1 75.3 167.6 74.4 166C73.4 164.4 72.7 162.7 72.3 161.1C71.9 159.5 71.8 157.8 71.9 156.2C72.1 154.6 72.5 153 73.2 151.5C73.8 150.1 74.8 148.6 75.9 147.3C77 146 78.4 144.8 79.9 143.8C81.4 142.8 83.2 141.9 85 141.2C86.9 140.5 88.9 140 91 139.8C93.1 139.5 95.3 139.5 97.4 139.7C99.6 139.8 101.8 140.2 103.9 140.7C106 141.1 108 141.8 109.9 142.3C111.7 142.8 113.5 143.3 115.2 143.7C116.9 144 118.4 144.2 120 144.2Z"/><path class="ink ink-tone" d="M120 188.2C120.7 188.2 121.4 188.1 122.2 187.8C122.9 187.5 123.7 187 124.7 186.5C125.6 186.1 126.7 185.4 127.8 184.8C129 184.3 130.3 183.6 131.7 183.1C133 182.6 134.5 182.2 136 181.9C137.4 181.6 138.9 181.5 140.3 181.5C141.7 181.5 143.1 181.7 144.3 182C145.6 182.4 146.7 182.9 147.8 183.4C148.8 184 149.7 184.7 150.5 185.4C151.4 186.2 152.1 187 152.8 187.8C153.5 188.6 154.2 189.4 154.9 190.2C155.6 191 156.2 191.8 157 192.6C157.8 193.5 158.6 194.3 159.4 195.1C160.2 196 161.1 196.9 162 197.8C162.9 198.7 163.8 199.7 164.7 200.7C165.5 201.8 166.4 202.9 167.1 204C167.8 205.1 168.4 206.3 168.8 207.6C169.3 208.8 169.6 210.1 169.7 211.3C169.8 212.6 169.8 213.9 169.6 215.1C169.3 216.4 168.9 217.6 168.2 218.8C167.6 220 166.7 221.1 165.7 222.1C164.6 223.1 163.4 224 161.9 224.8C160.5 225.5 158.9 226.2 157.2 226.6C155.5 227.1 153.6 227.3 151.7 227.5C149.8 227.6 147.7 227.5 145.8 227.3C143.8 227 141.8 226.6 139.9 226.1C138.1 225.6 136.2 224.9 134.6 224.2C133 223.6 131.4 222.8 130.1 222C128.7 221.3 127.5 220.5 126.5 219.9C125.4 219.2 124.6 218.6 123.8 218.1C123 217.6 122.4 217.2 121.7 216.9C121.1 216.7 120.6 216.5 120 216.5C119.4 216.5 118.9 216.7 118.3 216.9C117.6 217.2 117 217.6 116.2 218.1C115.4 218.6 114.6 219.2 113.5 219.9C112.5 220.5 111.3 221.3 109.9 222C108.6 222.8 107 223.6 105.4 224.2C103.8 224.9 101.9 225.6 100.1 226.1C98.2 226.6 96.2 227 94.2 227.3C92.3 227.5 90.2 227.6 88.3 227.5C86.4 227.3 84.5 227.1 82.8 226.6C81.1 226.2 79.5 225.5 78.1 224.8C76.6 224 75.4 223.1 74.3 222.1C73.3 221.1 72.4 220 71.8 218.8C71.1 217.6 70.7 216.4 70.4 215.1C70.2 213.9 70.2 212.6 70.3 211.3C70.4 210.1 70.7 208.8 71.2 207.6C71.6 206.3 72.2 205.1 72.9 204C73.6 202.9 74.5 201.8 75.3 200.7C76.2 199.7 77.1 198.7 78 197.8C78.9 196.9 79.8 196 80.6 195.1C81.4 194.3 82.2 193.5 83 192.6C83.8 191.8 84.4 191 85.1 190.2C85.8 189.4 86.5 188.6 87.2 187.8C87.9 187 88.6 186.2 89.5 185.4C90.3 184.7 91.2 184 92.2 183.4C93.3 182.9 94.4 182.4 95.7 182C96.9 181.7 98.3 181.5 99.7 181.5C101.1 181.5 102.6 181.6 104 181.9C105.5 182.2 107 182.6 108.3 183.1C109.7 183.6 111 184.3 112.2 184.8C113.3 185.4 114.4 186.1 115.3 186.5C116.3 187 117.1 187.5 117.8 187.8C118.6 188.1 119.3 188.2 120 188.2Z"/></g></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="searchicon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" /><path d="m16 16 5 5" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="tune" viewBox="0 0 24 24"><path d="M3 6h7m4 0h7M3 17h2m5 0h11" /><circle cx="12" cy="6" r="2.5" /><circle cx="7.5" cy="17" r="2.5" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="arrow" viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="menuicon" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="M9 4v16" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4" /><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M20 4l-2 2M6 18l-2 2" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="down" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v4h16v-4" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="more" viewBox="0 0 24 24"><path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" id="f-code" viewBox="0 0 24 24"><path d="M9 6.5 4 12l5 5.5m6-11 5 5.5-5 5.5" stroke-width="2.6" /></symbol>
+      <symbol fill="currentColor" id="i-chat" viewBox="0 0 24 24"><path d="M3 9.5h5v5H3zm6.5 0h5v5h-5zm6.5 0h5v5h-5z" /></symbol>
+      <symbol fill="currentColor" id="i-inside" viewBox="0 0 24 24"><path d="M3 3.5h18v4H3zm0 6.5h18v4H3zm0 6.5h18v4H3z" /></symbol>
+      <symbol fill="currentColor" id="i-get" viewBox="0 0 24 24"><path d="M10.5 3h3v8.200l3.300-3.300 2.100 2.100L12 16.900 5.100 10l2.100-2.100 3.300 3.300zM4 18h16v3H4z" /></symbol>
+      <symbol fill="currentColor" id="f-line" viewBox="0 0 24 24"><path d="M4 10.5h16v3H4z" /></symbol>
+      <symbol fill="currentColor" id="f-paragraph" viewBox="0 0 24 24"><path d="M4 5h16v3H4zm0 5.5h16v3H4zM4 16h10v3H4z" /></symbol>
+      <symbol fill="currentColor" id="f-steps" viewBox="0 0 24 24"><path d="M3 16h7v3H3zm5.5-5.5h7v3h-7zM14 5h7v3h-7z" /></symbol>
+      <symbol fill="currentColor" id="f-list" viewBox="0 0 24 24"><path d="M4 5h3v3H4zm5.5 0H20v3H9.5zM4 10.5h3v3H4zm5.5 0H20v3H9.5zM4 16h3v3H4zm5.5 0H20v3H9.5z" /></symbol>
+      <symbol fill="currentColor" id="f-value" viewBox="0 0 24 24"><path d="M8 8h8v8H8z" /></symbol>
+      <symbol fill="currentColor" id="l-brief" viewBox="0 0 24 24"><path d="M4 6h3v12H4z" /></symbol>
+      <symbol fill="currentColor" id="l-short" viewBox="0 0 24 24"><path d="M4 6h3v12H4zm4.700 0h3v12h-3z" /></symbol>
+      <symbol fill="currentColor" id="l-medium" viewBox="0 0 24 24"><path d="M4 6h3v12H4zm4.700 0h3v12h-3zm4.700 0h3v12h-3z" /></symbol>
+      <symbol fill="currentColor" id="l-long" viewBox="0 0 24 24"><path d="M4 6h3v12H4zm4.700 0h3v12h-3zm4.700 0h3v12h-3zm4.600 0h3v12h-3z" /></symbol>
     </svg>
+    <nav class="rail" aria-label="Main">
+      <button id="menu" class="icon" aria-label="Open sessions" aria-expanded="false"><svg><use href="#menuicon" /></svg></button>
+      <a class="brand" href="#chat" aria-label="Franok"><svg><use href="#mark" /></svg>Franok</a>
+      <button data-view="chat" aria-current="page"><svg><use href="#i-chat" /></svg><span>Chat</span></button>
+      <button data-view="inside"><svg><use href="#i-inside" /></svg><span>Inside</span></button>
+      <button data-view="get"><svg><use href="#i-get" /></svg><span>Get</span></button>
+      <a class="github" href="https://github.com/yunusemrejr/Franok">GitHub</a>
+      <button id="theme" aria-label="Switch color theme" title="Switch color theme"><svg><use href="#sun" /></svg><span>Theme</span></button>
+    </nav>
     <div class="shell">
       <button id="shade" aria-label="Close session drawer" hidden></button>
       <aside id="sidebar" aria-label="Conversation library">
         <div class="sidehead">
           <h2>Sessions</h2>
-          <button id="closemenu" class="icon" aria-label="Close sessions">×</button>
+          <button id="closemenu" class="icon" aria-label="Close sessions"><svg><use href="#close" /></svg></button>
         </div>
-        <button id="new" class="new">
-          <svg><use href="#plus" /></svg>New conversation
-        </button>
+        <button id="new" class="new"><svg><use href="#plus" /></svg>New conversation</button>
         <label class="filter"
           ><svg><use href="#searchicon" /></svg
           ><input id="filter" type="search" placeholder="Filter sessions" aria-label="Filter sessions"
         /></label>
         <nav id="sessions" aria-label="Saved sessions"></nav>
-        <div class="sidefoot">
-          <svg><use href="#chip" /></svg>
-          <div>
-            <b id="platform-name">Browser runtime</b><span id="platform-detail">WebAssembly SIMD</span>
-          </div>
-        </div>
+        <p class="sidefoot"><b id="platform-name">On this device</b> <span id="platform-detail">WebAssembly</span></p>
       </aside>
       <main id="workspace" tabindex="-1">
         <div class="toolbar">
-          <button id="menu" class="icon" aria-label="Open sessions" aria-expanded="false">
-            <svg><use href="#menuicon" /></svg></button
-          ><span id="viewname">New conversation</span>
+          <span class="wordmark" aria-hidden="true"><svg><use href="#mark" /></svg>Franok</span>
+          <span id="viewname">New conversation</span>
           <div class="tools">
-            <button id="find" disabled class="icon" title="Find in session" aria-label="Find in session">
-              <svg><use href="#searchicon" /></svg></button
-            ><button id="actions" class="icon" title="Session actions" aria-label="Session actions">
-              •••
-            </button>
+            <button id="find" disabled class="icon" title="Find in session" aria-label="Find in session"><svg><use href="#searchicon" /></svg></button
+            ><button id="actions" class="icon" title="Session actions" aria-label="Session actions"><svg><use href="#more" /></svg></button>
           </div>
         </div>
         <section id="chat" aria-label="Conversation" class="empty">
-          <div id="stream" tabindex="0" aria-label="Messages"><div id="messages"></div></div>
-          <div class="writing">
+          <div id="stream" tabindex="0" aria-label="Messages">
             <div id="welcome">
-              <h1><img src="./cup.svg" alt="" width="56" height="56" />Chat with Franok</h1>
-              <p>Chat in English or Turkish without sending your messages off this device.</p>
+              <h1>A language model that runs in this tab.</h1>
+              <p>Franok decides how to answer before it writes the first word, and shows you the decision. It speaks English and Turkish, and nothing you type leaves this device.</p>
+              <ul id="starts" aria-label="Things to try"></ul>
             </div>
-            <div id="session-memory" class="session-memory" hidden aria-label="Session memory">
-              <span><strong id="session-position">0</strong> tokens in session</span>
-              <span id="session-speed" hidden></span>
-              <span id="snapshot-status" role="status"></span>
-            </div>
-            <div id="bottom">
-              <form id="composer">
-                <textarea
-                  id="draft" disabled
-                  rows="3"
-                  maxlength="16000"
-                  aria-label="Message"
-                  placeholder="Message Franok…"
-                ></textarea>
-                <div class="composebar">
-                  <div class="composecontrols">
-                    <select id="lang" disabled aria-label="Response language">
-                      <option value="en">English</option>
-                      <option value="tr">Türkçe</option></select
-                    ><button id="controls" disabled type="button" class="quiet">
-                      <svg><use href="#tune" /></svg>Controls
-                    </button>
-                  </div>
-                  <button id="send" disabled type="submit" class="primary">
-                    Send <svg><use href="#arrow" /></svg></button
-                  ><button id="stop" type="button" class="primary" hidden>Stop</button>
-                </div>
-              </form>
-              <div class="statusline">
-                <span id="status" role="status">Download the model once; replies run on this device.</span
-                ><span id="precision">WebAssembly</span>
+            <div id="messages"></div>
+          </div>
+          <div id="bottom">
+            <form id="composer">
+              <div class="composer-input">
+                <textarea id="draft" disabled rows="2" maxlength="16000" aria-label="Message" placeholder="Ask, or ask it to make something…"></textarea>
+                <button id="send" disabled type="submit" class="primary" aria-label="Send"><svg><use href="#arrow" /></svg></button>
+                <button id="stop" type="button" class="primary" aria-label="Stop" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="6" y="6" width="12" height="12" rx="2" fill="currentColor" /></svg></button>
               </div>
-            </div>
-            <div id="emptylinks">
-              <a href="#about" data-view="about"
-                ><b>How Franok works</b><span>Follow a token through the model ↗</span></a
-              ><a href="#downloads" data-view="downloads"
-                ><b>Ubuntu desktop</b><span>Installer and model files ↗</span></a
-              >
+              <div class="strip">
+                <fieldset class="keys" id="keys-lang" disabled><legend>language <b></b></legend></fieldset>
+                <fieldset class="keys" id="keys-format" disabled><legend>shape <b></b></legend></fieldset>
+                <fieldset class="keys" id="keys-length" disabled><legend>size <b></b></legend></fieldset>
+                <div class="go">
+                  <button id="controls" disabled type="button" class="icon" title="Session controls" aria-label="Session controls"><svg><use href="#tune" /></svg></button>
+                </div>
+              </div>
+            </form>
+            <div class="statusline">
+              <span id="status" role="status"></span>
+              <span id="session-memory" hidden><b id="session-position">0</b> tokens in session<span id="session-speed" hidden></span><span id="snapshot-status" role="status"></span></span>
+              <span id="precision"></span>
             </div>
           </div>
         </section>
-        <section id="about" class="document architecture" hidden aria-labelledby="architecture-title">
+        <section id="inside" class="document architecture" hidden aria-labelledby="architecture-title">
           <header class="dochead">
-            <h1 id="architecture-title">How Franok works</h1>
-            <p>A small English–Turkish language model, trained from random weights and running on your device. Trace a sentence through its three kinds of memory, then read how each part works and how it learned.</p>
+            <h1 id="architecture-title">Inside Franok</h1>
+            <p>One small network, trained from random weights, with three kinds of memory and three circuits that read, decide and pick before a word is written. Run the real model below, then read how each part works and how it learned.</p>
             <p id="model-facts" hidden></p>
           </header>
+          <section class="readlab" aria-labelledby="readlab-title">
+            <h2 id="readlab-title">Watch it read a message</h2>
+            <form id="read-form">
+              <label for="readText">Message</label>
+              <div class="trace-input">
+                <input id="readText" required maxlength="240" value="Bar chart: tea 12, coffee 30, juice 7" spellcheck="false" />
+                <button class="primary" id="run-read" type="submit">Read</button>
+              </div>
+            </form>
+            <p id="readInfo" role="status"></p>
+            <div id="readout" hidden>
+              <div><h3>Sense</h3><div id="read-sense"></div></div>
+              <div><h3>Pick</h3><p id="read-pick"></p></div>
+              <div><h3>Plan</h3><div id="read-plan"></div></div>
+            </div>
+          </section>
           <section class="memory-lab" aria-label="Trace a sentence">
             <form id="trace-form">
               <label for="traceText">Sentence to trace</label>
@@ -235,15 +218,15 @@
               <details class="deep">
                 <summary>Block structure and parameter count</summary>
                 <p>Width 512, pattern <code>GGGS GGGS GGGS</code>. Each block is pre-norm and residual: <code>x += Mixer(norm(x))</code>, then in layer 8 <code>x += Echo(norm(x))</code>, then <code>x += FFN(norm(x))</code>. <b>RMSNorm</b> is <code>w ⊙ x / √(mean(x²) + 10⁻⁵)</code>. The <b>SwiGLU</b> feed-forward network computes <code>W_down(SiLU(W_gate u) ⊙ W_up u)</code> with hidden width 1,408. No linear layer has a bias.</p>
-                <table>
+                <table class="params">
                   <caption>48,472,816 learned parameters</caption>
                   <tbody>
-                    <tr><th scope="row">Token embedding, shared with the output</th><td>8,388,608</td></tr>
-                    <tr><th scope="row">Nine gated delta mixers</th><td>11,889,864</td></tr>
-                    <tr><th scope="row">Three sliding-window mixers</th><td>1,966,464</td></tr>
-                    <tr><th scope="row">Echo</th><td>262,824</td></tr>
-                    <tr><th scope="row">Twelve SwiGLU networks</th><td>25,952,256</td></tr>
-                    <tr><th scope="row">RMSNorm scales</th><td>12,800</td></tr>
+                    <tr style="--d:.569"><th scope="row">Token embedding, shared with the output</th><td>8,388,608</td></tr>
+                    <tr class="mem" style="--d:.677"><th scope="row">Nine gated delta mixers</th><td>11,889,864</td></tr>
+                    <tr class="mem" style="--d:.275"><th scope="row">Three sliding-window mixers</th><td>1,966,464</td></tr>
+                    <tr class="mem" style="--d:.101"><th scope="row">Echo</th><td>262,824</td></tr>
+                    <tr style="--d:1"><th scope="row">Twelve SwiGLU networks</th><td>25,952,256</td></tr>
+                    <tr style="--d:.022"><th scope="row">RMSNorm scales</th><td>12,800</td></tr>
                   </tbody>
                 </table>
                 <p>Weights start random, drawn from <code>N(0, 0.02²)</code>. Residual output matrices start smaller, at standard deviation <code>0.02 / √24</code>, so the twelve stacked updates begin near zero.</p>
@@ -289,6 +272,33 @@ o[h]       = Σ_c softmax(score)[h,c] · ve[s_c + 1, h]</pre>
               </details>
             </section>
 
+            <section class="guide-part" aria-labelledby="g-circuits">
+              <h2 id="g-circuits">Three circuits that read before it writes</h2>
+              <p>Before the first piece of a reply exists, three small circuits inside the same network have read your message. <b>Sense</b> looks only at the pieces themselves and returns the language and 96 numbers that stand for the meaning. <b>Pick</b> looks at every piece after layer 8 and tags it as a label, a value, a topic or nothing. <b>Plan</b> reads the whole message at the moment the reply starts and settles five things: what you want, what to do about it, and the shape, size and tone of the reply.</p>
+              <p>Plan’s answer goes two ways. Inside the network it is added to the stream before each of the last four layers, so the layers that write the reply know what was decided. Outside, the app reads it: a sum goes to an exact calculator, a row of numbers becomes a chart, a poster request becomes a layout, a duration becomes a timer. Pick supplies the words and numbers for those, copied from your message, so a chart never shows a figure the model made up.</p>
+              <div class="stages" role="region" aria-label="The three circuits" tabindex="0">
+                <table>
+                  <thead><tr><th scope="col">Circuit</th><th scope="col">Reads</th><th scope="col">Returns</th><th scope="col">Parameters</th></tr></thead>
+                  <tbody>
+                    <tr class="sense"><th scope="row">Sense</th><td>The embedding table. No layer runs.</td><td>English or Turkish, and a 96-number meaning vector</td><td>66,562</td></tr>
+                    <tr class="pick"><th scope="row">Pick</th><td>Every piece of your message, after layer 8</td><td>Label, value, topic or none</td><td rowspan="2">353,322</td></tr>
+                    <tr class="plan"><th scope="row">Plan</th><td>The position where the reply starts, after layer 8</td><td>Intent (12 classes), decision (10), shape (6), size (4), tone (6)</td></tr>
+                  </tbody>
+                </table>
+              </div>
+              <p>The drops under the message box are Plan’s shape and size. Press one, and your choice replaces the model’s in that part of its answer before the reply is written. The search in a session uses Sense: it finds a turn by what it means, in either language, as well as by its words.</p>
+              <details class="deep">
+                <summary>Plan, Pick and Sense exactly</summary>
+                <p>Let <code>h</code> be the stream after layer 8, <code>a</code> the position of the token that opens the reply and <code>m</code> the mean of <code>h</code> over your message.</p>
+                <pre>z       = silu(W_t · [RMSNorm(h_a), RMSNorm(m)])      1024 → 256
+p       = softmax per head of (W_k z + b_k)           12 + 10 + 6 + 4 + 6 = 38
+x       = x + B_l · p        before layers 9 to 12    B_l: 38 → 512
+pick_t  = W_p · RMSNorm(h_t) + b_p                    512 → 4
+meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = softplus(s[x_i])</pre>
+                <p><code>p</code> is held as a register from the first piece of the reply to its <code>END</code>. A pressed key replaces that head’s part of <code>p</code> with a one-hot vector. Every <code>B_l</code> started at zero, and with all of them at zero the network is Franok 0.6 to the last digit. The 48.5 million base weights stayed frozen while the circuits were trained.</p>
+              </details>
+            </section>
+
             <section class="guide-part" aria-labelledby="g-choose">
               <h2 id="g-choose">Choosing the next piece</h2>
               <p>After layer 12, Franok compares the piece’s 512 numbers with every row of the embedding table, which gives one score per vocabulary entry. A <b>softmax</b> turns the scores into probabilities. The app then draws a piece: <b>temperature</b> controls how adventurous the draw is, and <b>top-p</b> leaves out the unlikely tail. Because the same table reads pieces in and scores them out, this is called <b>tied embeddings</b>.</p>
@@ -315,6 +325,7 @@ o[h]       = Σ_c softmax(score)[h,c] · ve[s_c + 1, h]</pre>
               </div>
               <p>Pretraining drew on 16 open sources, weighted 52% English and 48% Turkish. Conversation tuning is <b>supervised fine-tuning</b>, or SFT: the model reads the whole conversation but is graded only on the assistant’s words. It used 134,769 conversations per language, filtered to remove overlap with the held-out test conversations. Some of these dialogues were written by larger open models, Gemma 4 26B and 31B. Franok learned from that text, never from their weights.</p>
               <p>Long-session tuning joins up to 20 conversations into one 8,192-token session. Every fifth session mentions a locker number near the start and asks for it again at the end, so the answer lies beyond the sliding window and must come through delta memory or Echo.</p>
+              <p>The three circuits were trained last, with every base weight frozen. They saw 20,000 public conversations per language, labelled by rules that read each reply, plus generated requests for sums, charts, designs, conversions and timers, and ordinary messages that only look like such requests and must not set them off. That run took about half an hour on one Colab T4.</p>
               <details class="deep">
                 <summary>Objective, optimizer and schedule</summary>
                 <p>The loss is next-token <b>cross-entropy</b>, the mean of <code>−ln p(correct next token)</code>. SFT applies it only to assistant reply tokens and their <code>END</code>, never to role markers, user or system text, or padding. Held-out pretraining loss finished at 2.0827 nats, averaged across the 16 sources.</p>
@@ -341,41 +352,39 @@ o[h]       = Σ_c softmax(score)[h,c] · ve[s_c + 1, h]</pre>
                 <div><dt>Steady cost per piece</dt><dd>Once the 512-piece window fills, the window and the delta memory stop growing. Only Echo’s store grows, with a cap. A standard transformer reads every earlier piece for each new one.</dd></div>
                 <div><dt>Exact recall built in</dt><dd>Echo looks up exact repeats across the whole session and lets the model weigh what followed them.</dd></div>
                 <div><dt>Two languages from the first step</dt><dd>The vocabulary was fitted on English and Turkish together, so common Turkish stems and suffixes are single pieces.</dd></div>
-                <div><dt>Small enough for a web page</dt><dd>34.9 MB of weights, running on the device with no server.</dd></div>
+                <div><dt>Decides before it writes</dt><dd>Intent, decision, shape, size and tone are read off the network before the first piece, shown to you, and yours to override with a key.</dd></div>
+                <div><dt>Makes things, with your numbers</dt><dd>Charts, typographic designs, unit conversions, timers and exact sums are drawn from the words Pick tagged in your message.</dd></div>
+                <div><dt>Small enough for a web page</dt><dd>36.5 MB of weights, running on the device with no server.</dd></div>
               </dl>
-              <p>Gated delta layers, sliding-window attention, SwiGLU, RoPE and Muon come from published work. Echo, the way the three memories are combined and the browser runtime are this project’s.</p>
+              <p>Gated delta layers, sliding-window attention, SwiGLU, RoPE and Muon come from published work. Echo, the Plan, Pick and Sense circuits, the way the three memories are combined and the browser runtime are this project’s.</p>
             </section>
 
             <section class="guide-part" aria-labelledby="g-limits">
               <h2 id="g-limits">What it cannot do yet</h2>
-              <p>Franok 0.6 is an experiment, and the measurements say so. A blind judge passed 48 of 72 conversation turns across two test sets, against 25 for Franok 0.5 and 15 for LFM2-350M. Reading-comprehension scores sit near chance. In tests that hide a fact early in a long session, it recalled 0 of 24 exactly, with Echo on or off: Echo gives the model access to the earlier value, but this release has not learned to use it reliably. Check anything important.</p>
-              <p><a href="https://github.com/yunusemrejr/Franok/blob/v0.6.0/docs/evaluation/v6/final.md">Methods, transcripts and full results ↗</a></p>
+              <p>Franok is a small model, and the measurements say so. The network that writes is the one from 0.6, frozen. A blind judge passed 48 of 72 of its conversation turns across two test sets, against 25 for Franok 0.5 and 15 for LFM2-350M; its reading-comprehension scores sit near chance; and in tests that hide a fact early in a long session it recalled 0 of 24 exactly, with Echo on or off. Those tests were not repeated for 0.7.</p>
+              <p>The circuits were measured on 512 rows of conversations they never trained on. Plan agreed with the labelled decision 96.2% of the time and with the intent 92.2%; it is less sure of shape (87.1%), size (78.5%) and tone (88.6%). It almost never decides to ask a question back or to decline. Pick found 88.4% of the values, 78.7% of the labels and 51.9% of the topics. When a decision is wrong you can see it in the note beside the reply, and the keys under the message box overrule it. Charts need the numbers in your message; designs are typographic layouts in six palettes, not generated images. Check anything important.</p>
+              <p><a href="https://github.com/yunusemrejr/Franok/blob/v0.7.0/docs/evaluation/v7/final.md">Methods and full results ↗</a></p>
             </section>
 
             <section class="guide-part" aria-labelledby="g-history">
               <h2 id="g-history">How the design got here</h2>
-              <p>Versions 0.1 to 0.5 used a different design: 314 million parameters, where each layer sent every token to one of eight feed-forward banks chosen by a fixed rotation rule. Only about 50 million weights worked on any one token. Version 0.6 replaced it with the three-memory design. The download fell from 196 MB to 34.9 MB, and the judged conversation score rose from 14 to 29 of 50. The <a href="https://youtu.be/XtNThi_pBjM">two-minute film</a> explains the earlier banked design.</p>
+              <p>Versions 0.1 to 0.5 used a different design: 314 million parameters, where each layer sent every token to one of eight feed-forward banks chosen by a fixed rotation rule. Only about 50 million weights worked on any one token. Version 0.6 replaced it with the three-memory design. The download fell from 196 MB to 34.9 MB, and the judged conversation score rose from 14 to 29 of 50. Version 0.7 kept that network, froze it, and added the three circuits: 419,884 numbers on top of 48.5 million. The <a href="https://youtu.be/XtNThi_pBjM">two-minute film</a> explains the earlier banked design.</p>
             </section>
           </div>
-          <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/architecture.md">Architecture guide ↗</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/training.md">Training guide ↗</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/data.md">Training data ↗</a><a href="https://huggingface.co/yunusemrejr/Franok">Franok on Hugging Face ↗</a></div>
+          <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/architecture.md">Architecture guide</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/training.md">Training guide</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/data.md">Training data</a><a href="https://huggingface.co/yunusemrejr/Franok">Franok on Hugging Face</a></div>
         </section>
-        <section id="downloads" class="document" hidden>
-          <div class="dochead">
-            <h1>Franok for Ubuntu</h1>
-            <p>
-              Install a standalone desktop workspace with dock integration, saved sessions, and on-device
-              inference.
-            </p>
-          </div>
+        <section id="get" class="document" hidden aria-labelledby="get-title">
+          <header class="dochead">
+            <h1 id="get-title">Get Franok</h1>
+            <p>The Ubuntu app keeps sessions on disk and opens from the dock. The model files are open; run them with the runtime in this repository.</p>
+          </header>
           <div class="downloadmain">
-            <div class="appicon"><img src="./cup.svg" alt="Franok's smiling coffee cup" /></div>
+            <img class="appicon" src="./franok.svg" alt="" width="72" height="72" />
             <div>
-              <h2>Linux desktop</h2>
+              <h2>Ubuntu desktop</h2>
               <p id="packageinfo">Ubuntu · 64-bit x86</p>
             </div>
-            <a id="downloaddeb" class="primary" href="https://github.com/yunusemrejr/Franok/releases"
-              ><svg><use href="#down" /></svg>Download .deb</a
-            >
+            <a id="downloaddeb" class="primary" href="https://github.com/yunusemrejr/Franok/releases"><svg><use href="#down" /></svg>Download .deb</a>
           </div>
           <p id="installhelp">Open the downloaded package in Ubuntu App Center.</p>
           <details hidden>
@@ -383,51 +392,39 @@ o[h]       = Σ_c softmax(score)[h,c] · ve[s_c + 1, h]</pre>
             <code id="debsha"></code>
           </details>
           <h2>Model files</h2>
-          <p>
-            Q4 is the smaller file; Q8 keeps more precision.
-          </p>
+          <p>Q4 is the smaller file; Q8 keeps more precision.</p>
           <div id="weightfiles" class="filelist"></div>
-          <div class="doclinks">
-            <a href="https://github.com/yunusemrejr/Franok">Source on GitHub ↗</a
-            ><a href="https://huggingface.co/yunusemrejr/Franok">Files on Hugging Face ↗</a>
-          </div>
+          <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok">Source on GitHub</a><a href="https://huggingface.co/yunusemrejr/Franok">Files on Hugging Face</a></div>
         </section>
       </main>
     </div>
     <dialog id="search" aria-labelledby="findTitle">
       <div class="dialogtitle">
         <h2 id="findTitle">Find in session</h2>
-        <button data-close class="icon" aria-label="Close search">×</button>
+        <button data-close class="icon" aria-label="Close search"><svg><use href="#close" /></svg></button>
       </div>
       <label for="query">Search the full conversation</label
       ><input id="query" type="search" placeholder="Word or phrase" />
       <label class="check" id="semanticField" hidden><input id="semanticSearch" type="checkbox" /> Search by meaning across English and Turkish</label>
       <span id="searchStatus" class="hint" role="status"></span>
-      <p>
-        Type <code>/recall</code> or <code>/hatırla</code> followed by a word in chat to quote your earlier
-        messages.
-      </p>
+      <p class="hint">Type <code>/recall</code> or <code>/hatırla</code> and a word in chat to quote your earlier messages.</p>
       <div id="matches"></div>
     </dialog>
     <dialog id="prefs">
       <form id="prefsform">
         <div class="dialogtitle">
           <h2>Session controls</h2>
-          <button type="button" data-close class="icon" aria-label="Close controls">×</button>
+          <button type="button" data-close class="icon" aria-label="Close controls"><svg><use href="#close" /></svg></button>
         </div>
         <label for="sysprompt">System prompt</label
         ><textarea id="sysprompt" maxlength="1800" rows="4"></textarea>
         <p class="hint" id="systemhint"></p>
         <div class="knobs">
-          <label
-            >Temperature <output id="tempout"></output
-            ><input id="temp" type="range" min="0" max="1.5" step=".05" /></label
-          ><label
-            >Top P <output id="pout"></output
-            ><input id="topp" type="range" min=".15" max="1" step=".01" /></label
+          <label>Temperature <output id="tempout"></output><input id="temp" type="range" min="0" max="1.5" step=".05" /></label
+          ><label>Top P <output id="pout"></output><input id="topp" type="range" min=".15" max="1" step=".01" /></label
           ><label>Maximum output tokens<input id="tokens" type="number" min="8" max="256" required /></label>
         </div>
-        <label class="check"><input id="calc" type="checkbox" />Use the local calculator for arithmetic expressions</label>
+        <label class="check"><input id="calc" type="checkbox" />Let Franok hand work to its exact tools (calculator, converter, charts, designs, timers)</label>
         <label class="check"><input id="enter" type="checkbox" />Send with Enter</label>
         <div class="dialogfoot">
           <button type="button" class="quiet" id="resetprefs">Restore defaults</button
@@ -438,13 +435,11 @@ o[h]       = Σ_c softmax(score)[h,c] · ve[s_c + 1, h]</pre>
     <dialog id="manage">
       <div class="dialogtitle">
         <h2>Session actions</h2>
-        <button data-close class="icon" aria-label="Close session actions">×</button>
+        <button data-close class="icon" aria-label="Close session actions"><svg><use href="#close" /></svg></button>
       </div>
       <form id="renameform">
         <label for="rename">Session name</label
-        ><input id="rename" type="text" maxlength="90" required /><button class="secondary" type="submit">
-          Rename
-        </button>
+        ><input id="rename" type="text" maxlength="90" required /><button class="secondary" type="submit">Rename</button>
       </form>
       <hr />
       <button class="quiet" id="exportchat">Export transcript</button

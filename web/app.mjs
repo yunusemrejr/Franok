@@ -1,17 +1,29 @@
-import { unsupportedOutput, languageNotice, detectLanguage } from './language.mjs';
+import { blot } from './blot.mjs';
+import { signature } from './signature.mjs';
+import { languageNotice, pointsAtOtherLanguage } from './language.mjs';
 import { calculate } from './calculator.mjs';
 import { bindDiagram } from './diagram.mjs';
 import { buildPrompt, retrieve, recallMessage, excerpt } from './session.mjs';
+import { renderReply } from './reply.mjs';
+import { readPlan, planBars, bars, picked, note, keys, icon } from './planview.mjs';
+import { MAKERS, build, render as renderMade, describe, wholeWords } from './make.mjs';
+import { createMeaningSearch, senseIds } from './semantic.mjs';
 import { Tokenizer } from './tokenizer.mjs';
 import { defaults, settings, weightFormat } from './config.mjs';
 import { loadSessions, saveSession, saveDraft, removeSession, activeId, setActive, loadState, saveState } from './store.mjs';
 
 const $ = (id) => document.getElementById(id);
+const resting = blot(signature);
+$('welcome').prepend(resting.el);
 const make = () => ({ id: crypto.randomUUID(), lang: 'en', turns: [], draft: '', options: {}, updated: Date.now() });
 const title = (s) => s.name || s.turns.find((t) => t.role === 'user')?.text.slice(0, 60) || 'New conversation';
 const sessions = await loadSessions();
 let current = sessions.find((s) => s.id === activeId()) || sessions[0] || make();
-let view, worker, pending, ready, tokenizerPromise, job;
+let view, worker, pending, ready, tokenizerPromise, job, tok, meaning, senseCalls = 0;
+// Class names of the Plan heads, sent by the runtime once the weights are loaded; kept so saved plans draw before that.
+let planNames = JSON.parse(localStorage.getItem('franok.plan') || 'null');
+const mounted = new Map();
+const scratch = 'franok-scratch';
 const sessionState = new Set();
 const release = await fetch('./release.json').then((r) => r.ok ? r.json() : {}).catch(() => ({}));
 const format = weightFormat(release);
@@ -26,7 +38,6 @@ const https = (value) => {
   try { const url = new URL(value); return url.protocol === 'https:' ? url.href : null; }
   catch { return null; }
 };
-let semanticSearchReady = false;
 $('platform-name').textContent = location.protocol === 'franok:' ? 'Ubuntu desktop' : 'On this device';
 $('platform-detail').textContent = 'WebAssembly';
 $('precision').textContent = [release.version && 'v' + release.version, format.toUpperCase()].filter(Boolean).join(' · ');
@@ -59,7 +70,7 @@ for (const [name, label] of [['q4', 'Smaller download'], ['q8', 'Higher precisio
 function tokenizer() {
   tokenizerPromise ??= fetch(release.tokenizer || './tokenizer.json').then(async (r) => {
     if (!r.ok) throw Error('Could not open the tokenizer.');
-    return new Tokenizer(await r.json());
+    return tok = new Tokenizer(await r.json());
   }).catch((error) => { tokenizerPromise = null; throw error; });
   return tokenizerPromise;
 }
@@ -83,14 +94,17 @@ function menu(open, refocus = false) {
   if (open) $('filter').focus();
   else if (refocus) $('menu').focus();
 }
+const views = ['chat', 'inside', 'get'];
 function changeView(name, replace = false) {
-  view = ['chat', 'about', 'downloads'].includes(name) ? name : 'chat';
-  for (const key of ['chat', 'about', 'downloads']) $(key).hidden = key !== view;
-  document.querySelectorAll('.tabs [data-view]').forEach((b) => {
+  name = { about: 'inside', architecture: 'inside', downloads: 'get' }[name] || name;
+  view = views.includes(name) ? name : 'chat';
+  document.body.dataset.view = view;
+  for (const key of views) $(key).hidden = key !== view;
+  document.querySelectorAll('.rail [data-view]').forEach((b) => {
     if (b.dataset.view === view) b.setAttribute('aria-current', 'page');
     else b.removeAttribute('aria-current');
   });
-  $('viewname').textContent = view === 'chat' ? title(current) : view === 'about' ? 'Architecture' : 'Downloads';
+  $('viewname').textContent = view === 'chat' ? title(current) : view === 'inside' ? 'Inside' : 'Get';
   $('find').hidden = $('actions').hidden = view !== 'chat';
   menu(false);
   if (location.hash !== '#' + view) window.history[replace ? 'replaceState' : 'pushState'](null, '', '#' + view);
@@ -116,35 +130,60 @@ function highlight(i) {
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'start' });
 }
-const labels = { calculator: 'Calculator', language: 'Language setting', recall: 'Session search', user: 'You', assistant: 'Franok' };
+const labels = { calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
 const author = (turn) => (Object.hasOwn(labels, turn.tool) ? labels[turn.tool] : labels[turn.role]) || 'Franok';
-function writeBody(body, turn) {
-  if (!turn.echoes?.length) { body.textContent = turn.text; return; }
-  body.replaceChildren();
-  let end = 0;
-  for (const echo of turn.echoes) {
-    if (echo.start < end || echo.end > turn.text.length || !current.turns[echo.turn]) continue;
-    body.append(turn.text.slice(end, echo.start));
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'echo-pointer';
-    b.textContent = turn.text.slice(echo.start, echo.end);
-    b.title = 'Copied from turn ' + (echo.turn + 1);
-    b.setAttribute('aria-label', b.textContent + ' — copied from turn ' + (echo.turn + 1));
-    b.onclick = () => highlight(echo.turn); body.append(b); end = echo.end;
-  }
-  body.append(turn.text.slice(end));
+// The message as the tokens the model read, so the Pick tags can be laid over its words.
+function split(text) {
+  const ids = tok.encode(text), decoder = new TextDecoder();
+  return { ids, pieces: ids.map((id) => decoder.decode(tok.pieces[id], { stream: true })) };
+}
+const tags = (plan, pieces) => plan?.pick?.length === pieces.length + 1 ? wholeWords(pieces, plan.pick.slice(0, pieces.length)) : null;
+function writeBody(body, turn, live) {
+  const short = turn.tool === 'calculator' || (turn.plan?.format === 'value' && !live);
+  renderReply(body, turn.text, { echoes: (turn.echoes || []).filter((e) => current.turns[e.turn]), freshFrom: live ? turn.fresh : undefined,
+    live, figure: short, source: turn.source, onEcho: highlight });
+}
+function mount(turn, slot) {
+  mounted.get(turn)?.stop();
+  const lang = current.lang, session = current;
+  mounted.set(turn, { slot, stop: renderMade(slot, turn.made, { lang, onChange: (made) => { turn.made = made; save(session); } }) });
 }
 function message(t, index) {
-  const item = document.createElement('article'), h = document.createElement('header'), body = document.createElement('div');
+  const item = document.createElement('article'), margin = document.createElement('div'), body = document.createElement('div');
   item.className = 'message ' + t.role; item.id = 'turn-' + index; item.tabIndex = -1;
-  h.textContent = author(t);
-  if (Number.isFinite(t.at)) { const time = document.createElement('small'); time.textContent = dates.format(t.at); h.append(time); }
-  body.className = 'body'; writeBody(body, t); item.append(h, body);
+  item.setAttribute('aria-label', author(t)); margin.className = 'margin'; body.className = 'body';
+  if (t.role === 'user') {
+    if (Number.isFinite(t.at)) { const time = document.createElement('time'); time.textContent = dates.format(t.at); margin.append(time); }
+    const plan = current.turns[index + 1]?.plan;
+    if (tok && plan?.pick) { const { pieces } = split(t.text), pick = tags(plan, pieces); if (pick) body.append(picked(pieces, pick)); else body.textContent = t.text; }
+    else body.textContent = t.text;
+  } else {
+    if (t.plan) margin.append(note(t.plan, planNames));
+    else if (t.tool) margin.append(labels[t.tool]);
+    if (!t.made) writeBody(body, t, false);
+  }
+  item.append(margin, body);
+  if (t.made) { const slot = document.createElement('div'); slot.className = 'slot'; body.hidden = true; item.append(slot); mount(t, slot); }
   if (t.tool === 'recall') for (const source of t.sources || []) {
     const b = document.createElement('button'); b.className = 'source'; b.textContent = 'Go to turn ' + (source + 1);
     b.onclick = () => highlight(source); item.append(b);
   }
   return item;
+}
+const showLang = keys($('keys-lang'), 'language', ['en', 'tr'], (name) => {
+  if (current.languageChosen && current.lang === name) current.languageChosen = false;
+  else { current.lang = name; current.languageChosen = true; }
+  save(); strip();
+});
+const press = (head) => (name) => { current.force = { ...current.force, [head]: current.force?.[head] === name ? undefined : name }; save(); strip(); };
+const showFormat = keys($('keys-format'), 'format', ['line', 'paragraph', 'steps', 'list', 'code', 'value'], press('format'));
+const showLength = keys($('keys-length'), 'length', ['brief', 'short', 'medium', 'long'], press('length'));
+// Yellow keys repeat the model's latest choice; ink keys are the ones locked for the next reply.
+function strip() {
+  const plan = current.turns.findLast((t) => t.plan)?.plan;
+  showLang({ model: current.turns.length && !current.languageChosen ? current.lang : null, locked: current.languageChosen ? current.lang : null });
+  showFormat({ model: plan?.forced?.includes('format') ? null : plan?.format, locked: current.force?.format });
+  showLength({ model: plan?.forced?.includes('length') ? null : plan?.length, locked: current.force?.length });
 }
 function readout(s) {
   if (s !== current) return;
@@ -160,23 +199,27 @@ function flags() {
   $('send').hidden = own; $('stop').hidden = !own;
   $('send').disabled = $('run-trace').disabled = Boolean(job);
   $('stop').disabled = !own || job.stopped || job.finishing;
-  $('lang').disabled = $('controls').disabled = own;
+  $('controls').disabled = own;
+  for (const id of ['keys-lang', 'keys-format', 'keys-length']) $(id).disabled = own;
+  for (const b of $('starts').querySelectorAll('button')) b.disabled = Boolean(job);
   $('actions').disabled = own || !sessions.includes(current);
 }
 function paint() {
   const empty = !current.turns.length;
-  $('chat').classList.toggle('empty', empty); $('emptylinks').hidden = $('welcome').hidden = !empty;
-  $('lang').value = current.lang; $('draft').value = current.draft || '';
+  $('chat').classList.toggle('empty', empty); $('welcome').hidden = !empty;
+  $('draft').value = current.draft || '';
+  for (const { stop } of mounted.values()) stop?.();
+  mounted.clear();
   const rows = document.createDocumentFragment();
   current.turns.forEach((turn, i) => rows.append(message(turn, i)));
-  $('messages').replaceChildren(rows); $('stream').scrollTop = $('stream').scrollHeight;
+  $('messages').replaceChildren(rows); $('stream').scrollTop = empty ? 0 : $('stream').scrollHeight;
   $('find').disabled = empty;
   if (view === 'chat') $('viewname').textContent = title(current);
   status(current, job?.session === current ? job.status : ready ? 'Model ready on this device.' : firstRun);
-  readout(current); flags(); history();
+  readout(current); flags(); history(); strip();
 }
 function discardWorker(error) {
-  worker?.terminate(); worker = null; ready = false; sessionState.clear();
+  worker?.terminate(); worker = null; ready = false; meaning = null; sessionState.clear();
   const op = pending; pending = null; op?.reject(error);
 }
 function request(payload, expected, progress = () => {}) {
@@ -204,10 +247,13 @@ function request(payload, expected, progress = () => {}) {
 }
 async function load(progress) {
   if (ready) return;
-  await request({ type: 'load', format }, 'ready', (kind, d) => {
-    if (kind === 'download' && Number.isFinite(d.pct)) progress('Downloading model · ' + number.format(d.pct) + '%');
+  const data = await request({ type: 'load', format }, 'ready', (kind, d) => {
+    if (kind === 'download' && Number.isFinite(d.pct)) { resting.pour(Math.max(0, Math.min(1, d.pct / 100))); progress('Downloading model · ' + number.format(d.pct) + '%'); }
   });
   ready = true;
+  resting.pour(null);
+  if (data.plan?.decision) { planNames = data.plan; localStorage.setItem('franok.plan', JSON.stringify(planNames)); }
+  if (data.sense) meaning = createMeaningSearch({ tokenizer: await tokenizer(), sense: (rows) => request({ type: 'sense', id: ++senseCalls, rows }, 'sensed') });
 }
 function stop() {
   if (job?.session !== current || job.finishing) return;
@@ -224,15 +270,43 @@ function promptMap(ids, turns) {
   }
   return positions;
 }
+// What the app does when the model decides not to write: the exact calculator, the language notice, or a maker.
+function act(plan, text, lang) {
+  if (plan?.decision === 'compute') { const result = calculate(text, lang); return result && { text: result.text, source: result.expression, tool: 'calculator' }; }
+  if (plan?.decision === 'language') return { text: languageNotice[lang], tool: 'language' };
+  if (!MAKERS.includes(plan?.decision)) return null;
+  const { pieces } = split(text);
+  const made = build(plan.decision, { text, lang, pieces, pick: tags(plan, pieces) || pieces.map(() => 'none'), tone: plan.tone });
+  return made && { made, text: describe(made, lang), tool: plan.decision };
+}
+const classIndex = (head, name) => planNames?.[head]?.indexOf(name) ?? -1;
+// A design gets one line written by the language model itself, streamed onto the sheet.
+async function writeLine(session, answer, config) {
+  const topic = answer.made.topic;
+  const ask = session.lang === 'tr' ? topic + ' için kısa bir slogan yaz.' : 'Write a short slogan for ' + topic + '.';
+  const { ids } = buildPrompt(tok, [{ role: 'user', text: ask }], session.lang, {});
+  let line = '';
+  await request({ type: 'generate', session: scratch, ids, maxTokens: 24, temperature: Math.max(config.temperature, 0.6), topP: config.topP,
+    force: { format: classIndex('format', 'line'), length: classIndex('length', 'brief') } }, 'done', (kind, d) => {
+    if (kind !== 'token' || typeof d.text !== 'string') return;
+    line += d.text; answer.made = { ...answer.made, line: line.trim() };
+    const slot = mounted.get(answer)?.slot;
+    if (slot && session === current) mount(answer, slot);
+  });
+}
 async function generate(session, answer, config) {
   const run = job = { session, status: 'Preparing your message…' };
   flags(); status(session, run.status);
   try {
-    const tok = await tokenizer();
-    const transcript = session.turns.slice(0, -1);
+    await tokenizer();
+    const transcript = session.turns.slice(0, -1), asked = transcript.at(-1).text;
+    await load((value) => status(session, value));
+    if (!session.languageChosen && transcript.length === 1 && meaning) {
+      try { session.lang = await meaning.language(asked) || session.lang; } catch { /* The session keeps its language. */ }
+      if (session === current) strip();
+    }
     const { ids } = buildPrompt(tok, transcript, session.lang, config);
     if (!Array.isArray(ids) || ids.at(-1) !== 4 || ids.some((id) => !Number.isInteger(id))) throw Error('Could not prepare the conversation.');
-    await load((value) => status(session, value));
     const id = session.id;
     if (!sessionState.has(id)) {
       try {
@@ -248,38 +322,67 @@ async function generate(session, answer, config) {
     }
     if (run.stopped) { status(session, 'Generation stopped.'); return; }
     const positions = promptMap(ids, transcript.flatMap((turn, i) => turn.text ? [i] : []));
-    let count = 0, began = 0, nextReadout = 0, frame = 0;
+    let count = 0, began = 0, nextReadout = 0, frame = 0, painted = 0;
     answer.ids = []; answer.echoes = [];
     const update = () => {
       frame = 0;
       if (session !== current) return;
       const stream = $('stream'), follow = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 100;
       const body = $('messages').lastElementChild?.querySelector('.body');
-      if (body) writeBody(body, answer);
+      answer.fresh = painted; painted = answer.text.length;
+      if (body) writeBody(body, answer, true);
       if (follow) stream.scrollTop = stream.scrollHeight; readout(session);
     };
-    let done;
+    const force = {};
+    for (const head of ['format', 'length']) { const index = classIndex(head, session.force?.[head]); if (index >= 0) force[head] = index; }
+    const held = config.calculator ? ['compute', ...(pointsAtOtherLanguage(asked) ? ['language'] : []), ...MAKERS].map((name) => classIndex('decision', name)).filter((i) => i >= 0) : [];
+    const ask = { type: 'generate', session: id, ids, maxTokens: config.maxNew, temperature: config.temperature, topP: config.topP, force };
+    const progress = (kind, d) => {
+      if (kind === 'prefill' && !run.stopped) status(session, 'Reading new tokens · ' + d.done + ' / ' + d.total);
+      if (kind === 'plan') {
+        answer.plan = readPlan(d, planNames);
+        if (session !== current || !answer.plan) return;
+        const planNote = note(answer.plan, planNames);
+        planNote.blot.live(true); run.blot = planNote.blot;
+        $('messages').lastElementChild?.querySelector('.margin')?.replaceChildren(planNote);
+        const userBody = $('messages').lastElementChild?.previousElementSibling?.querySelector('.body');
+        const { pieces } = split(asked), pick = tags(answer.plan, pieces);
+        if (userBody && pick) userBody.replaceChildren(picked(pieces, pick));
+        strip(); return;
+      }
+      if (kind !== 'token' || !Number.isInteger(d.id) || typeof d.text !== 'string') return;
+      const now = performance.now();
+      if (!count) { began = now; if (!run.stopped) status(session, 'Writing on this device…'); }
+      answer.ids.push(d.id);
+      const start = answer.text.length; answer.text += d.text;
+      const source = positions.get(d.echo?.position);
+      if (source !== undefined && d.text.trim()) answer.echoes.push({ start, end: answer.text.length, turn: source });
+      count++;
+      if (now >= nextReadout) {
+        session.memory = { model: modelKey, position: ids.length + count, speed: count > 1 && now > began ? (count - 1) * 1000 / (now - began) : undefined };
+        nextReadout = now + 120;
+      }
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    let done, made;
     try {
-      done = await request({ type: 'generate', session: id, ids, maxTokens: config.maxNew, temperature: config.temperature, topP: config.topP }, 'done', (kind, d) => {
-        if (kind === 'prefill' && !run.stopped) status(session, 'Reading new tokens · ' + d.done + ' / ' + d.total);
-        if (kind !== 'token' || !Number.isInteger(d.id) || typeof d.text !== 'string') return;
-        const now = performance.now();
-        if (!count) { began = now; if (!run.stopped) status(session, 'Generating on this device…'); }
-        answer.ids.push(d.id);
-        const start = answer.text.length; answer.text += d.text;
-        const source = positions.get(d.echo?.position);
-        if (source !== undefined && d.text.trim()) answer.echoes.push({ start, end: answer.text.length, turn: source });
-        count++;
-        if (now >= nextReadout) {
-          session.memory = { model: modelKey, position: ids.length + count, speed: count > 1 && now > began ? (count - 1) * 1000 / (now - began) : undefined };
-          nextReadout = now + 120;
-        }
-        if (!frame) frame = requestAnimationFrame(update);
-      });
-    } finally { if (frame) cancelAnimationFrame(frame); update(); }
+      done = await request(held.length ? { ...ask, hold: { decision: held, min: release.plan?.hold ?? 0.6 } } : ask, 'done', progress);
+      if (done.reason === 'held') {
+        made = act(answer.plan, asked, session.lang);
+        if (made) Object.assign(answer, made);
+        else done = await request(ask, 'done', progress);
+      }
+    } finally { if (frame) cancelAnimationFrame(frame); delete answer.fresh; if (!made) update(); }
     sessionState.add(id); run.finishing = true; flags();
-    session.memory = { model: modelKey, position: done.position, speed: done.tokPerSec };
-    status(session, done.reason === 'stop' ? 'Generation stopped.' : answer.text ? 'Generated on this device.' : 'Franok ended its reply without text.');
+    session.memory = { model: modelKey, position: done.position, speed: made ? undefined : done.tokPerSec };
+    if (made && session === current) paint();
+    if (made?.made?.kind === 'design' && !run.stopped) {
+      run.finishing = false; flags();
+      try { await writeLine(session, answer, config); } catch { /* The design stands without its line. */ }
+      run.finishing = true; flags();
+    }
+    status(session, made ? (made.tool === 'calculator' ? 'Calculated exactly on this device.' : made.tool === 'language' ? 'Franok writes English and Turkish.' : 'Made on this device.')
+      : done.reason === 'stop' ? 'Generation stopped.' : answer.text ? 'Written on this device.' : 'Franok ended its reply without text.');
     try {
       const snap = await request({ type: 'snapshot', session: id }, 'snapshot');
       if (snap.session !== id) throw Error('Snapshot session did not match.');
@@ -289,6 +392,8 @@ async function generate(session, answer, config) {
   } catch (error) {
     status(session, error.message || 'The local model could not finish.');
   } finally {
+    run.blot?.live(false);
+    delete answer.fresh;
     if (!answer.text) session.turns.pop();
     const last = run.status;
     const saved = await save(session);
@@ -311,19 +416,30 @@ $('composer').onsubmit = (event) => {
   event.preventDefault();
   const text = $('draft').value.trim();
   if (!text || job) return;
-  if (!current.languageChosen && !current.turns.length) current.lang = detectLanguage(text) || current.lang;
   const config = settings(current.options), recall = recallMessage(text, current.turns, current.lang);
   current.turns.push({ role: 'user', text, at: Date.now() }); current.draft = '';
-  const result = !recall && config.calculator ? calculate(text, current.lang) : null;
-  if (recall || result || unsupportedOutput(text)) {
-    const tool = recall ? 'recall' : result ? 'calculator' : 'language';
-    current.turns.push({ role: 'assistant', text: recall?.text || result?.text || languageNotice[current.lang], sources: recall?.sources, tool, at: Date.now() });
-    save(); paint(); status(current, result ? 'Calculated on this device.' : recall ? 'Searched this session.' : 'Response language setting.');
+  if (recall) {
+    current.turns.push({ role: 'assistant', text: recall.text, sources: recall.sources, tool: 'recall', at: Date.now() });
+    save(); paint(); status(current, 'Searched this session.');
     return;
   }
   const answer = { role: 'assistant', text: '', at: Date.now() };
   current.turns.push(answer); save(); paint(); generate(current, answer, config);
 };
+// One line per thing Franok decides to do, with a miniature of what comes back; pressing one sends it.
+const key = (id) => { const k = document.createElement('span'); k.className = 'mini key'; k.append(icon(id)); return k; };
+const figure = (text, unit) => { const n = document.createElement('span'); n.className = 'mini num'; n.textContent = text; if (unit) { const u = document.createElement('small'); u.textContent = unit; n.append(u); } return n; };
+const stack = (cls, ...heights) => { const n = document.createElement('span'); n.className = 'mini ' + cls; for (const h of heights) { const i = document.createElement('i'); i.style.setProperty('--h', h); n.append(i); } return n; };
+for (const [kind, text, mini] of [
+  ['explain', 'Why is the sky blue?', () => key('f-paragraph')], ['steps', 'Kahve nasıl demlenir?', () => key('f-steps')],
+  ['compute', '18 × 24 + 7', () => figure('439')], ['chart', 'Bar chart: tea 12, coffee 30, juice 7', () => stack('bars', 0.4, 1, 0.23)],
+  ['design', 'Design a poster for a jazz night', () => { const n = figure('J'); n.className = 'mini poster'; return n; }],
+  ['convert', '5 km to miles', () => figure('3.107', 'mi')], ['timer', 'Set a timer for 3 minutes', () => figure('3:00')]]) {
+  const li = document.createElement('li'), b = document.createElement('button'), tag = document.createElement('b'), line = document.createElement('span'), shown = mini();
+  shown.setAttribute('aria-hidden', 'true');
+  b.type = 'button'; tag.textContent = kind; line.textContent = text; b.append(tag, line, shown); li.append(b); $('starts').append(li);
+  b.onclick = () => { $('draft').value = current.draft = text; $('composer').requestSubmit(); };
+}
 $('draft').oninput = () => {
   current.draft = $('draft').value;
   if (!sessions.includes(current)) { save(); history(); flags(); }
@@ -336,14 +452,13 @@ $('draft').onkeydown = (e) => {
 };
 $('stop').onclick = stop;
 $('new').onclick = () => { current = make(); save(); changeView('chat'); paint(); $('draft').focus(); };
-$('lang').onchange = () => { current.lang = $('lang').value; current.languageChosen = true; save(); };
 $('menu').onclick = () => menu(!document.body.classList.contains('menu'));
 $('closemenu').onclick = $('shade').onclick = () => menu(false, true);
 $('filter').oninput = history;
-document.querySelectorAll('[data-view], .brand').forEach((b) => {
+document.querySelectorAll('.rail [data-view], .brand').forEach((b) => {
   b.onclick = (e) => { e.preventDefault(); changeView(b.dataset.view || 'chat'); };
 });
-let searchWorker, searchTimer, sequence = 0, jump = null;
+let searchTimer, sequence = 0, jump = null;
 function showMatches(q, hits) {
   const list = $('matches'); list.replaceChildren();
   if (q && !hits.length) list.textContent = 'No matching turns.';
@@ -360,37 +475,53 @@ function search() {
   const requestId = ++sequence, q = $('query').value.trim(); clearTimeout(searchTimer);
   showMatches(q, q ? retrieve(current.turns, q, 20, current.lang) : []);
   $('searchStatus').textContent = '';
-  if (!q || !semanticSearchReady || !$('semanticSearch').checked) return;
+  if (!q || !meaning || !$('semanticSearch').checked) return;
   $('searchStatus').textContent = 'Searching by meaning…';
-  searchTimer = setTimeout(() => {
-    if (!searchWorker) {
-      searchWorker = new Worker(new URL('./search-worker.mjs', import.meta.url), { type: 'module' });
-      const fail = () => { $('searchStatus').textContent = 'Meaning search is unavailable. Word matches are shown.'; };
-      searchWorker.onerror = () => { fail(); searchWorker.terminate(); searchWorker = null; };
-      searchWorker.onmessage = ({ data }) => {
-        if (data.sequence !== sequence || !$('search').open) return;
-        if (data.error) { fail(); return; }
-        showMatches($('query').value.trim(), data.matches); $('searchStatus').textContent = data.matches.length + ' results from this session.';
-      };
-      searchWorker.postMessage({ turns: current.turns.map(({ text }) => ({ text })), spec: release.search });
-    }
-    searchWorker.postMessage({ sequence: requestId, query: q, lang: current.lang });
+  searchTimer = setTimeout(async () => {
+    try {
+      const hits = await meaning.search(current.turns, q, 20, current.lang);
+      if (requestId !== sequence || !$('search').open) return;
+      showMatches(q, hits); $('searchStatus').textContent = hits.length + ' results from this session.';
+    } catch { if (requestId === sequence) $('searchStatus').textContent = 'The model is busy. Word matches are shown.'; }
   }, 160);
 }
 $('find').onclick = () => {
+  $('semanticField').hidden = !meaning;
   $('query').value = ''; search(); $('search').showModal(); $('query').focus();
-  if (release.search && !semanticSearchReady) tokenizer().then((tok) => {
-    semanticSearchReady = tok.pieces.length === release.search.vocab;
-    $('semanticField').hidden = !semanticSearchReady;
-  }).catch(() => { /* Word search does not need the tokenizer. */ });
 };
 $('query').oninput = $('semanticSearch').onchange = search;
 $('search').addEventListener('close', () => {
-  ++sequence; clearTimeout(searchTimer); searchWorker?.terminate(); searchWorker = null;
+  ++sequence; clearTimeout(searchTimer);
   const target = jump;
   jump = null;
   if (target !== null) setTimeout(() => highlight(target), 0);
 });
+// Inside: read one message with the real circuits and show what each of them returned.
+$('read-form').onsubmit = async (event) => {
+  event.preventDefault();
+  const text = $('readText').value.trim(), info = $('readInfo');
+  if (!text) return;
+  if (job) { info.textContent = 'Wait for the current model task to finish.'; return; }
+  job = {}; flags(); info.textContent = 'Reading…';
+  try {
+    await tokenizer();
+    await load((value) => { info.textContent = value; });
+    if (!planNames || !meaning) throw Error('These weights carry no Plan and Sense circuits.');
+    const sensed = await request({ type: 'sense', id: ++senseCalls, rows: [senseIds(tok, text)] }, 'sensed');
+    const lang = sensed.lang[1] > sensed.lang[0] ? 'tr' : 'en';
+    const { ids } = buildPrompt(tok, [{ role: 'user', text }], lang, {});
+    let plan;
+    await request({ type: 'generate', session: scratch, ids, maxTokens: 8, temperature: 0, topP: 1,
+      hold: { decision: planNames.decision.map((_, i) => i), min: 0 } }, 'done', (kind, d) => { if (kind === 'plan') plan = readPlan(d, planNames); });
+    if (!plan) throw Error('The model returned no plan.');
+    const { pieces } = split(text);
+    $('read-sense').replaceChildren(bars([{ title: 'language', names: ['english', 'turkish'], p: Array.from(sensed.lang), top: lang === 'tr' ? 'turkish' : 'english' }]));
+    $('read-pick').replaceChildren(picked(pieces, tags(plan, pieces)));
+    $('read-plan').replaceChildren(planBars({ ...plan, decision: plan.decision, p: plan.p }, planNames));
+    $('readout').hidden = false; info.textContent = '';
+  } catch (error) { info.textContent = error.message || 'The local model could not finish.'; }
+  finally { job = null; flags(); }
+};
 function fillPrefs(o) {
   $('sysprompt').value = o.system || defaults[current.lang];
   $('temp').value = o.temperature; $('topp').value = o.topP;
@@ -427,14 +558,15 @@ document.querySelectorAll('[data-close]').forEach((b) => (b.onclick = () => b.cl
 document.addEventListener('keydown', (e) => {
   if (e.key === 'Escape' && document.body.classList.contains('menu')) menu(false, true);
   if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k' && !document.querySelector('dialog[open]')) {
-    e.preventDefault(); if (innerWidth <= 650) menu(true); else $('filter').focus();
+    e.preventDefault(); menu(true);
   }
 });
 function theme(value) {
   document.documentElement.dataset.theme = value;
   $('theme').setAttribute('aria-label', value === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
+  document.querySelector('meta[name=theme-color]').content = value === 'dark' ? '#061b53' : '#f3f6f9';
 }
-theme(localStorage.getItem('franok.theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'));
+theme(localStorage.getItem('franok.theme') || 'light');
 $('theme').onclick = () => {
   const value = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
   localStorage.setItem('franok.theme', value); theme(value);

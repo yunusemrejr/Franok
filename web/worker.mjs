@@ -1,8 +1,8 @@
-import { createEngine } from './engine.mjs';
+import { checkPlanForce, createEngine, PLAN_CLASSES } from './engine.mjs';
 import { Tokenizer } from './tokenizer.mjs';
 import { sampleToken } from './sampling.mjs';
 
-const END = 2;
+const END = 2, USER = 3, ASSISTANT = 4;
 const ECHO_THRESHOLD = 0.3;
 const KEPT_SESSIONS = 3;
 const PREFILL_CHUNK = 16;
@@ -77,15 +77,15 @@ const load = (format) => (loading ||= fetchModel(format).catch((e) => ((loading 
 
 const startsWith = (ids, prefix) => prefix.length <= ids.length && prefix.every((id, i) => id === ids[i]);
 
-function remember(session, tokens, snap) {
+function remember(session, tokens, snap, held) {
   const older = (stored.get(session) ?? []).filter((e) => e.tokens.length < tokens.length && startsWith(tokens, e.tokens)).slice(-1);
   stored.delete(session);
-  stored.set(session, [...older, { tokens, snap }]);
+  stored.set(session, [...older, { tokens, snap, held }]);
   while (stored.size > KEPT_SESSIONS) stored.delete(stored.keys().next().value);
 }
 // Keeps whatever the engine holds for its session before the engine is reused.
 function park() {
-  if (live?.tokens && engine.position) remember(live.session, live.tokens.slice(), engine.snapshot());
+  if (live?.tokens && engine.position) remember(live.session, live.tokens.slice(), engine.snapshot(), live.held);
   live = null;
 }
 
@@ -115,15 +115,30 @@ function checkIds(ids) {
     throw Error('The prompt contains an invalid token.');
 }
 
-// Chooses the cheapest state to continue from and returns how many leading tokens it already covers.
-function resume(session, ids) {
-  if (live?.session === session && live.tokens && live.tokens.length < ids.length && startsWith(ids, live.tokens)) return live.tokens.length;
-  const entry = (stored.get(session) ?? []).findLast((e) => e.tokens.length < ids.length && startsWith(ids, e.tokens));
-  if (live?.session !== session) park();
+function checkHold(hold) {
+  if (hold === undefined) return;
+  const count = engine.hasPlan ? (engine.planSizes.get('decision') ?? 0) : PLAN_CLASSES.decision.length;
+  if (!hold || !Array.isArray(hold.decision) || !Number.isFinite(hold.min) || hold.min < 0 || hold.min > 1 ||
+      [...hold.decision].some((i) => !Number.isInteger(i) || i < 0 || i >= count))
+    throw Error('Invalid Plan hold condition.');
+}
+
+// A held prompt owns the logits for its final ASSISTANT, even when its session is parked.
+function resume(session, ids, force) {
+  const current = live?.session === session ? live : null;
+  const entries = stored.get(session) ?? [];
+  const exactHeld = (e) => e?.held && e.tokens?.length === ids.length && startsWith(ids, e.tokens);
+  const held = exactHeld(current) ? current : entries.findLast(exactHeld);
+  const sameForce = held && [...engine.planSizes.keys()].every((head) => held.held.plan.forced[head] === force[head]);
+  if (sameForce && held === current) return ids.length;
+  if (!held && current?.tokens && current.tokens.length < ids.length && startsWith(ids, current.tokens)) return current.tokens.length;
+  // When an override changes, replay the prompt exactly as a fresh run, without inheriting earlier overrides.
+  const entry = sameForce ? held : held ? null : entries.findLast((e) => e.tokens.length < ids.length && startsWith(ids, e.tokens));
+  if (!current) park();
   live = null;
   if (entry) {
     engine.restore(entry.snap);
-    live = { session, tokens: entry.tokens.slice() };
+    live = { session, tokens: entry.tokens.slice(), held: sameForce ? entry.held : undefined };
     return entry.tokens.length;
   }
   engine.reset();
@@ -131,15 +146,22 @@ function resume(session, ids) {
   return 0;
 }
 
-async function generate({ session, ids, maxTokens, temperature, topP, seed }) {
+async function generate({ session, ids, maxTokens, temperature, topP, seed, force, hold }) {
   checkIds(ids);
+  const overrides = checkPlanForce(force, engine.hasPlan ? engine.planSizes : undefined);
+  checkHold(hold);
+  if (Object.keys(overrides).length && (!engine.hasPlan || ids.at(-1) !== ASSISTANT))
+    throw Error('Plan overrides require a Plan model and a prompt ending in ASSISTANT.');
   const options = { temperature: Math.min(1.5, Math.max(0, +temperature || 0)), topP: Math.min(1, Math.max(0.15, +topP || 0.89)) };
   const limit = Math.max(1, Math.min(4096, Math.floor(+maxTokens) || 80));
   const random = Number.isFinite(seed) ? seeded(seed) : Math.random;
-  const reused = resume(session, ids);
+  const reused = resume(session, ids, overrides);
   const total = ids.length - reused;
   const tail = ids.length - 1;
-  let logits;
+  // Only an exact continuation may use retained logits; a longer prompt gets a new final ASSISTANT.
+  const retained = total === 0 ? live.held : null;
+  live.held = undefined;
+  let logits = retained?.logits;
   for (let at = reused; at < tail && !stopped; ) {
     const to = Math.min(at + PREFILL_CHUNK, tail);
     engine.feed(ids.slice(at, to));
@@ -148,22 +170,40 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed }) {
     tell('prefill', { done: at - reused, total });
     await breathe();
   }
-  if (!stopped) {
+  if (total && !stopped) {
     // Kept without the final token, so a regenerated or extended prompt resumes from it.
     if (tail > reused) remember(session, live.tokens.slice(), engine.snapshot());
+    engine.setPlanForce(overrides);
     logits = engine.feed([ids[tail]], true);
     live.tokens.push(ids[tail]);
     tell('prefill', { done: total, total });
   }
+  let plan = retained?.plan;
+  if (!stopped && !plan && ids[tail] === ASSISTANT) {
+    const current = engine.lastPlan();
+    if (current) {
+      const { register, active, ...event } = current;
+      const user = ids.lastIndexOf(USER);
+      plan = { ...event, pick: user < 0 ? [] : engine.lastPick().slice(0, tail - user - 1) };
+    }
+  }
+  if (!stopped && plan) tell('plan', plan);
+  const decision = plan?.decision;
+  const shouldHold = decision && hold?.decision.includes(decision.top) && decision.p[decision.top] >= hold.min;
   const decoder = new TextDecoder();
   const generated = [];
   const began = performance.now();
   let reason = 'limit';
-  if (stopped) reason = 'stop';
-  else
+  if (stopped) {
+    reason = 'stop';
+    live.held = retained ?? undefined;
+  } else if (shouldHold) {
+    reason = 'held';
+    live.held = retained ?? { logits: Float32Array.from(logits), echo: engine.lastEcho(), plan };
+  } else
     for (let i = 0; i < limit; i++) {
       const id = sampleToken(logits, generated, options, random);
-      const echo = engine.lastEcho().reduce((best, e) => (!best || e.weight > best.weight ? e : best), null);
+      const echo = (i === 0 && retained ? retained.echo : engine.lastEcho()).reduce((best, e) => (!best || e.weight > best.weight ? e : best), null);
       if (id === END) {
         engine.step(id, false);
         live.tokens.push(id);
@@ -201,7 +241,7 @@ function snapshot(session) {
   let snap;
   if (live?.session === session) {
     snap = engine.snapshot();
-    if (live.tokens) remember(session, live.tokens.slice(), snap.slice(0));
+    if (live.tokens) remember(session, live.tokens.slice(), snap.slice(0), live.held);
   } else if (stored.get(session)) snap = stored.get(session).at(-1).snap.slice(0);
   else throw Error('This session has no state to save.');
   tell('snapshot', { session, bytes: snap, position: new Uint32Array(snap, 0, 3)[2] }, [snap]);
@@ -251,6 +291,19 @@ function trace({ ids }) {
   tell('traced', { steps });
 }
 
+function sense({ id, rows }) {
+  const width = engine.senseWidth;
+  if (!width) throw Error('The loaded model does not support Sense.');
+  if (!Array.isArray(rows)) throw Error('Sense rows must be a list.');
+  const vectors = new Float32Array(rows.length * width), lang = new Float32Array(rows.length * 2);
+  for (let i = 0; i < rows.length; i++) {
+    const row = engine.sense(rows[i]);
+    vectors.set(row.vector, i * width);
+    lang.set(row.lang, i * 2);
+  }
+  tell('sensed', { id, width, vectors, lang }, [vectors.buffer, lang.buffer]);
+}
+
 onmessage = async ({ data }) => {
   if (data.type === 'stop') {
     stopped = true;
@@ -260,7 +313,8 @@ onmessage = async ({ data }) => {
   try {
     await load(data.format);
     const { info } = engine;
-    if (data.type === 'load') return tell('ready', { format: info.format, relaxed: info.relaxed, threads: info.threads, params: info.params, bytes: info.bytes });
+    if (data.type === 'load') return tell('ready', { format: info.format, relaxed: info.relaxed, threads: info.threads, params: info.params, bytes: info.bytes, plan: PLAN_CLASSES, sense: !!engine.senseWidth });
+    if (data.type === 'sense') return sense(data);
     if (busy) throw Error('The model is busy.');
     owned = busy = true;
     stopped = false;
@@ -271,7 +325,7 @@ onmessage = async ({ data }) => {
     else if (data.type === 'trace') trace(data);
     else throw Error('Unknown request ' + data.type + '.');
   } catch (e) {
-    tell('error', { message: e.message || String(e) });
+    tell('error', { message: e.message || String(e), ...(data?.type === 'sense' ? { id: data.id } : {}) });
   } finally {
     if (owned) busy = false;
   }

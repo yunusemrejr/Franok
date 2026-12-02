@@ -159,17 +159,6 @@ def publish(args, mapping, formats, base_sha, run, version, stale=()):
             sha256=checksum(folder / "head.safetensors"),
             **{k: config[k] for k in ("width", "hidden", "max_span", "threshold")},
         )
-    search = None
-    if args.search:
-        cfg = json.loads((args.search / "recall.json").read_text())
-        if checksum(args.search / "recall.bin") != cfg["sha256"]:
-            raise ValueError("Search weights disagree with their training export")
-        for f in ("recall.bin", "recall.json", "training.json"):
-            mapping["search/" + f] = args.search / f
-        search = {
-            k: cfg[k] for k in ("format", "width", "vocab", "maxTokens", "sha256")
-        }
-        search["url"] = "./recall.bin"
     for k, manifest in [("q4", "model.json"), ("q8", "model-q8.json")]:
         path = export / ("model." + k)
         data = json.loads((export / manifest).read_text())
@@ -207,8 +196,6 @@ def publish(args, mapping, formats, base_sha, run, version, stale=()):
         shutil.copyfile(
             run / "reader/head.safetensors", ROOT / "web/reader.safetensors"
         )
-    if search:
-        shutil.copyfile(args.search / "recall.bin", ROOT / "web/recall.bin")
     for record in formats.values():
         record["url"] = (
             f"https://huggingface.co/{REPO}/resolve/{info.oid}/" + record.pop("file")
@@ -236,8 +223,6 @@ def publish(args, mapping, formats, base_sha, run, version, stale=()):
             youtube="https://youtu.be/XtNThi_pBjM",
         ),
     )
-    if search:
-        release["search"] = search
     if reader:
         release["reader"] = reader
     (ROOT / "web/release.json").write_text(json.dumps(release, indent=2) + "\n")
@@ -246,7 +231,7 @@ def publish(args, mapping, formats, base_sha, run, version, stale=()):
 
 def stage_echo(args):
     from tests.check_release import (
-        FORMATS, RETIRED_FILES, VERSION, WEB_FILES, check_search, model_url, read_exports, read_json, require,
+        FORMATS, RETIRED_FILES, VERSION, WEB_FILES, model_url, read_exports, read_json, require,
     )
     import math
     import re
@@ -255,6 +240,8 @@ def stage_echo(args):
     require(re.fullmatch(r"[0-9a-f]{40}", args.revision), 'Expected a 40-character HF commit SHA')
     require(math.isfinite(args.tokens_per_second) and args.tokens_per_second > 0,
             'Expected positive benchmark tokens/s')
+    require(math.isfinite(args.hold) and 0 <= args.hold <= 1,
+            'Expected a Plan hold threshold in 0..1')
     require(all(x.strip() and x.strip().upper() != 'TODO' for x in (args.device, args.evaluation_summary)),
             'Expected a benchmark device and evaluation summary')
     url = urlsplit(args.evaluation_url)
@@ -262,26 +249,27 @@ def stage_echo(args):
             'Expected a public HTTPS evaluation URL')
     manifests, parameters = read_exports(args.export)
     release = read_json(ROOT / 'web/release.json')
-    require(release['version'] == VERSION, 'Wrong source web release version')
     require(len(read_json(ROOT / 'web/tokenizer.json')['model']['vocab']) + len(
         read_json(ROOT / 'web/tokenizer.json')['added_tokens']) == manifests['q4']['config']['vocab'],
         'Tokenizer vocabulary does not match the model')
     for file in WEB_FILES:
         require((ROOT / 'web' / file).is_file(), f'Missing source web file {file}')
-    check_search(ROOT / 'web', release, manifests['q4']['config']['vocab'])
     ignored = (*RETIRED_FILES, 'installer.json')
     shutil.copytree(ROOT / 'web', args.web, ignore=shutil.ignore_patterns(*ignored))
     for kind in FORMATS:
         name = f'model-{kind}.json'
         shutil.copyfile(args.export / name, args.web / name)
     release.pop('reader', None)
+    release.pop('search', None)
     deb = f'franok_{VERSION}_amd64.deb'
     release.update(
+        version=VERSION,
         revision=args.revision,
         architectureWindow=manifests['q4']['config']['window'],
         parameters=parameters,
         benchmark={'tokensPerSecond': args.tokens_per_second, 'device': args.device},
         evaluation={'summary': args.evaluation_summary, 'url': args.evaluation_url},
+        plan={'hold': args.hold},
         formats={kind: dict(manifest=f'./model-{kind}.json', bytes=m['bytes'], sha256=m['sha256'],
                             url=model_url(args.revision, kind)) for kind, m in manifests.items()},
         installer=dict(file=deb, version=VERSION,
@@ -375,6 +363,7 @@ def echo_cli():
     stage.add_argument('--device', required=True)
     stage.add_argument('--evaluation-summary', required=True)
     stage.add_argument('--evaluation-url', required=True)
+    stage.add_argument('--hold', type=float, required=True)
     seal = commands.add_parser('seal-echo')
     seal.add_argument('web', type=Path)
     seal.add_argument('deb', type=Path)
@@ -415,11 +404,6 @@ if __name__ == "__main__":
         "--revision",
         default="main",
         help="Publish experimental weights to a separate branch without activating the app",
-    )
-    p.add_argument(
-        "--search",
-        type=Path,
-        help="Directory containing the trained bilingual session-search export",
     )
     p.add_argument("--run", type=Path, default=ROOT / "work/v2/run")
     p.add_argument("--export", type=Path, default=ROOT / "work/v2/export")

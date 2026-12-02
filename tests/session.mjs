@@ -15,18 +15,6 @@ assert.equal(calculate('1/0', 'en').text, 'Division by zero is undefined.');
 for (const q of ['five plus one', '1 2 + 1', 'What is 2+2 for my plan?', '2..2+3'])
   assert.equal(calculate(q, 'en'), null);
 
-import { unsupportedOutput } from '../web/language.mjs';
-for (const msg of ['Please respond in Spanish.', 'Write a poem in Japanese', 'Bunu Fransızcaya çevir.'])
-  assert.equal(unsupportedOutput(msg), true);
-for (const msg of [
-  'Tell me about coffee made in French presses.',
-  'Translate French into Turkish.',
-  'What does the French word café mean?',
-  'Please respond in English.',
-  'Almanca konuşma.',
-])
-  assert.equal(unsupportedOutput(msg), false);
-
 const archive = Array.from({ length: 1000 }, () => ({ role: 'user', text: 'An ordinary note.' }));
 archive[6] = { role: 'user', text: 'Çay kutusunun etiketi ZÜMRÜT-719.' };
 archive[997] = { role: 'assistant', text: 'ZÜMRÜT-333' };

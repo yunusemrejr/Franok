@@ -8,7 +8,7 @@ const svg = (name, attrs) => {
 const piece = (tok, id) => ({ 1: 'Start', 2: 'End', 5: 'EN', 6: 'TR' })[id] || tok.decode([id]).trim() || 'Space';
 const percent = new Intl.NumberFormat('en', { style: 'percent', maximumFractionDigits: 2 }).format;
 const probability = (v) => Number.isFinite(v) && v >= 0 && v <= 1;
-const grid = 8, pitch = 48;
+const grid = 8, pitch = 64, cell = 12;
 const preview = ['4', '2', '.', '…', '4', '2', '.'];
 const previewNote = 'Illustration. Run trace to see model values.';
 
@@ -29,16 +29,17 @@ export function bindDiagram({ tokenizer, run, windowSize }) {
   const submit = $('run-trace'), predict = $('predictPiece'), prediction = $('predictionNote'), info = $('traceInfo');
   const chart = $('echo-arcs'), band = $('window-band'), pieces = $('tracePieces'), odds = $('pieceOdds');
   const rail = $('trace-rail'), matrix = $('delta-matrix'), scrubber = $('trace-scrubber'), resultBox = $('trace-result');
-  const cells = Array.from({ length: grid * grid }, (_, i) => svg('rect', {
-    x: 5 + i % grid * 12, y: 5 + Math.floor(i / grid) * 12, width: 10, height: 10, class: 'delta-cell',
+  const cells = Array.from({ length: grid * grid }, (_, i) => svg('circle', {
+    cx: 10 + i % grid * cell, cy: 10 + Math.floor(i / grid) * cell, r: 1, class: 'delta-cell',
   }));
-  matrix.append(...cells, svg('path', { d: 'M2 9V2H9M95 2H102V9M102 95V102H95M9 102H2V95', class: 'delta-frame' }));
+  matrix.append(...cells);
 
   function setTape(text, live) {
     labels = text;
     $('trace-tape').style.setProperty('--pieces', labels.length);
+    $('trace-tape').style.setProperty('--pitch', pitch + 'px');
     chart.setAttribute('viewBox', `0 0 ${labels.length * pitch} 110`);
-    band.setAttribute('viewBox', `0 0 ${labels.length * pitch} 23`);
+    band.setAttribute('viewBox', `0 0 ${labels.length * pitch} 24`);
     pieces.replaceChildren(...labels.map((label, i) => {
       const node = document.createElement(live ? 'button' : 'span');
       node.textContent = label;
@@ -52,23 +53,23 @@ export function bindDiagram({ tokenizer, run, windowSize }) {
   }
 
   function draw(index, start, hits, delta, live) {
-    const x = (p) => (p + .5) * pitch, width = labels.length * pitch;
+    const x = (p) => (p + .5) * pitch;
     const at = x(index);
-    const marks = [svg('path', { d: `M0 106H${width}`, class: 'trace-baseline' })];
+    const arcs = [], drops = [];
     const matches = new Set(), values = new Set();
     for (const [value, weight] of hits) {
       const match = value - 1, from = x(match), to = x(value);
-      const lift = Math.min(100, 32 + Math.sqrt(index - match) * 24);
+      const lift = Math.min(98, 32 + Math.sqrt(index - match) * 24);
       matches.add(match); values.add(value);
-      marks.push(svg('path', { d: `M${at} 105C${at} ${105 - lift} ${from} ${105 - lift} ${from} 105`,
-        class: 'trace-arc', 'stroke-width': 1 + Math.min(1, weight) * 2.5 }),
-      svg('path', { d: `M${from} 98v7h${to - from}m-5 -4l5 4l-5 4`, class: 'trace-value-link' }),
-      svg('circle', { cx: from, cy: 105, r: 3, class: 'trace-match-dot' }));
+      arcs.push(svg('path', { d: `M${at} 100C${at} ${100 - lift} ${from} ${100 - lift} ${from} 100`,
+        class: 'trace-arc', 'stroke-width': 2.5 + Math.min(1, weight) * 6 }));
+      drops.push(svg('circle', { cx: from, cy: 100, r: 7, class: 'trace-match-dot' }),
+        svg('circle', { cx: to, cy: 100, r: 7, class: 'trace-value-dot' }));
     }
-    marks.push(svg('path', { d: `M${at} 96v10`, class: 'trace-head' }));
-    chart.replaceChildren(...marks);
-    const left = start * pitch + 3, right = (index + 1) * pitch - 3;
-    band.replaceChildren(svg('path', { d: `M${left} 4v8H${right}V4M${at} 12v8`, class: 'trace-window-line' }));
+    drops.push(svg('circle', { cx: at, cy: 100, r: 8, class: 'trace-head' }));
+    chart.replaceChildren(...arcs, ...drops);
+    const left = start * pitch + 8, right = (index + 1) * pitch - 8;
+    band.replaceChildren(svg('path', { d: `M${left} 13Q${(left + right) / 2} 10 ${right} 12`, class: 'trace-window-line' }));
     for (const [pos, node] of Array.from(pieces.children).entries()) {
       node.dataset.state = pos === index ? 'current' : pos >= start && pos < index ? 'window' : 'other';
       node.toggleAttribute('data-match', matches.has(pos));
@@ -82,9 +83,9 @@ export function bindDiagram({ tokenizer, run, windowSize }) {
     matrix.toggleAttribute('data-measured', Boolean(delta));
     for (const [i, cell] of cells.entries()) {
       const col = i % grid, row = Math.floor(i / grid);
-      const opacity = delta ? .12 + .88 * Math.sqrt(delta[i] / (peak || 1)) :
+      const share = delta ? delta[i] / (peak || 1) :
         (col === 3 && row === 4) ? 1 : (col === 3 || row === 4) ? .48 : .15;
-      cell.setAttribute('opacity', opacity);
+      cell.setAttribute('r', (.9 + 4.3 * Math.sqrt(share)).toFixed(2));
     }
   }
 
@@ -168,11 +169,11 @@ export function bindDiagram({ tokenizer, run, windowSize }) {
       prediction.textContent = 'Actual next token: ' + labels[index + 1] + ' · ' + percent(result.target.p);
       for (const row of result.top) {
         if (!row || !probability(row.p) || !Number.isInteger(row.id) || row.id < 0 || row.id >= tok.pieces.length) continue;
-        const li = document.createElement('li'), label = document.createElement('span'), meter = document.createElement('meter'), value = document.createElement('span');
+        const li = document.createElement('li'), label = document.createElement('span'), drop = document.createElement('i'), value = document.createElement('span');
         label.className = 'piece-label'; label.textContent = piece(tok, row.id);
-        meter.max = 1; meter.value = row.p; meter.setAttribute('aria-hidden', 'true');
+        drop.className = 'piece-drop'; drop.style.setProperty('--d', Math.sqrt(row.p).toFixed(3)); drop.setAttribute('aria-hidden', 'true');
         value.className = 'piece-percent'; value.textContent = percent(row.p);
-        li.append(label, meter, value); odds.append(li);
+        li.append(label, drop, value); odds.append(li);
       }
     } catch (error) { if (stillHere()) prediction.textContent = error.message || 'Prediction failed.'; }
     finally { running = false; submit.disabled = false; predict.disabled = !Number.isInteger(ids[selected + 1]); }

@@ -29,6 +29,13 @@ async function smoke(format, wasm, useRelaxed, options = {}) {
     assert.equal(engine.info.relaxed, useRelaxed);
     assert.equal(engine.info.params, release.parameters);
     assert.equal(engine.info.bytes, release.formats[format].bytes);
+    const { config } = engine.info;
+    const sense = engine.sense([1, ...tokenizer.encode('Hello, merhaba.')]);
+    assert.equal(sense.vector.length, config.sense_width, `${format}: wrong Sense width`);
+    assert(sense.vector.every(Number.isFinite) && sense.vector.some((value) => value !== 0),
+      `${format}: empty Sense vector`);
+    assert.equal(sense.lang.length, 2);
+    assert(Math.abs(sense.lang[0] + sense.lang[1] - 1) < 1e-4, `${format}: Sense language probabilities`);
     for (const id of ids.slice(0, -1)) engine.step(id, false);
     const snapshot = engine.snapshot();
     const last = ids.at(-1);
@@ -42,7 +49,19 @@ async function smoke(format, wasm, useRelaxed, options = {}) {
     engine.restore(snapshot);
     assert.equal(engine.position, ids.length - 1);
     assert.deepEqual(engine.step(last), logits, `${format}: snapshot replay differs`);
-    console.log(`${format}: ${useRelaxed ? 'relaxed' : 'baseline'} WASM (${engine.info.threads} threads), finite logits, Echo and snapshot replay verified`);
+    engine.reset();
+    let plan = null;
+    for (const id of [1, 3, ...tokenizer.encode('Hello, merhaba.'), 2, 4]) {
+      engine.step(id, false);
+      plan = engine.lastPlan();
+    }
+    assert(plan, `${format}: Plan circuit produced no decision`);
+    for (const [i, head] of ['intent', 'decision', 'format', 'length', 'tone'].entries()) {
+      assert.equal(plan[head].p.length, config.plan_heads[i], `${format}: wrong ${head} width`);
+      assert(Math.abs(plan[head].p.reduce((a, b) => a + b, 0) - 1) < 1e-3,
+        `${format}: ${head} probabilities do not sum to one`);
+    }
+    console.log(`${format}: ${useRelaxed ? 'relaxed' : 'baseline'} WASM (${engine.info.threads} threads), finite logits, Plan, Sense, Echo and snapshot replay verified`);
     return logits;
   } finally {
     engine.dispose();

@@ -1,5 +1,5 @@
-// Decode and prefill speed of the WASM runtime on a random-weight, full-size Franok 0.6 export.
-// Usage (repo root): node tools/benchmark_wasm.mjs [--repeat 3] [--positions 32,1000,20000] [--dir DIR]
+// Decode and prefill speed of the WASM runtime on a random-weight, full-size Franok export.
+// Usage (repo root): node tools/benchmark_wasm.mjs [--repeat 3] [--positions 32,1000,20000] [--threads 1] [--chat 1] [--dir DIR]
 // Medians drift on a busy machine, so the best window and the load average are printed beside them.
 // The export is built once with the repo exporter and reused from DIR (default: the system temp folder).
 import { execFileSync } from 'node:child_process';
@@ -12,7 +12,7 @@ const args = Object.fromEntries(process.argv.slice(2).reduce((pairs, a, i, all) 
 const repeat = Number(args.repeat ?? 3);
 const threads = Number(args.threads ?? 1);
 const positions = (args.positions ?? '32,1000,20000').split(',').map(Number);
-const dir = args.dir ?? path.join(os.tmpdir(), 'franok-bench-06');
+const dir = args.dir ?? path.join(os.tmpdir(), 'franok-bench-07');
 const root = path.resolve(import.meta.dirname, '..');
 const WINDOW = 64;
 
@@ -36,7 +36,10 @@ if (!fs.existsSync(path.join(dir, 'model.q4')) || !fs.existsSync(path.join(dir, 
 }
 
 const median = (a) => [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)];
-const ids = Array.from({ length: Math.max(...positions) + WINDOW * 8 }, (_, i) => 16 + (((i % 700) * 2654435761) >>> 7) % 5000);
+// With --chat 1, decode inside replies so the Plan register is active in the measured windows.
+const markers = new Map([[0, 1], [1, 5], [2, 3], [10, 2], [11, 4], [98, 2], [99, 3], [104, 2], [105, 4], [222, 2]]);
+const ids = Array.from({ length: Math.max(...positions) + WINDOW * 8 }, (_, i) =>
+  (args.chat === '1' ? markers.get(i % 224) : undefined) ?? (16 + (((i % 700) * 2654435761) >>> 7) % 5000));
 
 function advance(engine, to) {
   const from = engine.position, t = performance.now();
@@ -72,13 +75,15 @@ for (const build of ['baseline', 'relaxed']) {
       row.snapshotMB[p] = engine.snapshot().byteLength / 1e6;
       row.decode[p] = decode(engine, Math.max(repeat, 3));
     }
+    const actualThreads = engine.info.threads;
     engine.dispose();
+    if (actualThreads !== threads) throw Error(`Expected ${threads} compute threads, got ${actualThreads}.`);
     console.log(JSON.stringify({
       build, format, fileMB: +(manifest.bytes / 1e6).toFixed(1), prefillTokPerSec: Math.round(median(row.prefill)),
       decodeTokPerSec: Object.fromEntries(Object.entries(row.decode).map(([p, v]) => [p, +median(v).toFixed(1)])),
       bestDecodeTokPerSec: Object.fromEntries(Object.entries(row.decode).map(([p, v]) => [p, +Math.max(...v).toFixed(1)])),
       relaxed: engine.info.relaxed,
-      threads: engine.info.threads,
+      threads: actualThreads,
       loadAverage: os.loadavg().map((v) => +v.toFixed(1)),
       snapshotMB: Object.fromEntries(Object.entries(row.snapshotMB).map(([p, v]) => [p, +v.toFixed(2)])),
     }));
