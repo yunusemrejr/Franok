@@ -28,7 +28,7 @@ datasets:
 - sentence-transformers/parallel-sentences
 ---
 
-<img src="https://franok.yunusemrevurgun.com/franok.svg" alt="Franok logo" width="72">
+<img src="https://huggingface.co/yunusemrejr/Franok/resolve/main/releases/v0.7.0/source/web/franok.svg" alt="Franok logo" width="72">
 
 # Franok 0.7.0
 
