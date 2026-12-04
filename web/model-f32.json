@@ -1,5 +1,5 @@
 {
-  "format": "franok-echo-v2",
+  "format": "franok-echo-v3",
   "weights": "f32",
   "embed": "f32",
   "config": {
@@ -15,7 +15,7 @@
     "s_heads": 8,
     "s_kv_heads": 2,
     "s_dim": 64,
-    "window": 512,
+    "window": 1024,
     "ffn": 1408,
     "echo_heads": 2,
     "echo_dim": 64,
@@ -39,7 +39,27 @@
     ],
     "plan_pick": 4,
     "sense_width": 96,
-    "sense_tokens": 160
+    "sense_tokens": 160,
+    "sink_tokens": 16,
+    "vault_layers": [
+      3,
+      7,
+      11
+    ],
+    "vault_heads": 4,
+    "vault_kv_heads": 2,
+    "vault_dim": 64,
+    "vault_chunk": 32,
+    "vault_topk": 8,
+    "lora_adapters": 4,
+    "lora_rank": 16,
+    "lora_alpha": 16.0,
+    "lora_names": [
+      "general",
+      "reason",
+      "memory",
+      "turkish"
+    ]
   },
   "tensors": {
     "embed": {
@@ -153,8 +173,48 @@
       ],
       "type": "f32"
     },
-    "blocks.1.norm1": {
+    "blocks.0.lora.up_A": {
       "offset": 47495712,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.0.lora.up_B": {
+      "offset": 47626784,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.0.lora.down_A": {
+      "offset": 48347680,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.0.lora.down_B": {
+      "offset": 48708128,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.1.norm1": {
+      "offset": 48839200,
       "bytes": 2048,
       "shape": [
         512
@@ -162,7 +222,7 @@
       "type": "f32"
     },
     "blocks.1.norm2": {
-      "offset": 47497760,
+      "offset": 48841248,
       "bytes": 2048,
       "shape": [
         512
@@ -170,7 +230,7 @@
       "type": "f32"
     },
     "blocks.1.ffn.up": {
-      "offset": 47499808,
+      "offset": 48843296,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -179,7 +239,7 @@
       "type": "f32"
     },
     "blocks.1.ffn.down": {
-      "offset": 53266976,
+      "offset": 54610464,
       "bytes": 2883584,
       "shape": [
         512,
@@ -188,7 +248,7 @@
       "type": "f32"
     },
     "blocks.1.g.in": {
-      "offset": 56150560,
+      "offset": 57494048,
       "bytes": 4194304,
       "shape": [
         2048,
@@ -197,7 +257,7 @@
       "type": "f32"
     },
     "blocks.1.g.ba": {
-      "offset": 60344864,
+      "offset": 61688352,
       "bytes": 16384,
       "shape": [
         8,
@@ -206,7 +266,7 @@
       "type": "f32"
     },
     "blocks.1.g.conv": {
-      "offset": 60361248,
+      "offset": 61704736,
       "bytes": 24576,
       "shape": [
         4,
@@ -215,7 +275,7 @@
       "type": "f32"
     },
     "blocks.1.g.a_log": {
-      "offset": 60385824,
+      "offset": 61729312,
       "bytes": 16,
       "shape": [
         4
@@ -223,7 +283,7 @@
       "type": "f32"
     },
     "blocks.1.g.dt_bias": {
-      "offset": 60385840,
+      "offset": 61729328,
       "bytes": 16,
       "shape": [
         4
@@ -231,7 +291,7 @@
       "type": "f32"
     },
     "blocks.1.g.norm": {
-      "offset": 60385856,
+      "offset": 61729344,
       "bytes": 512,
       "shape": [
         128
@@ -239,7 +299,7 @@
       "type": "f32"
     },
     "blocks.1.g.out": {
-      "offset": 60386368,
+      "offset": 61729856,
       "bytes": 1048576,
       "shape": [
         512,
@@ -247,8 +307,48 @@
       ],
       "type": "f32"
     },
+    "blocks.1.lora.up_A": {
+      "offset": 62778432,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.1.lora.up_B": {
+      "offset": 62909504,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.1.lora.down_A": {
+      "offset": 63630400,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.1.lora.down_B": {
+      "offset": 63990848,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.2.norm1": {
-      "offset": 61434944,
+      "offset": 64121920,
       "bytes": 2048,
       "shape": [
         512
@@ -256,7 +356,7 @@
       "type": "f32"
     },
     "blocks.2.norm2": {
-      "offset": 61436992,
+      "offset": 64123968,
       "bytes": 2048,
       "shape": [
         512
@@ -264,7 +364,7 @@
       "type": "f32"
     },
     "blocks.2.ffn.up": {
-      "offset": 61439040,
+      "offset": 64126016,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -273,7 +373,7 @@
       "type": "f32"
     },
     "blocks.2.ffn.down": {
-      "offset": 67206208,
+      "offset": 69893184,
       "bytes": 2883584,
       "shape": [
         512,
@@ -282,7 +382,7 @@
       "type": "f32"
     },
     "blocks.2.g.in": {
-      "offset": 70089792,
+      "offset": 72776768,
       "bytes": 4194304,
       "shape": [
         2048,
@@ -291,7 +391,7 @@
       "type": "f32"
     },
     "blocks.2.g.ba": {
-      "offset": 74284096,
+      "offset": 76971072,
       "bytes": 16384,
       "shape": [
         8,
@@ -300,7 +400,7 @@
       "type": "f32"
     },
     "blocks.2.g.conv": {
-      "offset": 74300480,
+      "offset": 76987456,
       "bytes": 24576,
       "shape": [
         4,
@@ -309,7 +409,7 @@
       "type": "f32"
     },
     "blocks.2.g.a_log": {
-      "offset": 74325056,
+      "offset": 77012032,
       "bytes": 16,
       "shape": [
         4
@@ -317,7 +417,7 @@
       "type": "f32"
     },
     "blocks.2.g.dt_bias": {
-      "offset": 74325072,
+      "offset": 77012048,
       "bytes": 16,
       "shape": [
         4
@@ -325,7 +425,7 @@
       "type": "f32"
     },
     "blocks.2.g.norm": {
-      "offset": 74325088,
+      "offset": 77012064,
       "bytes": 512,
       "shape": [
         128
@@ -333,7 +433,7 @@
       "type": "f32"
     },
     "blocks.2.g.out": {
-      "offset": 74325600,
+      "offset": 77012576,
       "bytes": 1048576,
       "shape": [
         512,
@@ -341,8 +441,48 @@
       ],
       "type": "f32"
     },
+    "blocks.2.lora.up_A": {
+      "offset": 78061152,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.2.lora.up_B": {
+      "offset": 78192224,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.2.lora.down_A": {
+      "offset": 78913120,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.2.lora.down_B": {
+      "offset": 79273568,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.3.norm1": {
-      "offset": 75374176,
+      "offset": 79404640,
       "bytes": 2048,
       "shape": [
         512
@@ -350,7 +490,7 @@
       "type": "f32"
     },
     "blocks.3.norm2": {
-      "offset": 75376224,
+      "offset": 79406688,
       "bytes": 2048,
       "shape": [
         512
@@ -358,7 +498,7 @@
       "type": "f32"
     },
     "blocks.3.ffn.up": {
-      "offset": 75378272,
+      "offset": 79408736,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -367,7 +507,7 @@
       "type": "f32"
     },
     "blocks.3.ffn.down": {
-      "offset": 81145440,
+      "offset": 85175904,
       "bytes": 2883584,
       "shape": [
         512,
@@ -376,7 +516,7 @@
       "type": "f32"
     },
     "blocks.3.s.in": {
-      "offset": 84029024,
+      "offset": 88059488,
       "bytes": 1572864,
       "shape": [
         768,
@@ -385,7 +525,7 @@
       "type": "f32"
     },
     "blocks.3.s.qnorm": {
-      "offset": 85601888,
+      "offset": 89632352,
       "bytes": 256,
       "shape": [
         64
@@ -393,7 +533,7 @@
       "type": "f32"
     },
     "blocks.3.s.knorm": {
-      "offset": 85602144,
+      "offset": 89632608,
       "bytes": 256,
       "shape": [
         64
@@ -401,7 +541,7 @@
       "type": "f32"
     },
     "blocks.3.s.out": {
-      "offset": 85602400,
+      "offset": 89632864,
       "bytes": 1048576,
       "shape": [
         512,
@@ -409,8 +549,124 @@
       ],
       "type": "f32"
     },
+    "blocks.3.vault.norm": {
+      "offset": 90681440,
+      "bytes": 2048,
+      "shape": [
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.3.vault.q_proj": {
+      "offset": 90683488,
+      "bytes": 524288,
+      "shape": [
+        256,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.3.vault.kv_proj": {
+      "offset": 91207776,
+      "bytes": 524288,
+      "shape": [
+        256,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.3.vault.sal_proj": {
+      "offset": 91732064,
+      "bytes": 2048,
+      "shape": [
+        1,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.3.vault.qnorm": {
+      "offset": 91734112,
+      "bytes": 256,
+      "shape": [
+        64
+      ],
+      "type": "f32"
+    },
+    "blocks.3.vault.knorm": {
+      "offset": 91734368,
+      "bytes": 256,
+      "shape": [
+        64
+      ],
+      "type": "f32"
+    },
+    "blocks.3.vault.null_bias": {
+      "offset": 91734624,
+      "bytes": 16,
+      "shape": [
+        4
+      ],
+      "type": "f32"
+    },
+    "blocks.3.vault.gist_bias": {
+      "offset": 91734640,
+      "bytes": 16,
+      "shape": [
+        4
+      ],
+      "type": "f32"
+    },
+    "blocks.3.vault.out": {
+      "offset": 91734656,
+      "bytes": 524288,
+      "shape": [
+        512,
+        256
+      ],
+      "type": "f32"
+    },
+    "blocks.3.lora.up_A": {
+      "offset": 92258944,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.3.lora.up_B": {
+      "offset": 92390016,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.3.lora.down_A": {
+      "offset": 93110912,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.3.lora.down_B": {
+      "offset": 93471360,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.4.norm1": {
-      "offset": 86650976,
+      "offset": 93602432,
       "bytes": 2048,
       "shape": [
         512
@@ -418,7 +674,7 @@
       "type": "f32"
     },
     "blocks.4.norm2": {
-      "offset": 86653024,
+      "offset": 93604480,
       "bytes": 2048,
       "shape": [
         512
@@ -426,7 +682,7 @@
       "type": "f32"
     },
     "blocks.4.ffn.up": {
-      "offset": 86655072,
+      "offset": 93606528,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -435,7 +691,7 @@
       "type": "f32"
     },
     "blocks.4.ffn.down": {
-      "offset": 92422240,
+      "offset": 99373696,
       "bytes": 2883584,
       "shape": [
         512,
@@ -444,7 +700,7 @@
       "type": "f32"
     },
     "blocks.4.g.in": {
-      "offset": 95305824,
+      "offset": 102257280,
       "bytes": 4194304,
       "shape": [
         2048,
@@ -453,7 +709,7 @@
       "type": "f32"
     },
     "blocks.4.g.ba": {
-      "offset": 99500128,
+      "offset": 106451584,
       "bytes": 16384,
       "shape": [
         8,
@@ -462,7 +718,7 @@
       "type": "f32"
     },
     "blocks.4.g.conv": {
-      "offset": 99516512,
+      "offset": 106467968,
       "bytes": 24576,
       "shape": [
         4,
@@ -471,7 +727,7 @@
       "type": "f32"
     },
     "blocks.4.g.a_log": {
-      "offset": 99541088,
+      "offset": 106492544,
       "bytes": 16,
       "shape": [
         4
@@ -479,7 +735,7 @@
       "type": "f32"
     },
     "blocks.4.g.dt_bias": {
-      "offset": 99541104,
+      "offset": 106492560,
       "bytes": 16,
       "shape": [
         4
@@ -487,7 +743,7 @@
       "type": "f32"
     },
     "blocks.4.g.norm": {
-      "offset": 99541120,
+      "offset": 106492576,
       "bytes": 512,
       "shape": [
         128
@@ -495,7 +751,7 @@
       "type": "f32"
     },
     "blocks.4.g.out": {
-      "offset": 99541632,
+      "offset": 106493088,
       "bytes": 1048576,
       "shape": [
         512,
@@ -503,8 +759,48 @@
       ],
       "type": "f32"
     },
+    "blocks.4.lora.up_A": {
+      "offset": 107541664,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.4.lora.up_B": {
+      "offset": 107672736,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.4.lora.down_A": {
+      "offset": 108393632,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.4.lora.down_B": {
+      "offset": 108754080,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.5.norm1": {
-      "offset": 100590208,
+      "offset": 108885152,
       "bytes": 2048,
       "shape": [
         512
@@ -512,7 +808,7 @@
       "type": "f32"
     },
     "blocks.5.norm2": {
-      "offset": 100592256,
+      "offset": 108887200,
       "bytes": 2048,
       "shape": [
         512
@@ -520,7 +816,7 @@
       "type": "f32"
     },
     "blocks.5.ffn.up": {
-      "offset": 100594304,
+      "offset": 108889248,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -529,7 +825,7 @@
       "type": "f32"
     },
     "blocks.5.ffn.down": {
-      "offset": 106361472,
+      "offset": 114656416,
       "bytes": 2883584,
       "shape": [
         512,
@@ -538,7 +834,7 @@
       "type": "f32"
     },
     "blocks.5.g.in": {
-      "offset": 109245056,
+      "offset": 117540000,
       "bytes": 4194304,
       "shape": [
         2048,
@@ -547,7 +843,7 @@
       "type": "f32"
     },
     "blocks.5.g.ba": {
-      "offset": 113439360,
+      "offset": 121734304,
       "bytes": 16384,
       "shape": [
         8,
@@ -556,7 +852,7 @@
       "type": "f32"
     },
     "blocks.5.g.conv": {
-      "offset": 113455744,
+      "offset": 121750688,
       "bytes": 24576,
       "shape": [
         4,
@@ -565,7 +861,7 @@
       "type": "f32"
     },
     "blocks.5.g.a_log": {
-      "offset": 113480320,
+      "offset": 121775264,
       "bytes": 16,
       "shape": [
         4
@@ -573,7 +869,7 @@
       "type": "f32"
     },
     "blocks.5.g.dt_bias": {
-      "offset": 113480336,
+      "offset": 121775280,
       "bytes": 16,
       "shape": [
         4
@@ -581,7 +877,7 @@
       "type": "f32"
     },
     "blocks.5.g.norm": {
-      "offset": 113480352,
+      "offset": 121775296,
       "bytes": 512,
       "shape": [
         128
@@ -589,7 +885,7 @@
       "type": "f32"
     },
     "blocks.5.g.out": {
-      "offset": 113480864,
+      "offset": 121775808,
       "bytes": 1048576,
       "shape": [
         512,
@@ -597,8 +893,48 @@
       ],
       "type": "f32"
     },
+    "blocks.5.lora.up_A": {
+      "offset": 122824384,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.5.lora.up_B": {
+      "offset": 122955456,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.5.lora.down_A": {
+      "offset": 123676352,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.5.lora.down_B": {
+      "offset": 124036800,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.6.norm1": {
-      "offset": 114529440,
+      "offset": 124167872,
       "bytes": 2048,
       "shape": [
         512
@@ -606,7 +942,7 @@
       "type": "f32"
     },
     "blocks.6.norm2": {
-      "offset": 114531488,
+      "offset": 124169920,
       "bytes": 2048,
       "shape": [
         512
@@ -614,7 +950,7 @@
       "type": "f32"
     },
     "blocks.6.ffn.up": {
-      "offset": 114533536,
+      "offset": 124171968,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -623,7 +959,7 @@
       "type": "f32"
     },
     "blocks.6.ffn.down": {
-      "offset": 120300704,
+      "offset": 129939136,
       "bytes": 2883584,
       "shape": [
         512,
@@ -632,7 +968,7 @@
       "type": "f32"
     },
     "blocks.6.g.in": {
-      "offset": 123184288,
+      "offset": 132822720,
       "bytes": 4194304,
       "shape": [
         2048,
@@ -641,7 +977,7 @@
       "type": "f32"
     },
     "blocks.6.g.ba": {
-      "offset": 127378592,
+      "offset": 137017024,
       "bytes": 16384,
       "shape": [
         8,
@@ -650,7 +986,7 @@
       "type": "f32"
     },
     "blocks.6.g.conv": {
-      "offset": 127394976,
+      "offset": 137033408,
       "bytes": 24576,
       "shape": [
         4,
@@ -659,7 +995,7 @@
       "type": "f32"
     },
     "blocks.6.g.a_log": {
-      "offset": 127419552,
+      "offset": 137057984,
       "bytes": 16,
       "shape": [
         4
@@ -667,7 +1003,7 @@
       "type": "f32"
     },
     "blocks.6.g.dt_bias": {
-      "offset": 127419568,
+      "offset": 137058000,
       "bytes": 16,
       "shape": [
         4
@@ -675,7 +1011,7 @@
       "type": "f32"
     },
     "blocks.6.g.norm": {
-      "offset": 127419584,
+      "offset": 137058016,
       "bytes": 512,
       "shape": [
         128
@@ -683,7 +1019,7 @@
       "type": "f32"
     },
     "blocks.6.g.out": {
-      "offset": 127420096,
+      "offset": 137058528,
       "bytes": 1048576,
       "shape": [
         512,
@@ -691,8 +1027,48 @@
       ],
       "type": "f32"
     },
+    "blocks.6.lora.up_A": {
+      "offset": 138107104,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.6.lora.up_B": {
+      "offset": 138238176,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.6.lora.down_A": {
+      "offset": 138959072,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.6.lora.down_B": {
+      "offset": 139319520,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.7.norm1": {
-      "offset": 128468672,
+      "offset": 139450592,
       "bytes": 2048,
       "shape": [
         512
@@ -700,7 +1076,7 @@
       "type": "f32"
     },
     "blocks.7.norm2": {
-      "offset": 128470720,
+      "offset": 139452640,
       "bytes": 2048,
       "shape": [
         512
@@ -708,7 +1084,7 @@
       "type": "f32"
     },
     "blocks.7.ffn.up": {
-      "offset": 128472768,
+      "offset": 139454688,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -717,7 +1093,7 @@
       "type": "f32"
     },
     "blocks.7.ffn.down": {
-      "offset": 134239936,
+      "offset": 145221856,
       "bytes": 2883584,
       "shape": [
         512,
@@ -726,7 +1102,7 @@
       "type": "f32"
     },
     "blocks.7.s.in": {
-      "offset": 137123520,
+      "offset": 148105440,
       "bytes": 1572864,
       "shape": [
         768,
@@ -735,7 +1111,7 @@
       "type": "f32"
     },
     "blocks.7.s.qnorm": {
-      "offset": 138696384,
+      "offset": 149678304,
       "bytes": 256,
       "shape": [
         64
@@ -743,7 +1119,7 @@
       "type": "f32"
     },
     "blocks.7.s.knorm": {
-      "offset": 138696640,
+      "offset": 149678560,
       "bytes": 256,
       "shape": [
         64
@@ -751,7 +1127,7 @@
       "type": "f32"
     },
     "blocks.7.s.out": {
-      "offset": 138696896,
+      "offset": 149678816,
       "bytes": 1048576,
       "shape": [
         512,
@@ -759,8 +1135,124 @@
       ],
       "type": "f32"
     },
+    "blocks.7.vault.norm": {
+      "offset": 150727392,
+      "bytes": 2048,
+      "shape": [
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.7.vault.q_proj": {
+      "offset": 150729440,
+      "bytes": 524288,
+      "shape": [
+        256,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.7.vault.kv_proj": {
+      "offset": 151253728,
+      "bytes": 524288,
+      "shape": [
+        256,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.7.vault.sal_proj": {
+      "offset": 151778016,
+      "bytes": 2048,
+      "shape": [
+        1,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.7.vault.qnorm": {
+      "offset": 151780064,
+      "bytes": 256,
+      "shape": [
+        64
+      ],
+      "type": "f32"
+    },
+    "blocks.7.vault.knorm": {
+      "offset": 151780320,
+      "bytes": 256,
+      "shape": [
+        64
+      ],
+      "type": "f32"
+    },
+    "blocks.7.vault.null_bias": {
+      "offset": 151780576,
+      "bytes": 16,
+      "shape": [
+        4
+      ],
+      "type": "f32"
+    },
+    "blocks.7.vault.gist_bias": {
+      "offset": 151780592,
+      "bytes": 16,
+      "shape": [
+        4
+      ],
+      "type": "f32"
+    },
+    "blocks.7.vault.out": {
+      "offset": 151780608,
+      "bytes": 524288,
+      "shape": [
+        512,
+        256
+      ],
+      "type": "f32"
+    },
+    "blocks.7.lora.up_A": {
+      "offset": 152304896,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.7.lora.up_B": {
+      "offset": 152435968,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.7.lora.down_A": {
+      "offset": 153156864,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.7.lora.down_B": {
+      "offset": 153517312,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.7.e.norm": {
-      "offset": 139745472,
+      "offset": 153648384,
       "bytes": 2048,
       "shape": [
         512
@@ -768,7 +1260,7 @@
       "type": "f32"
     },
     "blocks.7.e.in": {
-      "offset": 139747520,
+      "offset": 153650432,
       "bytes": 786432,
       "shape": [
         384,
@@ -777,7 +1269,7 @@
       "type": "f32"
     },
     "blocks.7.e.qnorm": {
-      "offset": 140533952,
+      "offset": 154436864,
       "bytes": 256,
       "shape": [
         64
@@ -785,7 +1277,7 @@
       "type": "f32"
     },
     "blocks.7.e.knorm": {
-      "offset": 140534208,
+      "offset": 154437120,
       "bytes": 256,
       "shape": [
         64
@@ -793,7 +1285,7 @@
       "type": "f32"
     },
     "blocks.7.e.slot_bias": {
-      "offset": 140534464,
+      "offset": 154437376,
       "bytes": 64,
       "shape": [
         2,
@@ -802,7 +1294,7 @@
       "type": "f32"
     },
     "blocks.7.e.dist_bias": {
-      "offset": 140534528,
+      "offset": 154437440,
       "bytes": 88,
       "shape": [
         2,
@@ -811,7 +1303,7 @@
       "type": "f32"
     },
     "blocks.7.e.null_bias": {
-      "offset": 140534624,
+      "offset": 154437536,
       "bytes": 8,
       "shape": [
         2
@@ -819,7 +1311,7 @@
       "type": "f32"
     },
     "blocks.7.e.out": {
-      "offset": 140534640,
+      "offset": 154437552,
       "bytes": 262144,
       "shape": [
         512,
@@ -828,7 +1320,7 @@
       "type": "f32"
     },
     "blocks.8.norm1": {
-      "offset": 140796784,
+      "offset": 154699696,
       "bytes": 2048,
       "shape": [
         512
@@ -836,7 +1328,7 @@
       "type": "f32"
     },
     "blocks.8.norm2": {
-      "offset": 140798832,
+      "offset": 154701744,
       "bytes": 2048,
       "shape": [
         512
@@ -844,7 +1336,7 @@
       "type": "f32"
     },
     "blocks.8.ffn.up": {
-      "offset": 140800880,
+      "offset": 154703792,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -853,7 +1345,7 @@
       "type": "f32"
     },
     "blocks.8.ffn.down": {
-      "offset": 146568048,
+      "offset": 160470960,
       "bytes": 2883584,
       "shape": [
         512,
@@ -862,7 +1354,7 @@
       "type": "f32"
     },
     "blocks.8.g.in": {
-      "offset": 149451632,
+      "offset": 163354544,
       "bytes": 4194304,
       "shape": [
         2048,
@@ -871,7 +1363,7 @@
       "type": "f32"
     },
     "blocks.8.g.ba": {
-      "offset": 153645936,
+      "offset": 167548848,
       "bytes": 16384,
       "shape": [
         8,
@@ -880,7 +1372,7 @@
       "type": "f32"
     },
     "blocks.8.g.conv": {
-      "offset": 153662320,
+      "offset": 167565232,
       "bytes": 24576,
       "shape": [
         4,
@@ -889,7 +1381,7 @@
       "type": "f32"
     },
     "blocks.8.g.a_log": {
-      "offset": 153686896,
+      "offset": 167589808,
       "bytes": 16,
       "shape": [
         4
@@ -897,7 +1389,7 @@
       "type": "f32"
     },
     "blocks.8.g.dt_bias": {
-      "offset": 153686912,
+      "offset": 167589824,
       "bytes": 16,
       "shape": [
         4
@@ -905,7 +1397,7 @@
       "type": "f32"
     },
     "blocks.8.g.norm": {
-      "offset": 153686928,
+      "offset": 167589840,
       "bytes": 512,
       "shape": [
         128
@@ -913,7 +1405,7 @@
       "type": "f32"
     },
     "blocks.8.g.out": {
-      "offset": 153687440,
+      "offset": 167590352,
       "bytes": 1048576,
       "shape": [
         512,
@@ -921,8 +1413,48 @@
       ],
       "type": "f32"
     },
+    "blocks.8.lora.up_A": {
+      "offset": 168638928,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.8.lora.up_B": {
+      "offset": 168770000,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.8.lora.down_A": {
+      "offset": 169490896,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.8.lora.down_B": {
+      "offset": 169851344,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.9.norm1": {
-      "offset": 154736016,
+      "offset": 169982416,
       "bytes": 2048,
       "shape": [
         512
@@ -930,7 +1462,7 @@
       "type": "f32"
     },
     "blocks.9.norm2": {
-      "offset": 154738064,
+      "offset": 169984464,
       "bytes": 2048,
       "shape": [
         512
@@ -938,7 +1470,7 @@
       "type": "f32"
     },
     "blocks.9.ffn.up": {
-      "offset": 154740112,
+      "offset": 169986512,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -947,7 +1479,7 @@
       "type": "f32"
     },
     "blocks.9.ffn.down": {
-      "offset": 160507280,
+      "offset": 175753680,
       "bytes": 2883584,
       "shape": [
         512,
@@ -956,7 +1488,7 @@
       "type": "f32"
     },
     "blocks.9.g.in": {
-      "offset": 163390864,
+      "offset": 178637264,
       "bytes": 4194304,
       "shape": [
         2048,
@@ -965,7 +1497,7 @@
       "type": "f32"
     },
     "blocks.9.g.ba": {
-      "offset": 167585168,
+      "offset": 182831568,
       "bytes": 16384,
       "shape": [
         8,
@@ -974,7 +1506,7 @@
       "type": "f32"
     },
     "blocks.9.g.conv": {
-      "offset": 167601552,
+      "offset": 182847952,
       "bytes": 24576,
       "shape": [
         4,
@@ -983,7 +1515,7 @@
       "type": "f32"
     },
     "blocks.9.g.a_log": {
-      "offset": 167626128,
+      "offset": 182872528,
       "bytes": 16,
       "shape": [
         4
@@ -991,7 +1523,7 @@
       "type": "f32"
     },
     "blocks.9.g.dt_bias": {
-      "offset": 167626144,
+      "offset": 182872544,
       "bytes": 16,
       "shape": [
         4
@@ -999,7 +1531,7 @@
       "type": "f32"
     },
     "blocks.9.g.norm": {
-      "offset": 167626160,
+      "offset": 182872560,
       "bytes": 512,
       "shape": [
         128
@@ -1007,7 +1539,7 @@
       "type": "f32"
     },
     "blocks.9.g.out": {
-      "offset": 167626672,
+      "offset": 182873072,
       "bytes": 1048576,
       "shape": [
         512,
@@ -1015,8 +1547,48 @@
       ],
       "type": "f32"
     },
+    "blocks.9.lora.up_A": {
+      "offset": 183921648,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.9.lora.up_B": {
+      "offset": 184052720,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.9.lora.down_A": {
+      "offset": 184773616,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.9.lora.down_B": {
+      "offset": 185134064,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.10.norm1": {
-      "offset": 168675248,
+      "offset": 185265136,
       "bytes": 2048,
       "shape": [
         512
@@ -1024,7 +1596,7 @@
       "type": "f32"
     },
     "blocks.10.norm2": {
-      "offset": 168677296,
+      "offset": 185267184,
       "bytes": 2048,
       "shape": [
         512
@@ -1032,7 +1604,7 @@
       "type": "f32"
     },
     "blocks.10.ffn.up": {
-      "offset": 168679344,
+      "offset": 185269232,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -1041,7 +1613,7 @@
       "type": "f32"
     },
     "blocks.10.ffn.down": {
-      "offset": 174446512,
+      "offset": 191036400,
       "bytes": 2883584,
       "shape": [
         512,
@@ -1050,7 +1622,7 @@
       "type": "f32"
     },
     "blocks.10.g.in": {
-      "offset": 177330096,
+      "offset": 193919984,
       "bytes": 4194304,
       "shape": [
         2048,
@@ -1059,7 +1631,7 @@
       "type": "f32"
     },
     "blocks.10.g.ba": {
-      "offset": 181524400,
+      "offset": 198114288,
       "bytes": 16384,
       "shape": [
         8,
@@ -1068,7 +1640,7 @@
       "type": "f32"
     },
     "blocks.10.g.conv": {
-      "offset": 181540784,
+      "offset": 198130672,
       "bytes": 24576,
       "shape": [
         4,
@@ -1077,7 +1649,7 @@
       "type": "f32"
     },
     "blocks.10.g.a_log": {
-      "offset": 181565360,
+      "offset": 198155248,
       "bytes": 16,
       "shape": [
         4
@@ -1085,7 +1657,7 @@
       "type": "f32"
     },
     "blocks.10.g.dt_bias": {
-      "offset": 181565376,
+      "offset": 198155264,
       "bytes": 16,
       "shape": [
         4
@@ -1093,7 +1665,7 @@
       "type": "f32"
     },
     "blocks.10.g.norm": {
-      "offset": 181565392,
+      "offset": 198155280,
       "bytes": 512,
       "shape": [
         128
@@ -1101,7 +1673,7 @@
       "type": "f32"
     },
     "blocks.10.g.out": {
-      "offset": 181565904,
+      "offset": 198155792,
       "bytes": 1048576,
       "shape": [
         512,
@@ -1109,8 +1681,48 @@
       ],
       "type": "f32"
     },
+    "blocks.10.lora.up_A": {
+      "offset": 199204368,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.10.lora.up_B": {
+      "offset": 199335440,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.10.lora.down_A": {
+      "offset": 200056336,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.10.lora.down_B": {
+      "offset": 200416784,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "blocks.11.norm1": {
-      "offset": 182614480,
+      "offset": 200547856,
       "bytes": 2048,
       "shape": [
         512
@@ -1118,7 +1730,7 @@
       "type": "f32"
     },
     "blocks.11.norm2": {
-      "offset": 182616528,
+      "offset": 200549904,
       "bytes": 2048,
       "shape": [
         512
@@ -1126,7 +1738,7 @@
       "type": "f32"
     },
     "blocks.11.ffn.up": {
-      "offset": 182618576,
+      "offset": 200551952,
       "bytes": 5767168,
       "shape": [
         2816,
@@ -1135,7 +1747,7 @@
       "type": "f32"
     },
     "blocks.11.ffn.down": {
-      "offset": 188385744,
+      "offset": 206319120,
       "bytes": 2883584,
       "shape": [
         512,
@@ -1144,7 +1756,7 @@
       "type": "f32"
     },
     "blocks.11.s.in": {
-      "offset": 191269328,
+      "offset": 209202704,
       "bytes": 1572864,
       "shape": [
         768,
@@ -1153,7 +1765,7 @@
       "type": "f32"
     },
     "blocks.11.s.qnorm": {
-      "offset": 192842192,
+      "offset": 210775568,
       "bytes": 256,
       "shape": [
         64
@@ -1161,7 +1773,7 @@
       "type": "f32"
     },
     "blocks.11.s.knorm": {
-      "offset": 192842448,
+      "offset": 210775824,
       "bytes": 256,
       "shape": [
         64
@@ -1169,7 +1781,7 @@
       "type": "f32"
     },
     "blocks.11.s.out": {
-      "offset": 192842704,
+      "offset": 210776080,
       "bytes": 1048576,
       "shape": [
         512,
@@ -1177,8 +1789,124 @@
       ],
       "type": "f32"
     },
+    "blocks.11.vault.norm": {
+      "offset": 211824656,
+      "bytes": 2048,
+      "shape": [
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.11.vault.q_proj": {
+      "offset": 211826704,
+      "bytes": 524288,
+      "shape": [
+        256,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.11.vault.kv_proj": {
+      "offset": 212350992,
+      "bytes": 524288,
+      "shape": [
+        256,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.11.vault.sal_proj": {
+      "offset": 212875280,
+      "bytes": 2048,
+      "shape": [
+        1,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.11.vault.qnorm": {
+      "offset": 212877328,
+      "bytes": 256,
+      "shape": [
+        64
+      ],
+      "type": "f32"
+    },
+    "blocks.11.vault.knorm": {
+      "offset": 212877584,
+      "bytes": 256,
+      "shape": [
+        64
+      ],
+      "type": "f32"
+    },
+    "blocks.11.vault.null_bias": {
+      "offset": 212877840,
+      "bytes": 16,
+      "shape": [
+        4
+      ],
+      "type": "f32"
+    },
+    "blocks.11.vault.gist_bias": {
+      "offset": 212877856,
+      "bytes": 16,
+      "shape": [
+        4
+      ],
+      "type": "f32"
+    },
+    "blocks.11.vault.out": {
+      "offset": 212877872,
+      "bytes": 524288,
+      "shape": [
+        512,
+        256
+      ],
+      "type": "f32"
+    },
+    "blocks.11.lora.up_A": {
+      "offset": 213402160,
+      "bytes": 131072,
+      "shape": [
+        4,
+        16,
+        512
+      ],
+      "type": "f32"
+    },
+    "blocks.11.lora.up_B": {
+      "offset": 213533232,
+      "bytes": 720896,
+      "shape": [
+        4,
+        2816,
+        16
+      ],
+      "type": "f32"
+    },
+    "blocks.11.lora.down_A": {
+      "offset": 214254128,
+      "bytes": 360448,
+      "shape": [
+        4,
+        16,
+        1408
+      ],
+      "type": "f32"
+    },
+    "blocks.11.lora.down_B": {
+      "offset": 214614576,
+      "bytes": 131072,
+      "shape": [
+        4,
+        512,
+        16
+      ],
+      "type": "f32"
+    },
     "plan.norm_a.weight": {
-      "offset": 193891280,
+      "offset": 214745648,
       "bytes": 2048,
       "shape": [
         512
@@ -1186,7 +1914,7 @@
       "type": "f32"
     },
     "plan.norm_m.weight": {
-      "offset": 193893328,
+      "offset": 214747696,
       "bytes": 2048,
       "shape": [
         512
@@ -1194,7 +1922,7 @@
       "type": "f32"
     },
     "plan.trunk.weight": {
-      "offset": 193895376,
+      "offset": 214749744,
       "bytes": 1048576,
       "shape": [
         256,
@@ -1203,7 +1931,7 @@
       "type": "f32"
     },
     "plan.intent.weight": {
-      "offset": 194943952,
+      "offset": 215798320,
       "bytes": 12288,
       "shape": [
         12,
@@ -1212,7 +1940,7 @@
       "type": "f32"
     },
     "plan.intent.bias": {
-      "offset": 194956240,
+      "offset": 215810608,
       "bytes": 48,
       "shape": [
         12
@@ -1220,7 +1948,7 @@
       "type": "f32"
     },
     "plan.decision.weight": {
-      "offset": 194956288,
+      "offset": 215810656,
       "bytes": 10240,
       "shape": [
         10,
@@ -1229,7 +1957,7 @@
       "type": "f32"
     },
     "plan.decision.bias": {
-      "offset": 194966528,
+      "offset": 215820896,
       "bytes": 40,
       "shape": [
         10
@@ -1237,7 +1965,7 @@
       "type": "f32"
     },
     "plan.format.weight": {
-      "offset": 194966576,
+      "offset": 215820944,
       "bytes": 6144,
       "shape": [
         6,
@@ -1246,7 +1974,7 @@
       "type": "f32"
     },
     "plan.format.bias": {
-      "offset": 194972720,
+      "offset": 215827088,
       "bytes": 24,
       "shape": [
         6
@@ -1254,7 +1982,7 @@
       "type": "f32"
     },
     "plan.length.weight": {
-      "offset": 194972752,
+      "offset": 215827120,
       "bytes": 4096,
       "shape": [
         4,
@@ -1263,7 +1991,7 @@
       "type": "f32"
     },
     "plan.length.bias": {
-      "offset": 194976848,
+      "offset": 215831216,
       "bytes": 16,
       "shape": [
         4
@@ -1271,7 +1999,7 @@
       "type": "f32"
     },
     "plan.tone.weight": {
-      "offset": 194976864,
+      "offset": 215831232,
       "bytes": 6144,
       "shape": [
         6,
@@ -1280,7 +2008,7 @@
       "type": "f32"
     },
     "plan.tone.bias": {
-      "offset": 194983008,
+      "offset": 215837376,
       "bytes": 24,
       "shape": [
         6
@@ -1288,7 +2016,7 @@
       "type": "f32"
     },
     "plan.steer.8.weight": {
-      "offset": 194983040,
+      "offset": 215837408,
       "bytes": 77824,
       "shape": [
         512,
@@ -1297,7 +2025,7 @@
       "type": "f32"
     },
     "plan.steer.9.weight": {
-      "offset": 195060864,
+      "offset": 215915232,
       "bytes": 77824,
       "shape": [
         512,
@@ -1306,7 +2034,7 @@
       "type": "f32"
     },
     "plan.steer.10.weight": {
-      "offset": 195138688,
+      "offset": 215993056,
       "bytes": 77824,
       "shape": [
         512,
@@ -1315,7 +2043,7 @@
       "type": "f32"
     },
     "plan.steer.11.weight": {
-      "offset": 195216512,
+      "offset": 216070880,
       "bytes": 77824,
       "shape": [
         512,
@@ -1324,7 +2052,7 @@
       "type": "f32"
     },
     "plan.pick_norm.weight": {
-      "offset": 195294336,
+      "offset": 216148704,
       "bytes": 2048,
       "shape": [
         512
@@ -1332,7 +2060,7 @@
       "type": "f32"
     },
     "plan.pick.weight": {
-      "offset": 195296384,
+      "offset": 216150752,
       "bytes": 8192,
       "shape": [
         4,
@@ -1341,7 +2069,7 @@
       "type": "f32"
     },
     "plan.pick.bias": {
-      "offset": 195304576,
+      "offset": 216158944,
       "bytes": 16,
       "shape": [
         4
@@ -1349,7 +2077,7 @@
       "type": "f32"
     },
     "sense.salience": {
-      "offset": 195304592,
+      "offset": 216158960,
       "bytes": 65536,
       "shape": [
         16384
@@ -1357,7 +2085,7 @@
       "type": "f32"
     },
     "sense.project.weight": {
-      "offset": 195370128,
+      "offset": 216224496,
       "bytes": 196608,
       "shape": [
         96,
@@ -1366,7 +2094,7 @@
       "type": "f32"
     },
     "sense.lang.weight": {
-      "offset": 195566736,
+      "offset": 216421104,
       "bytes": 4096,
       "shape": [
         2,
@@ -1375,7 +2103,7 @@
       "type": "f32"
     },
     "sense.lang.bias": {
-      "offset": 195570832,
+      "offset": 216425200,
       "bytes": 8,
       "shape": [
         2
@@ -1383,6 +2111,6 @@
       "type": "f32"
     }
   },
-  "bytes": 195570848,
-  "sha256": "8cf0ca66e15f3203a07ffdeff4f5f8ea3eedce90a1ba253ec62bca31fe038535"
+  "bytes": 216425216,
+  "sha256": "36ccb5d44cd91c0dc2edc8c7b202e080d2d9cc985f5c0eb97d5c5a67db22f2d5"
 }
