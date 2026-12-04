@@ -1,4 +1,4 @@
-"""Franok 0.7: gated-delta and sliding-window layers with exact n-gram recall, plus the Plan and Sense circuits (work/v7/spec.md)."""
+"""Franok 0.8: gated-delta and sliding-window layers with attention sinks, VaultMemory, Multi-LoRA FFN, exact n-gram recall, Plan and Sense."""
 
 from dataclasses import asdict, dataclass, fields
 import math
@@ -10,8 +10,10 @@ from torch.nn.attention.flex_attention import create_block_mask, flex_attention
 
 try:
     from fla.ops.gated_delta_rule import chunk_gated_delta_rule
+    from fla.ops.gated_delta_rule.naive import naive_chunk_gated_delta_rule
 except ImportError:
     chunk_gated_delta_rule = None
+    naive_chunk_gated_delta_rule = None
 
 BOS = 1
 END = 2
@@ -59,6 +61,17 @@ class Config:
     plan_pick: int = 4  # per-token slot classes of the Pick head; 0 = no Pick head
     sense_width: int = 96  # 0 = no Sense circuit
     sense_tokens: int = 160
+    sink_tokens: int = 0  # 0.8 uses 16
+    vault_layers: tuple = ()  # 0.8 uses (3, 7, 11)
+    vault_heads: int = 4
+    vault_kv_heads: int = 2
+    vault_dim: int = 64
+    vault_chunk: int = 32
+    vault_topk: int = 8
+    lora_adapters: int = 0  # 0.8 uses 4
+    lora_rank: int = 16
+    lora_alpha: float = 16.0
+    lora_names: tuple = ()  # 0.8 uses ("general", "reason", "memory", "turkish")
 
     def __post_init__(self):
         if len(self.kinds) != self.layers or set(self.kinds) - {"G", "S"}:
@@ -76,6 +89,49 @@ class Config:
                 raise ValueError(f"plan_heads {self.plan_heads} must hold {len(PLAN_HEADS)} positive class counts, plan_width must be positive and plan_pick >= 0")
         if self.sense_width < 0 or (self.sense_width and self.sense_tokens < 1):
             raise ValueError("sense_width must be >= 0 and sense_tokens >= 1")
+        if self.sink_tokens < 0:
+            raise ValueError("sink_tokens must be >= 0")
+        if not set(self.vault_layers) <= set(range(self.layers)):
+            raise ValueError(f"vault_layers {self.vault_layers} outside 0..{self.layers - 1}")
+        if self.vault_layers:
+            if self.vault_heads < 1 or self.vault_kv_heads < 1 or self.vault_heads % self.vault_kv_heads:
+                raise ValueError("vault_heads must be a positive multiple of vault_kv_heads")
+            if self.vault_dim < 1 or self.vault_chunk < 1 or self.vault_topk < 1:
+                raise ValueError("vault_dim, vault_chunk and vault_topk must be >= 1")
+        if self.lora_adapters < 0:
+            raise ValueError("lora_adapters must be >= 0")
+        if self.lora_adapters:
+            if self.lora_rank < 1:
+                raise ValueError("lora_rank must be >= 1")
+            if self.lora_names and len(self.lora_names) != self.lora_adapters:
+                raise ValueError(f"lora_names length {len(self.lora_names)} must match lora_adapters {self.lora_adapters}")
+
+    @classmethod
+    def v8(cls, **overrides):
+        """Franok 0.8.0 default architecture config."""
+        defaults = dict(
+            vocab=16384,
+            width=512,
+            layers=12,
+            kinds="GGGSGGGSGGGS",
+            echo_layers=(7,),
+            plan_layer=7,
+            sense_width=96,
+            window=1024,
+            sink_tokens=16,
+            vault_layers=(3, 7, 11),
+            vault_heads=4,
+            vault_kv_heads=2,
+            vault_dim=64,
+            vault_chunk=32,
+            vault_topk=8,
+            lora_adapters=4,
+            lora_rank=16,
+            lora_alpha=16.0,
+            lora_names=("general", "reason", "memory", "turkish"),
+        )
+        defaults.update(overrides)
+        return cls(**defaults)
 
     @property
     def plan_classes(self):
@@ -190,10 +246,21 @@ class GatedDelta(nn.Module):
         if fast:
             if chunk_gated_delta_rule is None:
                 raise RuntimeError("pip install flash-linear-attention, or set model.fast = False")
-            o, _ = chunk_gated_delta_rule(
-                q.to(v.dtype), k.to(v.dtype), v, g=g, beta=beta.to(v.dtype),
-                scale=self.dim**-0.5, use_qk_l2norm_in_kernel=False,
+            use_chunk_py = (
+                u.is_cuda and torch.cuda.get_device_capability(u.device)[0] < 8
+                and naive_chunk_gated_delta_rule is not None
             )
+            if use_chunk_py:
+                with torch.amp.autocast("cuda", enabled=False):
+                    o, _ = naive_chunk_gated_delta_rule(
+                        q.float(), k.float(), v.float(), g=g.float(), beta=beta.float(),
+                        scale=self.dim**-0.5, chunk_size=64,
+                    )
+            else:
+                o, _ = chunk_gated_delta_rule(
+                    q.to(v.dtype), k.to(v.dtype), v, g=g, beta=beta.to(v.dtype),
+                    scale=self.dim**-0.5, use_qk_l2norm_in_kernel=False,
+                )
         else:
             o = delta_rule(q, k, v.float(), g, beta)
         return self.finish(o, u)
@@ -221,12 +288,17 @@ _window_masks = {}
 _flex = None
 
 
-def window_mask(T, window, device):
-    key = (T, window, device)
+def window_mask(T, window, device, sink_tokens=0):
+    key = (T, window, sink_tokens, device)
     if key not in _window_masks:
-        _window_masks[key] = create_block_mask(
-            lambda b, h, q, k: (q >= k) & (q - k < window), None, None, T, T, device=device
-        )
+        if sink_tokens > 0:
+            _window_masks[key] = create_block_mask(
+                lambda b, h, q, k: (q >= k) & ((k < sink_tokens) | (q - k < window)), None, None, T, T, device=device
+            )
+        else:
+            _window_masks[key] = create_block_mask(
+                lambda b, h, q, k: (q >= k) & (q - k < window), None, None, T, T, device=device
+            )
     return _window_masks[key]
 
 
@@ -240,6 +312,7 @@ class WindowAttention(nn.Module):
     def __init__(self, c):
         super().__init__()
         self.heads, self.kv_heads, self.dim, self.window = c.s_heads, c.s_kv_heads, c.s_dim, c.window
+        self.sink_tokens = c.sink_tokens
         self.w_q = nn.Linear(c.width, self.heads * self.dim, bias=False)
         self.w_k = nn.Linear(c.width, self.kv_heads * self.dim, bias=False)
         self.w_v = nn.Linear(c.width, self.kv_heads * self.dim, bias=False)
@@ -258,25 +331,210 @@ class WindowAttention(nn.Module):
         cos, sin = rope_table(torch.arange(T, device=u.device), self.dim)
         q, k, v = (a.transpose(1, 2) for a in self.project(u, cos[:, None], sin[:, None]))
         q, k = q.to(v.dtype), k.to(v.dtype)
-        if fast:
-            o = flex(q, k, v, block_mask=window_mask(T, self.window, u.device), enable_gqa=True)
+        if fast and T >= 256 and T % 128 == 0:
+            o = flex(q, k, v, block_mask=window_mask(T, self.window, u.device, self.sink_tokens), enable_gqa=True)
         else:
             i = torch.arange(T, device=u.device)
-            allowed = (i[:, None] >= i) & (i[:, None] - i < self.window)
+            allowed = (i[:, None] >= i) & ((i < self.sink_tokens) | (i[:, None] - i < self.window))
             o = F.scaled_dot_product_attention(q, k, v, attn_mask=allowed, enable_gqa=True)
         return self.w_o(o.transpose(1, 2).flatten(2))
 
     def init_state(self, batch, device):
-        return {"k": torch.zeros(batch, 0, self.kv_heads, self.dim, device=device), "v": torch.zeros(batch, 0, self.kv_heads, self.dim, device=device)}
+        st = {
+            "k": torch.zeros(batch, 0, self.kv_heads, self.dim, device=device),
+            "v": torch.zeros(batch, 0, self.kv_heads, self.dim, device=device),
+        }
+        if self.sink_tokens > 0:
+            st["sink_k"] = torch.zeros(batch, 0, self.kv_heads, self.dim, device=device)
+            st["sink_v"] = torch.zeros(batch, 0, self.kv_heads, self.dim, device=device)
+        return st
 
     def step(self, u, st, position):
         cos, sin = rope_table(torch.tensor([position], device=u.device), self.dim)
         q, k, v = self.project(u, cos, sin)
-        st["k"] = torch.cat((st["k"], k[:, None]), 1)[:, -self.window :]
-        st["v"] = torch.cat((st["v"], v[:, None]), 1)[:, -self.window :]
+        if self.sink_tokens > 0:
+            if position < self.sink_tokens:
+                st["sink_k"] = torch.cat((st["sink_k"], k[:, None]), 1)
+                st["sink_v"] = torch.cat((st["sink_v"], v[:, None]), 1)
+            else:
+                st["k"] = torch.cat((st["k"], k[:, None]), 1)[:, -self.window :]
+                st["v"] = torch.cat((st["v"], v[:, None]), 1)[:, -self.window :]
+            if st["k"].shape[1] > 0:
+                k_all = torch.cat((st["sink_k"], st["k"]), 1)
+                v_all = torch.cat((st["sink_v"], st["v"]), 1)
+            else:
+                k_all, v_all = st["sink_k"], st["sink_v"]
+        else:
+            st["k"] = torch.cat((st["k"], k[:, None]), 1)[:, -self.window :]
+            st["v"] = torch.cat((st["v"], v[:, None]), 1)[:, -self.window :]
+            k_all, v_all = st["k"], st["v"]
         q = q.unflatten(1, (self.kv_heads, -1))
-        a = torch.einsum("bkgd,bnkd->bkgn", q, st["k"]).mul(self.dim**-0.5).softmax(-1)
-        return self.w_o(torch.einsum("bkgn,bnkd->bkgd", a, st["v"]).flatten(1))
+        a = torch.einsum("bkgd,bnkd->bkgn", q, k_all).mul(self.dim**-0.5).softmax(-1)
+        return self.w_o(torch.einsum("bkgn,bnkd->bkgd", a, v_all).flatten(1))
+
+
+@dataclass
+class VaultState:
+    """Streaming state for VaultMemory: completed chunks, their gists, and the in-progress chunk."""
+
+    k_chunks: torch.Tensor  # [B, N, C, kv_heads, dim]
+    v_chunks: torch.Tensor  # [B, N, C, kv_heads, dim]
+    k_gists: torch.Tensor  # [B, N, kv_heads, dim]
+    v_gists: torch.Tensor  # [B, N, kv_heads, dim]
+    cur_k: list  # pending [B, kv_heads, dim] tensors in current incomplete chunk
+    cur_v: list  # pending [B, kv_heads, dim] tensors in current incomplete chunk
+    cur_sal: list  # pending [B] salience logits in current incomplete chunk
+
+
+class VaultMemory(nn.Module):
+    """Coarse-to-fine episodic landmark cross-attention over strictly prior completed chunks (NoPE)."""
+
+    Q_BLOCK = 256
+
+    def __init__(self, c):
+        super().__init__()
+        self.heads = c.vault_heads
+        self.kv_heads = c.vault_kv_heads
+        self.group = self.heads // self.kv_heads
+        self.dim = c.vault_dim
+        self.chunk = c.vault_chunk
+        self.topk = c.vault_topk
+        self.q_proj = nn.Linear(c.width, self.heads * self.dim, bias=False)
+        self.kv_proj = nn.Linear(c.width, 2 * self.kv_heads * self.dim, bias=False)
+        self.sal_proj = nn.Linear(c.width, 1, bias=False)
+        self.qnorm = nn.RMSNorm(self.dim, eps=1e-5)
+        self.knorm = nn.RMSNorm(self.dim, eps=1e-5)
+        self.null_bias = nn.Parameter(torch.zeros(self.heads))
+        self.gist_bias = nn.Parameter(torch.zeros(self.heads))
+        self.out = nn.Linear(self.heads * self.dim, c.width, bias=False)
+        nn.init.zeros_(self.out.weight)
+
+    def _project(self, u):
+        q = self.qnorm(self.q_proj(u).unflatten(-1, (self.heads, self.dim))).float()
+        k_raw, v = self.kv_proj(u).unflatten(-1, (2, self.kv_heads, self.dim)).unbind(-3)
+        k = self.knorm(k_raw).float()
+        v = v.float()
+        sal = self.sal_proj(u).squeeze(-1).float()
+        return q, k, v, sal
+
+    def forward(self, u):
+        B, T, _ = u.shape
+        C = self.chunk
+        num_chunks = (T - 1) // C
+        if num_chunks <= 0:
+            return u.new_zeros(u.shape)
+        q, k, v, sal = self._project(u)
+        scale = self.dim**-0.5
+        H, HKV, G, D = self.heads, self.kv_heads, self.group, self.dim
+
+        kc = k[:, : num_chunks * C].view(B, num_chunks, C, HKV, D)
+        vc = v[:, : num_chunks * C].view(B, num_chunks, C, HKV, D)
+        sal_c = sal[:, : num_chunks * C].view(B, num_chunks, C)
+        w = sal_c.softmax(dim=-1)
+        k_gist = self.knorm((w[..., None, None] * kc).sum(dim=2)).float()
+        v_gist = (w[..., None, None] * vc).sum(dim=2)
+
+        b_idx = torch.arange(B, device=u.device)[:, None, None]
+        out_blocks = [u.new_zeros(B, C, u.shape[-1])]
+        for start in range(C, T, self.Q_BLOCK):
+            end = min(start + self.Q_BLOCK, T)
+            Q = end - start
+            ct = torch.arange(start, end, device=u.device) // C  # [Q], values in 1..num_chunks
+            max_c = int(ct[-1].item())
+            M = min(self.topk, max_c)
+
+            qbg = q[:, start:end].view(B, Q, HKV, G, D)
+            kg = k_gist[:, :max_c]
+            vg = v_gist[:, :max_c]
+
+            gist_logit = (torch.einsum("bqkgd,bckd->bqkgc", qbg, kg) * scale).reshape(B, Q, H, max_c)
+            valid_c = torch.arange(max_c, device=u.device)[None, :] < ct[:, None]  # [Q, max_c]
+
+            coarse = gist_logit.mean(dim=2).masked_fill(~valid_c[None, :, :], -torch.inf)
+            _, top_idx = coarse.topk(M, dim=-1)  # [B, Q, M]
+            top_valid = top_idx < ct[None, :, None]
+            safe_top_idx = torch.where(top_valid, top_idx, torch.zeros_like(top_idx))
+
+            k_fine = kc[b_idx, safe_top_idx].reshape(B, Q, M * C, HKV, D)
+            v_fine = vc[b_idx, safe_top_idx].reshape(B, Q, M * C, HKV, D)
+            fine_logit = (torch.einsum("bqkgd,bqmkd->bqkgm", qbg, k_fine) * scale).reshape(B, Q, H, M * C)
+            fine_valid = top_valid[..., None].expand(B, Q, M, C).reshape(B, Q, 1, M * C)
+            fine_logit = fine_logit.masked_fill(~fine_valid, -torch.inf)
+
+            null_logit = self.null_bias[None, None, :, None].expand(B, Q, H, 1)
+            gist_slot_logit = (gist_logit + self.gist_bias[None, None, :, None]).masked_fill(
+                ~valid_c[None, :, None, :], -torch.inf
+            )
+            probs = torch.cat((null_logit, gist_slot_logit, fine_logit), dim=-1).softmax(dim=-1)
+            p_gist = probs[..., 1 : 1 + max_c].view(B, Q, HKV, G, max_c)
+            p_fine = probs[..., 1 + max_c :].view(B, Q, HKV, G, M * C)
+
+            o_gist = torch.einsum("bqkgc,bckd->bqkgd", p_gist, vg)
+            o_fine = torch.einsum("bqkgm,bqmkd->bqkgd", p_fine, v_fine)
+            out_blocks.append(self.out((o_gist + o_fine).reshape(B, Q, H * D).to(u.dtype)))
+        return torch.cat(out_blocks, dim=1)
+
+    def init_state(self, batch, device):
+        return VaultState(
+            k_chunks=torch.zeros(batch, 0, self.chunk, self.kv_heads, self.dim, device=device),
+            v_chunks=torch.zeros(batch, 0, self.chunk, self.kv_heads, self.dim, device=device),
+            k_gists=torch.zeros(batch, 0, self.kv_heads, self.dim, device=device),
+            v_gists=torch.zeros(batch, 0, self.kv_heads, self.dim, device=device),
+            cur_k=[],
+            cur_v=[],
+            cur_sal=[],
+        )
+
+    def step(self, u, st):
+        B = u.shape[0]
+        q, k, v, sal = self._project(u)
+        N = st.k_gists.shape[1]
+        if N == 0:
+            out = u.new_zeros(u.shape)
+        else:
+            C = self.chunk
+            H, HKV, G, D = self.heads, self.kv_heads, self.group, self.dim
+            scale = self.dim**-0.5
+            M = min(self.topk, N)
+            qg = q.view(B, HKV, G, D)
+
+            gist_logit = (torch.einsum("bkgd,bckd->bkgc", qg, st.k_gists) * scale).reshape(B, H, N)
+            coarse = gist_logit.mean(dim=1)
+            _, top_idx = coarse.topk(M, dim=-1)  # [B, M]
+
+            b_idx = torch.arange(B, device=u.device)[:, None]
+            k_fine = st.k_chunks[b_idx, top_idx].reshape(B, M * C, HKV, D)
+            v_fine = st.v_chunks[b_idx, top_idx].reshape(B, M * C, HKV, D)
+            fine_logit = (torch.einsum("bkgd,bmkd->bkgm", qg, k_fine) * scale).reshape(B, H, M * C)
+
+            null_logit = self.null_bias[None, :, None].expand(B, H, 1)
+            gist_slot_logit = gist_logit + self.gist_bias[None, :, None]
+            probs = torch.cat((null_logit, gist_slot_logit, fine_logit), dim=-1).softmax(dim=-1)
+            p_gist = probs[..., 1 : 1 + N].view(B, HKV, G, N)
+            p_fine = probs[..., 1 + N :].view(B, HKV, G, M * C)
+
+            o_gist = torch.einsum("bkgc,bckd->bkgd", p_gist, st.v_gists)
+            o_fine = torch.einsum("bkgm,bmkd->bkgd", p_fine, v_fine)
+            out = self.out((o_gist + o_fine).reshape(B, H * D).to(u.dtype))
+
+        st.cur_k.append(k)
+        st.cur_v.append(v)
+        st.cur_sal.append(sal)
+        if len(st.cur_k) == self.chunk:
+            kc = torch.stack(st.cur_k, dim=1)
+            vc = torch.stack(st.cur_v, dim=1)
+            sc = torch.stack(st.cur_sal, dim=1)
+            w = sc.softmax(dim=-1)
+            kg = self.knorm((w[..., None, None] * kc).sum(dim=1)).float()
+            vg = (w[..., None, None] * vc).sum(dim=1)
+            st.k_chunks = torch.cat((st.k_chunks, kc[:, None]), dim=1)
+            st.v_chunks = torch.cat((st.v_chunks, vc[:, None]), dim=1)
+            st.k_gists = torch.cat((st.k_gists, kg[:, None]), dim=1)
+            st.v_gists = torch.cat((st.v_gists, vg[:, None]), dim=1)
+            st.cur_k.clear()
+            st.cur_v.clear()
+            st.cur_sal.clear()
+        return out
 
 
 @torch.no_grad()
@@ -380,44 +638,139 @@ class Recall(nn.Module):
         return [EchoMemory(self.c.orders) for _ in range(batch)]
 
 
+class LoRABank(nn.Module):
+    """Multi-LoRA adapter bank on SwiGLU FFN: exact sum_k w_k * B_k(A_k(x)) * scale."""
+
+    def __init__(self, c):
+        super().__init__()
+        self.adapters = c.lora_adapters
+        self.rank = c.lora_rank
+        self.scale = c.lora_alpha / c.lora_rank
+        self.up_A = nn.Parameter(torch.empty(self.adapters, self.rank, c.width))
+        self.up_B = nn.Parameter(torch.zeros(self.adapters, 2 * c.ffn, self.rank))
+        self.down_A = nn.Parameter(torch.empty(self.adapters, self.rank, c.ffn))
+        self.down_B = nn.Parameter(torch.zeros(self.adapters, c.width, self.rank))
+        with torch.no_grad():
+            up_bound = math.sqrt(3.0 / c.width)
+            down_bound = math.sqrt(3.0 / c.ffn)
+            self.up_A.uniform_(-up_bound, up_bound)
+            self.down_A.uniform_(-down_bound, down_bound)
+
+    def prepare_weights(self, lora_weights, x):
+        """Normalize [K], [B, K], or [B, T, K] weights to broadcast with x [..., d]; None if skipped."""
+        if lora_weights is None:
+            return None
+        w = torch.as_tensor(lora_weights, device=x.device, dtype=x.dtype)
+        if w.shape[-1] != self.adapters:
+            raise ValueError(f"lora_weights last dim {w.shape[-1]} must match lora_adapters {self.adapters}")
+        if not w.requires_grad and not w.any():
+            return None
+        if x.ndim == 3:
+            if w.ndim == 1:
+                return w[None, None, :]
+            if w.ndim == 2:
+                if w.shape[0] != x.shape[0]:
+                    raise ValueError(f"lora_weights batch {w.shape[0]} != x batch {x.shape[0]}")
+                return w[:, None, :]
+            if w.ndim == 3:
+                if w.shape[:2] != x.shape[:2]:
+                    raise ValueError(f"lora_weights shape {tuple(w.shape[:2])} != x shape {tuple(x.shape[:2])}")
+                return w
+        elif x.ndim == 2:
+            if w.ndim == 1:
+                return w[None, :]
+            if w.ndim == 2:
+                if w.shape[0] != x.shape[0]:
+                    raise ValueError(f"lora_weights batch {w.shape[0]} != x batch {x.shape[0]}")
+                return w
+        raise ValueError(f"unsupported lora_weights shape {tuple(w.shape)} for input shape {tuple(x.shape)}")
+
+    @staticmethod
+    def _project(x, A, B, w, scale):
+        # Exact sum_k w_k * B_k(A_k(x)) * scale = sum_k B_k((w_k * scale) * A_k(x))
+        h = torch.einsum("...i,kri->...kr", x, A.to(x.dtype))
+        h = h * (w[..., None] * scale)
+        return torch.einsum("...kr,kor->...o", h, B.to(x.dtype))
+
+    def up(self, u, w):
+        return self._project(u, self.up_A, self.up_B, w, self.scale)
+
+    def down(self, h, w):
+        return self._project(h, self.down_A, self.down_B, w, self.scale)
+
+
 class SwiGLU(nn.Module):
     def __init__(self, c):
         super().__init__()
         self.w_gate = nn.Linear(c.width, c.ffn, bias=False)
         self.w_up = nn.Linear(c.width, c.ffn, bias=False)
         self.w_down = nn.Linear(c.ffn, c.width, bias=False)
+        self.lora = LoRABank(c) if c.lora_adapters > 0 else None
 
-    def forward(self, u):
-        return self.w_down(F.silu(self.w_gate(u)) * self.w_up(u))
+    @property
+    def lora_up_A(self):
+        return None if self.lora is None else self.lora.up_A
+
+    @property
+    def lora_up_B(self):
+        return None if self.lora is None else self.lora.up_B
+
+    @property
+    def lora_down_A(self):
+        return None if self.lora is None else self.lora.down_A
+
+    @property
+    def lora_down_B(self):
+        return None if self.lora is None else self.lora.down_B
+
+    def forward(self, u, lora_weights=None):
+        gate = self.w_gate(u)
+        up = self.w_up(u)
+        if self.lora is not None and lora_weights is not None:
+            w = self.lora.prepare_weights(lora_weights, u)
+            if w is not None:
+                d_gate, d_up = self.lora.up(u, w).chunk(2, dim=-1)
+                hidden = F.silu(gate + d_gate) * (up + d_up)
+                return self.w_down(hidden) + self.lora.down(hidden, w)
+        return self.w_down(F.silu(gate) * up)
 
 
 class Block(nn.Module):
-    def __init__(self, c, kind, echo):
+    def __init__(self, c, kind, echo, vault=False):
         super().__init__()
         self.norm1 = nn.RMSNorm(c.width, eps=1e-5)
         self.mixer = GatedDelta(c) if kind == "G" else WindowAttention(c)
+        self.vault_norm = nn.RMSNorm(c.width, eps=1e-5) if vault else None
+        self.vault = VaultMemory(c) if vault else None
         self.norm_e = nn.RMSNorm(c.width, eps=1e-5) if echo else None
         self.recall = Recall(c) if echo else None
         self.norm2 = nn.RMSNorm(c.width, eps=1e-5)
         self.ffn = SwiGLU(c)
 
-    def forward(self, x, matches, fast):
+    def forward(self, x, matches, fast, lora_weights=None):
         x = x + self.mixer(self.norm1(x), fast)
+        if self.vault is not None:
+            x = x + self.vault(self.vault_norm(x))
         if self.recall is not None:
             x = x + self.recall(self.norm_e(x), matches)
-        return x + self.ffn(self.norm2(x))
+        return x + self.ffn(self.norm2(x), lora_weights)
 
     def init_state(self, batch, device):
-        return {
+        st = {
             "mixer": self.mixer.init_state(batch, device),
             "recall": self.recall.init_state(batch) if self.recall is not None else None,
         }
+        if self.vault is not None:
+            st["vault"] = self.vault.init_state(batch, device)
+        return st
 
-    def step(self, x, st, tokens, position):
+    def step(self, x, st, tokens, position, lora_weights=None):
         x = x + self.mixer.step(self.norm1(x), st["mixer"], position)
+        if self.vault is not None:
+            x = x + self.vault.step(self.vault_norm(x), st["vault"])
         if self.recall is not None:
             x = x + self.recall.step(self.norm_e(x), st["recall"], tokens)
-        return x + self.ffn(self.norm2(x))
+        return x + self.ffn(self.norm2(x), lora_weights)
 
 
 def last_position(flag):
@@ -600,19 +953,135 @@ class Sense(nn.Module):
         return torch.where(empty, 0.0, meaning), torch.where(empty, 0.5, lang)
 
 
+DEFAULT_LORA_NAMES = ("general", "reason", "memory", "turkish")
+
+
+def route_lora(plan_probs, sense_lang=None, *, lora_names=None, lora_adapters=None, plan_heads=None, general_floor=0.20):
+    """Deterministic differentiable router from Plan + Sense probabilities to [..., K] LoRA weights.
+
+    Enforces general weight >= general_floor (default 0.20), top-2 sparsity (general + top-1 specialist), and sum == 1.
+    plan_probs may be a flat register tensor [..., sum(plan_heads)], a dict {head: Tensor[..., C_h]}, or None.
+    sense_lang may be [..., 2] (en, tr probabilities) or [...] (Turkish probability), or None.
+    """
+    if lora_names:
+        names = tuple(lora_names)
+        K = len(names)
+        if lora_adapters is not None and lora_adapters != K:
+            raise ValueError(f"lora_names length {K} != lora_adapters {lora_adapters}")
+    elif lora_adapters is not None:
+        K = int(lora_adapters)
+        if K < 1:
+            raise ValueError("lora_adapters must be >= 1 to route LoRA weights")
+        names = tuple(DEFAULT_LORA_NAMES[i] if i < len(DEFAULT_LORA_NAMES) else f"adapter_{i}" for i in range(K))
+    else:
+        names = DEFAULT_LORA_NAMES
+        K = len(names)
+
+    probs = {}
+    ref = None
+    if isinstance(plan_probs, dict):
+        for head, val in plan_probs.items():
+            t = torch.as_tensor(val)
+            probs[head] = t
+            if ref is None:
+                ref = t
+    elif plan_probs is not None:
+        flat = torch.as_tensor(plan_probs)
+        ref = flat
+        heads = plan_heads or Config().plan_heads
+        if flat.shape[-1] != sum(heads):
+            raise ValueError(f"plan_probs last dim {flat.shape[-1]} != sum(plan_heads) {sum(heads)}")
+        probs = dict(zip(PLAN_HEADS, flat.split(heads, dim=-1)))
+
+    if ref is not None:
+        batch_shape, device, dtype = ref.shape[:-1], ref.device, ref.dtype if ref.is_floating_point() else torch.float32
+    elif sense_lang is not None:
+        sl = torch.as_tensor(sense_lang)
+        device, dtype = sl.device, sl.dtype if sl.is_floating_point() else torch.float32
+        batch_shape = sl.shape[:-1] if sl.ndim >= 2 and sl.shape[-1] == 2 else sl.shape
+    else:
+        raise ValueError("route_lora requires plan_probs or sense_lang")
+
+    if K == 1:
+        return torch.ones(*batch_shape, 1, device=device, dtype=dtype)
+
+    zeros = torch.zeros(batch_shape, device=device, dtype=dtype)
+
+    def pick(head, indices):
+        if head not in probs:
+            return zeros
+        t = probs[head].to(device=device, dtype=dtype)
+        valid = [i for i in indices if i < t.shape[-1]]
+        return t[..., valid].sum(dim=-1) if valid else zeros
+
+    p_tr = None
+    if sense_lang is not None:
+        sl = torch.as_tensor(sense_lang, device=device, dtype=dtype)
+        p_tr = sl[..., 1] if (sl.ndim == len(batch_shape) + 1 and sl.shape[-1] == 2) else sl
+        while p_tr.ndim < len(batch_shape):
+            p_tr = p_tr.unsqueeze(-1)
+        p_tr = p_tr.expand(batch_shape)
+
+    score_map = {
+        "general": pick("intent", (0, 1, 2, 7, 8, 9, 11)),
+        "reason": 0.50 * pick("intent", (3, 4, 5, 6)) + 0.30 * pick("decision", (1, 8)) + 0.20 * pick("format", (2, 4)),
+        "memory": 0.50 * pick("intent", (10,)) + 0.50 * pick("decision", (2,)),
+        "turkish": (0.85 * p_tr + 0.15 * pick("decision", (5,))) if p_tr is not None else pick("decision", (5,)),
+    }
+
+    general_idx = names.index("general") if "general" in names else 0
+    s_gen = score_map.get(names[general_idx], zeros).clamp(min=0.0)
+    spec_indices = [i for i in range(K) if i != general_idx]
+    spec_scores = torch.stack([score_map.get(names[i], zeros).clamp(min=0.0) for i in spec_indices], dim=-1)
+
+    best_val, best_pos = spec_scores.max(dim=-1)
+    idx_table = torch.tensor(spec_indices, device=device, dtype=torch.long)
+    best_full = idx_table[best_pos]
+
+    denom = s_gen + best_val
+    w_gen_raw = torch.where(denom > 1e-8, s_gen / denom.clamp(min=1e-8), torch.ones_like(denom))
+    w_gen = general_floor + (1.0 - general_floor) * w_gen_raw
+    w_best = 1.0 - w_gen
+
+    gen_onehot = F.one_hot(torch.full(batch_shape, general_idx, device=device, dtype=torch.long), K).to(dtype)
+    best_onehot = F.one_hot(best_full, K).to(dtype)
+    return gen_onehot * w_gen[..., None] + best_onehot * w_best[..., None]
+
+
+class _RouteLoraDescriptor:
+    def __get__(self, obj, objtype=None):
+        if obj is None:
+            return route_lora
+
+        def bound(plan_probs, sense_lang=None, **kwargs):
+            kwargs.setdefault("lora_names", obj.c.lora_names)
+            kwargs.setdefault("lora_adapters", obj.c.lora_adapters)
+            kwargs.setdefault("plan_heads", obj.c.plan_heads)
+            return route_lora(plan_probs, sense_lang, **kwargs)
+
+        return bound
+
+
 class Model(nn.Module):
+    route_lora = _RouteLoraDescriptor()
+
     def __init__(self, c=Config()):
         super().__init__()
         self.c = c
         self.fast = True
         self.embed = nn.Embedding(c.vocab, c.width)
-        self.blocks = nn.ModuleList(Block(c, kind, i in c.echo_layers) for i, kind in enumerate(c.kinds))
+        self.blocks = nn.ModuleList(
+            Block(c, kind, i in c.echo_layers, i in c.vault_layers) for i, kind in enumerate(c.kinds)
+        )
         self.norm = nn.RMSNorm(c.width, eps=1e-5)
         nn.init.normal_(self.embed.weight, std=0.02)
         for name, m in self.named_modules():
             if isinstance(m, nn.Linear):
-                residual = name.endswith(("w_o", "w_eo", "w_down"))
-                nn.init.normal_(m.weight, std=0.02 / math.sqrt(2 * c.layers) if residual else 0.02)
+                if name.endswith("vault.out"):
+                    nn.init.zeros_(m.weight)
+                else:
+                    residual = name.endswith(("w_o", "w_eo", "w_down"))
+                    nn.init.normal_(m.weight, std=0.02 / math.sqrt(2 * c.layers) if residual else 0.02)
         # built after the 0.6 initialisation so that it draws the same numbers as Franok 0.6
         self.plan = Plan(c) if c.plan_layer >= 0 else None
         self.sense = Sense(c, self.embed) if c.sense_width else None
@@ -631,7 +1100,7 @@ class Model(nn.Module):
         """Blocks run before the Plan reads the stream: those up to and including plan_layer."""
         return self.c.plan_layer + 1 if self.plan is not None else len(self.blocks)
 
-    def lower(self, ids):
+    def lower(self, ids, lora_weights=None):
         """Embedding and the blocks up to the Plan layer: (x, matches, fast), the input of upper()."""
         if ids.ndim != 2 or ids.shape[1] == 0:
             raise ValueError("expected a nonempty [batch, time] tensor of token ids")
@@ -640,10 +1109,10 @@ class Model(nn.Module):
         x = self.embed(ids)
         fast = self.fast and ids.is_cuda
         for block in self.blocks[: self.split]:
-            x = block(x, matches, fast)
+            x = block(x, matches, fast, lora_weights)
         return x, matches, fast
 
-    def upper(self, x, ids, matches, fast, plan_labels=None, gold_mix=0.0, return_plan=False, force=None, steering=True):
+    def upper(self, x, ids, matches, fast, plan_labels=None, gold_mix=0.0, return_plan=False, force=None, steering=True, lora_weights=None):
         """Plan and the steered blocks above it, then the logits (and the head logits [B, T, K] per head if return_plan)."""
         plan = None
         if self.plan is None:
@@ -656,20 +1125,21 @@ class Model(nn.Module):
         for i in range(self.split, len(self.blocks)):
             if register is not None:
                 x = x + self.plan.steer[str(i)](register)
-            x = self.blocks[i](x, matches, fast)
+            x = self.blocks[i](x, matches, fast, lora_weights)
         logits = F.linear(self.norm(x), self.embed.weight)
         return (logits, plan) if return_plan else logits
 
-    def forward(self, ids, plan_labels=None, gold_mix=0.0, return_plan=False, force=None, steering=True):
+    def forward(self, ids, plan_labels=None, gold_mix=0.0, return_plan=False, force=None, steering=True, lora_weights=None):
         """ids [B, T] -> logits [B, T, vocab].
 
         plan_labels [B, T, 5] (intent, decision, format, length, tone; 255 = none) and gold_mix: with that probability per reply the
         format and length segments of the register are the labelled one-hot classes. force {head: class or per-row list} sets a
         head's register segment at every ASSISTANT token. return_plan also returns the head logits {head: [B, T, K]} and "pick" [B, T, plan_pick]; only the
         ASSISTANT positions are part of the contract. steering=False leaves the register out: the 0.6 network above the Plan.
+        lora_weights [K], [B, K], or [B, T, K] activates the Multi-LoRA FFN bank when lora_adapters > 0.
         """
-        x, matches, fast = self.lower(ids)
-        return self.upper(x, ids, matches, fast, plan_labels, gold_mix, return_plan, force, steering)
+        x, matches, fast = self.lower(ids, lora_weights)
+        return self.upper(x, ids, matches, fast, plan_labels, gold_mix, return_plan, force, steering, lora_weights)
 
     def init_state(self, batch=1):
         device = self.embed.weight.device
@@ -680,7 +1150,7 @@ class Model(nn.Module):
         )
 
     @torch.no_grad()
-    def step(self, token_ids, state, force=None):
+    def step(self, token_ids, state, force=None, lora_weights=None):
         """Decode one token per row: token_ids [B] -> logits [B, vocab]; state is updated in place.
 
         state.plan["pick"] [B, plan_pick] holds the Pick logits of the processed token.
@@ -696,7 +1166,7 @@ class Model(nn.Module):
                 register = self.plan.step(x, token_ids, state.plan, force)
             if register is not None:
                 x = x + self.plan.steer[str(i)](register)
-            x = block.step(x, st, token_ids, state.position)
+            x = block.step(x, st, token_ids, state.position, lora_weights)
         state.position += 1
         return F.linear(self.norm(x), self.embed.weight), state
 
@@ -713,3 +1183,63 @@ class Model(nn.Module):
             for i, st in enumerate(state.layers)
             if st["recall"] is not None
         }
+
+
+Echo = Model
+
+
+def _strip_wrapper_prefix(key):
+    changed = True
+    while changed:
+        changed = False
+        for prefix in ("_orig_mod.", "module."):
+            if key.startswith(prefix):
+                key = key[len(prefix) :]
+                changed = True
+    return key
+
+
+def _is_v8_new_key(key):
+    parts = key.split(".")
+    if len(parts) >= 3 and parts[0] == "blocks":
+        if parts[2] in ("vault", "vault_norm"):
+            return True
+        if len(parts) >= 4 and parts[2] == "ffn" and parts[3] == "lora":
+            return True
+    return False
+
+
+def upgrade_v7_to_v8(state_dict, cfg_v8=None):
+    """Warm-start a Franok 0.8 Model from a 0.6 or 0.7 state_dict, verifying all base/plan/sense weights load cleanly."""
+    cfg_v8 = Config.v8() if cfg_v8 is None else cfg_v8
+    clean = {_strip_wrapper_prefix(k): v for k, v in state_dict.items()}
+    model = Model(cfg_v8)
+    result = model.load_state_dict(clean, strict=False)
+    if result.unexpected_keys:
+        raise ValueError(f"unexpected keys when upgrading to v8: {sorted(result.unexpected_keys)}")
+
+    has_plan = any(k.startswith("plan.") for k in clean)
+    has_sense = any(k.startswith("sense.") for k in clean)
+    bad_missing = []
+    for k in result.missing_keys:
+        if _is_v8_new_key(k):
+            continue
+        if not has_plan and k.startswith("plan."):
+            continue
+        if not has_sense and k.startswith("sense."):
+            continue
+        bad_missing.append(k)
+    if bad_missing:
+        raise ValueError(f"missing base/plan/sense weights when upgrading to v8: {sorted(bad_missing)}")
+
+    # Guarantee zero-init invariants on newly added residual modules
+    missing_set = set(result.missing_keys)
+    for idx, block in enumerate(model.blocks):
+        if block.vault is not None and f"blocks.{idx}.vault.out.weight" in missing_set:
+            nn.init.zeros_(block.vault.out.weight)
+        if block.ffn.lora is not None:
+            if f"blocks.{idx}.ffn.lora.up_B" in missing_set:
+                nn.init.zeros_(block.ffn.lora.up_B)
+            if f"blocks.{idx}.ffn.lora.down_B" in missing_set:
+                nn.init.zeros_(block.ffn.lora.down_B)
+    return model

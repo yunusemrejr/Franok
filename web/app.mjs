@@ -138,6 +138,20 @@ function split(text) {
   return { ids, pieces: ids.map((id) => decoder.decode(tok.pieces[id], { stream: true })) };
 }
 const tags = (plan, pieces) => plan?.pick?.length === pieces.length + 1 ? wholeWords(pieces, plan.pick.slice(0, pieces.length)) : null;
+function showTelemetry(box, plan) {
+  const parts = [];
+  if (plan.lora?.length) parts.push('LoRA ' + plan.lora.map((a) => a.name + ' ' + a.weight.toFixed(2)).join(', '));
+  if (plan.vault?.chunks) parts.push('Vault ' + plan.vault.chunks + ' chunks');
+  let line = box.querySelector('[data-telemetry]');
+  if (!parts.length) { line?.remove(); return; }
+  if (!line) { line = document.createElement('p'); line.dataset.telemetry = ''; box.append(line); }
+  line.textContent = parts.join(' · ');
+}
+function planNote(plan) {
+  const box = note(plan, planNames);
+  box.addEventListener('toggle', () => { if (box.open) showTelemetry(box, plan); });
+  return box;
+}
 function writeBody(body, turn, live) {
   const short = turn.tool === 'calculator' || (turn.plan?.format === 'value' && !live);
   renderReply(body, turn.text, { echoes: (turn.echoes || []).filter((e) => current.turns[e.turn]), freshFrom: live ? turn.fresh : undefined,
@@ -158,7 +172,7 @@ function message(t, index) {
     if (tok && plan?.pick) { const { pieces } = split(t.text), pick = tags(plan, pieces); if (pick) body.append(picked(pieces, pick)); else body.textContent = t.text; }
     else body.textContent = t.text;
   } else {
-    if (t.plan) margin.append(note(t.plan, planNames));
+    if (t.plan) margin.append(planNote(t.plan));
     else if (t.tool) margin.append(labels[t.tool]);
     if (!t.made) writeBody(body, t, false);
   }
@@ -272,6 +286,7 @@ function promptMap(ids, turns) {
 }
 // What the app does when the model decides not to write: the exact calculator, the language notice, or a maker.
 function act(plan, text, lang) {
+  if (plan?.lowConfidence) return null;
   if (plan?.decision === 'compute') { const result = calculate(text, lang); return result && { text: result.text, source: result.expression, tool: 'calculator' }; }
   if (plan?.decision === 'language') return { text: languageNotice[lang], tool: 'language' };
   if (!MAKERS.includes(plan?.decision)) return null;
@@ -339,12 +354,19 @@ async function generate(session, answer, config) {
     const ask = { type: 'generate', session: id, ids, maxTokens: config.maxNew, temperature: config.temperature, topP: config.topP, force };
     const progress = (kind, d) => {
       if (kind === 'prefill' && !run.stopped) status(session, 'Reading new tokens · ' + d.done + ' / ' + d.total);
+      if (kind !== 'plan' && answer.plan && (d.lora || d.vault)) {
+        if (d.lora) answer.plan.lora = d.lora;
+        if (d.vault) answer.plan.vault = d.vault;
+        const inspector = session === current && $('messages').lastElementChild?.querySelector('.margin .plan');
+        if (inspector?.open) showTelemetry(inspector, answer.plan);
+      }
       if (kind === 'plan') {
         answer.plan = readPlan(d, planNames);
+        if (answer.plan) Object.assign(answer.plan, { ...(d.lowConfidence ? { lowConfidence: true } : {}), ...(d.lora ? { lora: d.lora } : {}), ...(d.vault ? { vault: d.vault } : {}) });
         if (session !== current || !answer.plan) return;
-        const planNote = note(answer.plan, planNames);
-        planNote.blot.live(true); run.blot = planNote.blot;
-        $('messages').lastElementChild?.querySelector('.margin')?.replaceChildren(planNote);
+        const inspector = planNote(answer.plan);
+        inspector.blot.live(true); run.blot = inspector.blot;
+        $('messages').lastElementChild?.querySelector('.margin')?.replaceChildren(inspector);
         const userBody = $('messages').lastElementChild?.previousElementSibling?.querySelector('.body');
         const { pieces } = split(asked), pick = tags(answer.plan, pieces);
         if (userBody && pick) userBody.replaceChildren(picked(pieces, pick));
@@ -367,10 +389,11 @@ async function generate(session, answer, config) {
     let done, made;
     try {
       done = await request(held.length ? { ...ask, hold: { decision: held, min: release.plan?.hold ?? 0.6 } } : ask, 'done', progress);
+      progress('done', done);
       if (done.reason === 'held') {
         made = act(answer.plan, asked, session.lang);
         if (made) Object.assign(answer, made);
-        else done = await request(ask, 'done', progress);
+        else { done = await request(ask, 'done', progress); progress('done', done); }
       }
     } finally { if (frame) cancelAnimationFrame(frame); delete answer.fresh; if (!made) update(); }
     sessionState.add(id); run.finishing = true; flags();

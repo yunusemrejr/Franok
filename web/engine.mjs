@@ -1,10 +1,12 @@
 // Incremental Franok decoder over runtime/echo.c. One engine holds one live session state;
 // snapshot() and restore() move it in and out of memory as plain bytes.
-const FORMATS = new Set(['franok-echo-v1', 'franok-echo-v2']);
+const FORMATS = new Set(['franok-echo-v1', 'franok-echo-v2', 'franok-echo-v3']);
 const BITS = { q4: 4, q8: 8, f32: 32 };
 const MAGIC = 0x31434546;
 const SNAPSHOT_VERSION = 2;
+const SNAPSHOT_V3 = 3;
 const HEADER = 32;
+const HEADER_V3 = 40;
 export const PLAN_CLASSES = Object.freeze({
   intent: Object.freeze(['chat', 'identity', 'fact', 'explain', 'howto', 'math', 'code', 'write', 'transform', 'advice', 'recall', 'other']),
   decision: Object.freeze(['answer', 'compute', 'recall', 'clarify', 'decline', 'language', 'chart', 'design', 'convert', 'timer']),
@@ -32,19 +34,28 @@ const CONFIG = {
   vocab: 0, width: 1, layers: 2, ffn: 3, g_heads: 4, g_dim: 5, s_heads: 6, s_kv_heads: 7, s_dim: 8, window: 9,
   echo_heads: 10, echo_dim: 11, orders: 12, matches: 13, buckets: 14, echo_cap: 15, body: 16, embed: 17, order: 18,
   planFrom: 22, plan_width: 23, sense_width: 24, sense_tokens: 25, plan_pick: 26,
+  sink_tokens: 27, vault_heads: 28, vault_kv_heads: 29, vault_dim: 30, vault_chunk: 31, vault_topk: 32,
+  lora_adapters: 33, lora_rank: 34, lora_alpha_x100: 35,
 };
 const SLOTS = {
   norm1: 0, norm2: 1, 'ffn.up': 2, 'ffn.down': 3, in: 4, out: 5, ba: 6, conv: 7, a_log: 8, dt_bias: 9, norm: 10, qnorm: 10,
   knorm: 11, 'e.norm': 12, 'e.in': 13, 'e.qnorm': 14, 'e.knorm': 15, 'e.slot_bias': 16, 'e.dist_bias': 17,
   'e.null_bias': 18, 'e.out': 19,
+  'vault.norm': 20, 'vault.q_proj': 21, 'vault.kv_proj': 22, 'vault.sal_proj': 23, 'vault.qnorm': 24, 'vault.knorm': 25,
+  'vault.null_bias': 26, 'vault.gist_bias': 27, 'vault.out': 28,
+  'lora.up_A': 29, 'lora.up_B': 30, 'lora.down_A': 31, 'lora.down_B': 32,
 };
-const PER_LAYER = 20;
+const PER_LAYER = 33;
 const MAX_ECHO_CAP = 1 << 20;
+const MAX_CTRL_RECENT = 4096;
+const LORA_ROLE_MAP = { general: 0, reason: 1, memory: 2, turkish: 3 };
 const GROUP_BYTES = { q4: 20, q8: 36 };
 const LAYER_TENSORS = {
   G: ['g.in', 'g.out', 'g.ba', 'g.conv', 'g.a_log', 'g.dt_bias', 'g.norm'],
   S: ['s.in', 's.out', 's.qnorm', 's.knorm'],
   E: ['e.norm', 'e.in', 'e.out', 'e.qnorm', 'e.knorm', 'e.slot_bias', 'e.dist_bias', 'e.null_bias'],
+  V: ['vault.norm', 'vault.q_proj', 'vault.kv_proj', 'vault.sal_proj', 'vault.qnorm', 'vault.knorm', 'vault.null_bias', 'vault.gist_bias', 'vault.out'],
+  L: ['lora.up_A', 'lora.up_B', 'lora.down_A', 'lora.down_B'],
 };
 const ECHO_FIELDS = { n: 0, slot: 1, position: 17, weight: 33, nullWeight: 49 };
 
@@ -58,7 +69,12 @@ class Engine {
     if (bytes.byteLength !== manifest.bytes) throw Error('Incomplete model file.');
     const w = (this.w = memory ? { ...instance.exports, memory } : instance.exports);
     const legacy = manifest.format === 'franok-echo-v1';
-    const c = (this.c = legacy ? { ...manifest.config, plan_layer: -1, plan_pick: 0, sense_width: 0 } : manifest.config);
+    const raw = legacy ? { ...manifest.config, plan_layer: -1, plan_pick: 0, sense_width: 0 } : manifest.config;
+    const c = (this.c = {
+      sink_tokens: 0, vault_layers: [], vault_heads: 4, vault_kv_heads: 2, vault_dim: 64, vault_chunk: 32, vault_topk: 8,
+      lora_adapters: 0, lora_rank: 16, lora_alpha: 16.0, lora_names: [],
+      ...raw,
+    });
     if (!Number.isInteger(c.layers) || c.layers < 1 || c.layers > 64) throw Error('Invalid layer count.');
     if (!Number.isInteger(c.plan_layer) || c.plan_layer < -1 || (c.plan_layer >= 0 && c.plan_layer >= c.layers - 1)) throw Error('Invalid Plan layer.');
     const dimension = (n) => Number.isInteger(n) && n >= 1 && n <= 65536;
@@ -73,6 +89,21 @@ class Engine {
       throw Error('Invalid Sense dimensions.');
     if (!legacy && (!w.circuit_tensors || !w.sense || !w.plan_sizes || !w.plan_info || !w.pick_info))
       throw Error('This runtime does not support this Franok Echo v2 manifest.');
+    if (!Number.isInteger(c.sink_tokens) || c.sink_tokens < 0) throw Error('Invalid sink_tokens.');
+    if (!Array.isArray(c.vault_layers) || c.vault_layers.some((l) => !Number.isInteger(l) || l < 0 || l >= c.layers))
+      throw Error('Invalid vault_layers.');
+    this.hasVault = c.vault_layers.length > 0;
+    if (this.hasVault && (!dimension(c.vault_heads) || !dimension(c.vault_kv_heads) || c.vault_heads % c.vault_kv_heads ||
+        !dimension(c.vault_dim) || c.vault_dim % 4 || !dimension(c.vault_chunk) || !dimension(c.vault_topk) || c.vault_topk > 32))
+      throw Error('Invalid Vault dimensions.');
+    if (!Number.isInteger(c.lora_adapters) || c.lora_adapters < 0 || c.lora_adapters > 16)
+      throw Error('Invalid lora_adapters.');
+    this.hasLora = c.lora_adapters > 0;
+    if (this.hasLora && (!dimension(c.lora_rank) || !(typeof c.lora_alpha === 'number' && c.lora_alpha > 0)))
+      throw Error('Invalid LoRA dimensions.');
+    if ((manifest.format === 'franok-echo-v3' || this.hasVault || this.hasLora || c.sink_tokens > 0) &&
+        (!w.vault_ptr || !w.lora_weights_ptr || !w.ctrl_sample))
+      throw Error('This runtime does not support this Franok Echo v3 manifest.');
     this.hasPlan = c.plan_layer >= 0;
     const extraHeads = this.hasPlan && c.plan_heads.length > PLAN_HEADS.length ? Object.keys(manifest.tensors)
       .map((name) => /^plan\.([a-z][a-z0-9_]*)\.bias$/.exec(name)?.[1])
@@ -129,25 +160,44 @@ class Engine {
   }
   configure(manifest) {
     const { w, c } = this;
-    const cfg = new Uint32Array(w.memory.buffer, w.config(), 32);
+    const cfg = new Uint32Array(w.memory.buffer, w.config(), w.logits_ptr ? 48 : 32);
     for (const [key, at] of Object.entries(CONFIG)) if (key in c) cfg[at] = c[key];
     const echoes = c.echo_layers.length > 0;
     cfg[CONFIG.orders] = echoes ? c.orders.length : 0;
     cfg[CONFIG.body] = BITS[manifest.weights];
     cfg[CONFIG.embed] = BITS[manifest.embed];
     cfg[CONFIG.planFrom] = c.plan_layer + 1;
+    cfg[CONFIG.sink_tokens] = c.sink_tokens;
+    cfg[CONFIG.vault_heads] = c.vault_heads;
+    cfg[CONFIG.vault_kv_heads] = c.vault_kv_heads;
+    cfg[CONFIG.vault_dim] = c.vault_dim;
+    cfg[CONFIG.vault_chunk] = c.vault_chunk;
+    cfg[CONFIG.vault_topk] = c.vault_topk;
+    cfg[CONFIG.lora_adapters] = c.lora_adapters;
+    cfg[CONFIG.lora_rank] = c.lora_rank;
+    cfg[CONFIG.lora_alpha_x100] = Math.round(c.lora_alpha * 100);
+    if (this.hasLora && w.lora_roles_ptr) {
+      const roles = new Uint8Array(w.memory.buffer, w.lora_roles_ptr(), 16);
+      const names = c.lora_names?.length ? c.lora_names : ['general', 'reason', 'memory', 'turkish'];
+      roles.fill(255);
+      for (let i = 0; i < c.lora_adapters; i++) {
+        const name = names[i] ?? `adapter_${i}`;
+        roles[i] = Object.hasOwn(LORA_ROLE_MAP, name) ? LORA_ROLE_MAP[name] : 255;
+      }
+    }
     if (this.hasPlan) new Uint32Array(w.memory.buffer, w.plan_sizes(), MAX_PLAN_HEADS).set(c.plan_heads);
     if (!(c.echo_cap >= 1 && c.echo_cap <= MAX_ECHO_CAP)) throw Error('Echo capacity outside 1..' + MAX_ECHO_CAP + '.');
     if (c.orders.length > 4 || c.orders.length * c.matches > 16) throw Error('Too many Echo orders.');
     c.orders.forEach((n, i) => (cfg[CONFIG.order + i] = n));
     const kinds = new Uint8Array(w.memory.buffer, w.kinds(), 64);
-    [...c.kinds].forEach((k, i) => (kinds[i] = (k === 'S' ? 1 : 0) | (c.echo_layers.includes(i) ? 2 : 0)));
+    [...c.kinds].forEach((k, i) => (kinds[i] = (k === 'S' ? 1 : 0) | (c.echo_layers.includes(i) ? 2 : 0) | (c.vault_layers.includes(i) ? 4 : 0)));
     const freq = new Float64Array(w.memory.buffer, w.frequencies(), 128);
     for (let j = 0; j < c.s_dim / 2; j++) freq[j] = 10000 ** ((-2 * j) / c.s_dim);
   }
   bindTensors(manifest, base) {
     const { w, c } = this;
-    const table = new Uint32Array(w.memory.buffer, w.tensors(), c.layers * PER_LAYER + 2);
+    const stride = w.logits_ptr ? PER_LAYER : 20;
+    const table = new Uint32Array(w.memory.buffer, w.tensors(), c.layers * stride + 2);
     const at = (name, shape) => {
       const t = manifest.tensors[name];
       if (!t || !Number.isSafeInteger(t.offset) || t.offset < 0 || t.offset % 16 ||
@@ -165,13 +215,15 @@ class Engine {
       if (t.shape.length !== 2 || rows % 4 || cols % 32 || t.bytes < (rows * cols / 32) * GROUP_BYTES[t.type])
         throw Error('Tensor ' + name + ' has a shape the runtime cannot read (rows must be a multiple of 4, columns of 32).');
     }
-    table[c.layers * PER_LAYER] = at('embed');
-    table[c.layers * PER_LAYER + 1] = at('norm');
+    table[c.layers * stride] = at('embed');
+    table[c.layers * stride + 1] = at('norm');
     for (let l = 0; l < c.layers; l++) {
       const names = ['norm1', 'norm2', 'ffn.up', 'ffn.down', ...LAYER_TENSORS[c.kinds[l]]];
       if (c.echo_layers.includes(l)) names.push(...LAYER_TENSORS.E);
+      if (c.vault_layers.includes(l)) names.push(...LAYER_TENSORS.V);
+      if (this.hasLora) names.push(...LAYER_TENSORS.L);
       for (const name of names) {
-        table[l * PER_LAYER + SLOTS[/^[gs]\./.test(name) ? name.slice(2) : name]] = at('blocks.' + l + '.' + name);
+        table[l * stride + SLOTS[/^[gs]\./.test(name) ? name.slice(2) : name]] = at('blocks.' + l + '.' + name);
       }
     }
     if (this.hasPlan || this.senseWidth) {
@@ -211,7 +263,7 @@ class Engine {
   }
   step(id, wantLogits = true) {
     if (!Number.isInteger(id) || id < 0 || id >= this.vocab) throw Error('Token outside the vocabulary: ' + id);
-    if (this.echoed) this.ensure(this.kvEnd(this.position + 1));
+    if (this.echoed || this.hasVault) this.ensure(this.kvEnd(this.position + 1));
     const at = this.w.step(id, wantLogits ? 1 : 0);
     return wantLogits ? new Float32Array(this.w.memory.buffer, at, this.vocab) : null;
   }
@@ -225,7 +277,7 @@ class Engine {
         const id = ids[at + i];
         if (!Number.isInteger(id) || id < 0 || id >= this.vocab) throw Error('Token outside the vocabulary: ' + id);
       }
-      if (this.echoed) this.ensure(this.kvEnd(this.position + n));
+      if (this.echoed || this.hasVault) this.ensure(this.kvEnd(this.position + n));
       this.u32.set(ids.slice(at, at + n), w.block_ptr() >> 2);
       at += n;
       const want = wantLogits && at === ids.length;
@@ -307,22 +359,113 @@ class Engine {
   get echoNull() {
     return new Float32Array(this.w.memory.buffer, this.w.echo_info(), 52)[ECHO_FIELDS.nullWeight];
   }
+  vaultInfo() {
+    if (!this.hasVault || !this.w.vault_info) return null;
+    const base = this.w.vault_info() >>> 2;
+    const u = this.u32, f = this.f32;
+    const lastN = u[base + 6];
+    return {
+      layers: u[base],
+      chunk: u[base + 1],
+      topk: u[base + 2],
+      numChunks: u[base + 3],
+      curLen: u[base + 4],
+      maxChunks: u[base + 5],
+      topChunks: Array.from(u.subarray(base + 7, base + 7 + lastN)),
+      topScores: Array.from(f.subarray(base + 39, base + 39 + lastN)),
+      nullWeight: f[base + 71],
+      gistWeight: f[base + 72],
+      fineWeight: f[base + 73],
+    };
+  }
+  loraInfo() {
+    if (!this.hasLora || !this.w.lora_info) return null;
+    const base = this.w.lora_info() >>> 2;
+    const adapters = this.u32[base];
+    const names = this.c.lora_names?.length ? this.c.lora_names.slice(0, adapters) : Array.from({ length: adapters }, (_, i) => `adapter_${i}`);
+    return {
+      adapters,
+      rank: this.u32[base + 1],
+      alpha: this.f32[base + 2],
+      names,
+      weights: Array.from(this.f32.subarray(base + 3, base + 3 + adapters)),
+    };
+  }
+  setLoraWeights(weights) {
+    if (!this.hasLora) throw Error('The loaded model has no Multi-LoRA bank.');
+    const n = this.c.lora_adapters;
+    if (!weights || weights.length !== n) throw Error(`Expected ${n} LoRA weights.`);
+    const at = this.w.lora_weights_ptr() >>> 2;
+    for (let i = 0; i < n; i++) this.f32[at + i] = Number(weights[i]) || 0;
+    if (!this.w.lora_set_weights(n)) throw Error('The runtime rejected the LoRA weights.');
+  }
+  routeLoraFromPlan() {
+    if (!this.hasLora) return null;
+    const at = this.w.lora_route_from_plan() >>> 2;
+    return Array.from(this.f32.subarray(at, at + this.c.lora_adapters));
+  }
+  ctrlReset() {
+    this.w.ctrl_reset?.();
+  }
+  ctrlConfigure(targetTau = 3.0, minP = 0.05, dryMult = 0.8, dryBase = 1.75, temp = 0.8, topP = 0.9, seed = 123) {
+    if (!this.w.ctrl_configure) throw Error('This runtime does not support the in-binary controller.');
+    if (targetTau && typeof targetTau === 'object') {
+      const o = targetTau;
+      this.w.ctrl_configure(
+        o.targetTau ?? o.target_tau ?? 3.0,
+        o.minP ?? o.min_p ?? 0.05,
+        o.dryMult ?? o.dry_mult ?? 0.8,
+        o.dryBase ?? o.dry_base ?? 1.75,
+        o.temp ?? o.temperature ?? 0.8,
+        o.topP ?? o.top_p ?? 0.9,
+        (o.seed ?? 123) >>> 0,
+      );
+      return;
+    }
+    this.w.ctrl_configure(targetTau, minP, dryMult, dryBase, temp, topP, seed >>> 0);
+  }
+  ctrlSample(recentTokens = []) {
+    if (!this.w.ctrl_sample) throw Error('This runtime does not support the in-binary controller.');
+    const n = Math.min(recentTokens.length, MAX_CTRL_RECENT);
+    if (n > 0) {
+      const start = recentTokens.length - n;
+      const at = this.w.ctrl_recent_ptr() >>> 2;
+      for (let i = 0; i < n; i++) this.u32[at + i] = recentTokens[start + i] >>> 0;
+    }
+    return this.w.ctrl_sample(n) >>> 0;
+  }
+  ctrlInfo() {
+    if (!this.w.ctrl_stats_ptr) return new Float32Array(6);
+    const at = this.w.ctrl_stats_ptr() >>> 2;
+    return this.f32.slice(at, at + 6);
+  }
   layout(position) {
     const { w } = this;
+    const header = this.hasVault ? HEADER_V3 : HEADER;
+    const persist = w.persist_bytes();
     const tokens = this.echoed ? Math.min(position, this.cap + 4) * 2 : 0;
     const kv = Math.min(position, this.cap) * this.kvBytes;
-    return { persist: w.persist_bytes(), tokens, kv, tokensAt: HEADER + w.persist_bytes(), kvAt: HEADER + w.persist_bytes() + ((tokens + 7) & ~7) };
+    const vault = this.hasVault ? (w.vault_bytes_at ? w.vault_bytes_at(position) >>> 0 : w.vault_bytes() >>> 0) : 0;
+    const tokensAt = header + persist;
+    const kvAt = tokensAt + ((tokens + 7) & ~7);
+    const vaultAt = kvAt + kv;
+    return { header, persist, tokens, kv, vault, tokensAt, kvAt, vaultAt, total: vaultAt + vault };
   }
   snapshot() {
     const { w } = this;
     const pos = this.position;
     const l = this.layout(pos);
-    const out = new Uint8Array(l.kvAt + l.kv);
-    new Uint32Array(out.buffer, 0, 8).set([MAGIC, SNAPSHOT_VERSION, pos, l.persist, l.tokens, l.kv, this.kvBytes, this.hash]);
-    out.set(this.u8.subarray(w.persist_ptr(), w.persist_ptr() + l.persist), HEADER);
+    const out = new Uint8Array(l.total);
+    const head = new Uint32Array(out.buffer, 0, l.header >> 2);
+    head.set([MAGIC, this.hasVault ? SNAPSHOT_V3 : SNAPSHOT_VERSION, pos, l.persist, l.tokens, l.kv, this.kvBytes, this.hash]);
+    if (this.hasVault) head[8] = l.vault;
+    out.set(this.u8.subarray(w.persist_ptr(), w.persist_ptr() + l.persist), l.header);
     if (this.echoed) {
       out.set(this.u8.subarray(w.tokens_ptr(), w.tokens_ptr() + l.tokens), l.tokensAt);
       out.set(this.u8.subarray(w.kv_ptr(), w.kv_ptr() + l.kv), l.kvAt);
+    }
+    if (this.hasVault && l.vault) {
+      out.set(this.u8.subarray(w.vault_ptr(), w.vault_ptr() + l.vault), l.vaultAt);
     }
     return out.buffer;
   }
@@ -336,22 +479,28 @@ class Engine {
   restore(buffer) {
     const { w } = this;
     const foreign = Error('This snapshot does not belong to the loaded model.');
-    if (buffer.byteLength < HEADER) throw foreign;
-    const h = new Uint32Array(buffer.slice(0, HEADER));
-    if (h[0] === MAGIC && h[1] !== SNAPSHOT_VERSION) throw Error('Unsupported snapshot version ' + h[1] + ' (expected ' + SNAPSHOT_VERSION + ').');
+    const headerSize = this.hasVault ? HEADER_V3 : HEADER;
+    if (buffer.byteLength < headerSize) throw foreign;
+    const h = new Uint32Array(buffer.slice(0, headerSize));
+    const expectedVersion = this.hasVault ? SNAPSHOT_V3 : SNAPSHOT_VERSION;
+    if (h[0] === MAGIC && h[1] !== expectedVersion) throw Error('Unsupported snapshot version ' + h[1] + ' (expected ' + expectedVersion + ').');
     const l = this.layout(h[2]);
     if (h[0] !== MAGIC || h[7] !== this.hash || h[6] !== this.kvBytes || h[3] !== l.persist ||
-        h[4] !== l.tokens || h[5] !== l.kv || buffer.byteLength !== l.kvAt + l.kv)
+        h[4] !== l.tokens || h[5] !== l.kv || (this.hasVault && h[8] !== l.vault) || buffer.byteLength !== l.total)
       throw foreign;
     const bytes = new Uint8Array(buffer);
-    if (this.echoed) this.ensure(this.kvEnd(h[2]));
-    this.u8.set(bytes.subarray(HEADER, HEADER + l.persist), w.persist_ptr());
+    if (this.echoed || this.hasVault) this.ensure(this.kvEnd(h[2]));
+    if (this.hasVault) w.vault_prepare(h[2]);
+    this.u8.set(bytes.subarray(l.header, l.header + l.persist), w.persist_ptr());
     if (this.echoed) {
       this.u8.set(bytes.subarray(l.tokensAt, l.tokensAt + l.tokens), w.tokens_ptr());
       this.u8.set(bytes.subarray(l.kvAt, l.kvAt + l.kv), w.kv_ptr());
     }
+    if (this.hasVault && l.vault) {
+      this.u8.set(bytes.subarray(l.vaultAt, l.vaultAt + l.vault), w.vault_ptr());
+    }
     if (this.position !== h[2]) throw Error('Snapshot position does not match its state.');
-    if (this.echoed || this.hasPlan) w.rebuild();
+    if (this.echoed || this.hasPlan || this.hasVault) w.rebuild();
   }
 }
 

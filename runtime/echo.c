@@ -40,16 +40,19 @@ enum { P_EMBED, P_NORMQ, P_G_IN, P_G_CONV, P_G_DELTA, P_G_POST, P_G_OUT, P_S_IN,
 
 enum { F32 = 32, Q4 = 4, Q8 = 8, MAX_LAYERS = 64, MAX_ORDERS = 4, MAX_SLOTS = 16, HEAD_PAD = 128, PB = 16 };
 enum { C_VOCAB, C_D, C_LAYERS, C_FFN, C_GH, C_GD, C_SH, C_SKV, C_SD, C_WIN, C_EH, C_ED, C_NORD, C_MATCH, C_BUCKETS,
-       C_CAP, C_BODY, C_EMBED, C_ORD, C_PLAN_FROM = C_ORD + MAX_ORDERS, C_PLAN_WIDTH, C_SENSE_WIDTH, C_SENSE_TOKENS, C_PLAN_PICK };
+       C_CAP, C_BODY, C_EMBED, C_ORD, C_PLAN_FROM = C_ORD + MAX_ORDERS, C_PLAN_WIDTH, C_SENSE_WIDTH, C_SENSE_TOKENS, C_PLAN_PICK,
+       C_SINK_TOKENS, C_VAULT_HEADS, C_VAULT_KV_HEADS, C_VAULT_DIM, C_VAULT_CHUNK, C_VAULT_TOPK, C_LORA_ADAPTERS, C_LORA_RANK, C_LORA_ALPHA_X100 };
 enum { T_NORM1, T_NORM2, T_UP, T_DOWN, T_IN, T_OUT, T_BA, T_CONV, T_ALOG, T_DT, T_NORM_A, T_NORM_B,
-       T_ENORM, T_EIN, T_EQN, T_EKN, T_ESLOT, T_EDIST, T_ENULL, T_EOUT, TS };
-enum { KIND_S = 1, KIND_ECHO = 2 };
+       T_ENORM, T_EIN, T_EQN, T_EKN, T_ESLOT, T_EDIST, T_ENULL, T_EOUT,
+       T_VNORM, T_VQ, T_VKV, T_VSAL, T_VQN, T_VKN, T_VNULL, T_VGIST, T_VOUT, T_LORA_UA, T_LORA_UB, T_LORA_DA, T_LORA_DB, TS };
+enum { KIND_S = 1, KIND_ECHO = 2, KIND_VAULT = 4 };
+enum { MAX_VAULT_CHUNKS = 2048, MAX_VAULT_TOPK = 32, MAX_LORA_ADAPTERS = 16, MAX_CTRL_RECENT = 4096 };
 enum { END = 2, USER = 3, ASSISTANT = 4, FIRST_TEXT = 16, MAX_PLAN_HEADS = 8, MAX_PLAN_CLASSES = 64, PICK_CAP = 1024 };
 enum { P_NORM_A, P_NORM_M, P_TRUNK, P_HEAD, S_SALIENCE = P_HEAD + 2 * MAX_PLAN_HEADS, S_PROJECT, S_LANG, S_BIAS,
        P_PICK_NORM, P_PICK_WEIGHT, P_PICK_BIAS, P_STEER };
 static u32 plan_sizes[MAX_PLAN_HEADS], plan_classes;
 
-static u32 cfg[32];
+static u32 cfg[48];
 static u32 circuits[P_STEER + MAX_LAYERS];
 static u8 kinds[MAX_LAYERS];
 static u32 tab[MAX_LAYERS * TS + 2];
@@ -69,6 +72,21 @@ typedef struct {
 } PlanState;
 typedef struct { u32 count; u8 tags[PICK_CAP]; } PickState;
 
+typedef struct { u32 layers, chunk, topk, num_chunks, cur_len, max_chunks, last_n; u32 top_chunks[MAX_VAULT_TOPK]; float top_scores[MAX_VAULT_TOPK]; float null_weight, gist_weight, fine_weight; } VaultInfo;
+typedef struct { u32 adapters, rank; float alpha; float weights[MAX_LORA_ADAPTERS]; } LoraInfo;
+static VaultInfo vinfo;
+static LoraInfo linfo;
+static u32 n_vault, vault_start, vault_cap, vault_meta_bytes, vault_chunk_bytes, sense_valid;
+static float *v_gist_logits, *v_coarse, *v_scores, *v_top_score, *v_sal_w, *v_kg_tmp, *v_k_gists, *lora_h;
+static u32 *v_top_idx;
+static float lora_w[MAX_LORA_ADAPTERS];
+static u8 lora_roles[MAX_LORA_ADAPTERS] = {0,1,2,3,255,255,255,255,255,255,255,255,255,255,255,255};
+static float *ctrl_work, *ctrl_cand_p, ctrl_stats[6];
+static u32 *ctrl_cand_id, ctrl_recent[MAX_CTRL_RECENT];
+static u16 *ctrl_match;
+static float ctrl_tau=5, ctrl_min_p=0.05f, ctrl_dry_mult=0, ctrl_dry_base=1.75f, ctrl_temp=1, ctrl_top_p=1, ctrl_mu=10;
+static u32 ctrl_seed=1;
+EXPORT("ctrl_reset") void ctrl_reset(void);
 static Run *run;
 static EchoInfo info;
 static PlanState *plan;
@@ -599,6 +617,7 @@ EXPORT("sense") float *sense(u32 n) {
     u32 d = cfg[C_D], width = cfg[C_SENSE_WIDTH], count = 0;
     if (!width || n > cfg[C_SENSE_TOKENS]) return 0;
     for (u32 i = 0; i < n; i++) if (sense_ids[i] >= cfg[C_VOCAB]) return 0;
+    sense_valid = 1;
     __builtin_memset(sense_pool, 0, 4 * d);
     __builtin_memset(sense_mean, 0, 4 * d);
     const float *salience = (const float *)circuits[S_SALIENCE];
@@ -834,7 +853,10 @@ static void s_layer(u32 l, u32 nb) {
         rope(q, H, dim, rope_c + (u64)b * HEAD_PAD, rope_s + (u64)b * HEAD_PAD);
         rope(k, KV, dim, rope_c + (u64)b * HEAD_PAD, rope_s + (u64)b * HEAD_PAD);
         TICK(P_S_PREP);
-        u32 pos = pos0 + b, slot = pos % W, n = pos + 1 < W ? pos + 1 : W;
+        u32 pos = pos0 + b, S = cfg[C_SINK_TOKENS], slot, n;
+        if (!S) { slot = pos % W; n = pos + 1 < W ? pos + 1 : W; }
+        else if (pos < S) { slot = pos; n = pos + 1; }
+        else { slot = S + (pos - S) % W; n = pos + 1 < S + W ? pos + 1 : S + W; }
         __builtin_memcpy(kring[l] + (u64)slot * kvw, k, 4 * kvw);
         __builtin_memcpy(vring[l] + (u64)slot * kvw, v, 4 * kvw);
         attend(l, q, gout + (u64)b * gs, n, H / KV, KV, dim);
@@ -946,6 +968,193 @@ static void e_layer(u32 l, u32 index, u32 nb) {
     TICK(P_E_OUT);
 }
 
+/* Vault storage is chunk-major; the current partial chunk is in the metadata. */
+static u32 vault_cap_for_pos(u32 pos) {
+    if (!n_vault) return 0;
+    u32 chunks = cfg[C_VAULT_CHUNK] ? pos / cfg[C_VAULT_CHUNK] : 0, cap = 16;
+    if (chunks > MAX_VAULT_CHUNKS) chunks = MAX_VAULT_CHUNKS;
+    while (cap < chunks) cap *= 2;
+    return cap;
+}
+EXPORT("vault_ptr") u32 vault_ptr(void) { return vault_start; }
+EXPORT("vault_bytes_at") u32 vault_bytes_at(u32 pos) { return n_vault ? vault_meta_bytes + vault_cap_for_pos(pos)*vault_chunk_bytes : 0; }
+EXPORT("vault_bytes") u32 vault_bytes(void) { return n_vault ? vault_meta_bytes + vault_cap*vault_chunk_bytes : 0; }
+EXPORT("vault_prepare") void vault_prepare(u32 pos) {
+    vault_cap = vault_cap_for_pos(pos);
+    kv_start = vault_start + (n_vault ? vault_meta_bytes + vault_cap*vault_chunk_bytes : 0);
+    kv = (u16 *)kv_start;
+}
+static void vault_ensure_cap(u32 pos) {
+    u32 cap = vault_cap_for_pos(pos);
+    if (cap <= vault_cap) return;
+    u32 dest = vault_start + vault_meta_bytes + cap*vault_chunk_bytes;
+    u32 live = run->pos < cfg[C_CAP] ? run->pos : cfg[C_CAP];
+    __builtin_memmove((void *)dest, kv, (u64)live*2*kv_stride);
+    kv_start = dest; kv = (u16 *)dest; vault_cap = cap;
+}
+static float *vault_chunk(u32 chunk, u32 index) {
+    return (float *)(vault_start + vault_meta_bytes + (u64)chunk*vault_chunk_bytes + (u64)index*(vault_chunk_bytes/n_vault));
+}
+static void vault_info_clear(void) {
+    __builtin_memset(&vinfo, 0, sizeof vinfo);
+    vinfo.layers=n_vault; vinfo.chunk=cfg[C_VAULT_CHUNK]; vinfo.topk=cfg[C_VAULT_TOPK]; vinfo.max_chunks=MAX_VAULT_CHUNKS;
+}
+EXPORT("vault_info") VaultInfo *vault_info(void) { return &vinfo; }
+static float dot_f32(const float *a, const float *b, u32 n) {
+    float x=0; for (u32 i=0;i<n;i++) x+=a[i]*b[i]; return x;
+}
+static void vault_layer(u32 l, u32 idx, u32 nb) {
+    u32 d=cfg[C_D], H=cfg[C_VAULT_HEADS], KV=cfg[C_VAULT_KV_HEADS], D=cfg[C_VAULT_DIM], C=cfg[C_VAULT_CHUNK];
+    u32 inner=H*D, vk=KV*D, group=H/KV, body=cfg[C_BODY], *t=tab+l*TS;
+    u32 *counts=(u32 *)vault_start, *lengths=counts+MAX_LAYERS;
+    float *cur=(float *)(lengths+MAX_LAYERS)+(u64)idx*(2*C*vk+C), *ck=cur, *cv=ck+C*vk, *cs=cv+C*vk;
+    for (u32 b=0;b<nb;b++) rms(x+(u64)b*d,(const float *)t[T_VNORM],u+(u64)b*d,d);
+    prepare(u,d,d,body,nb); matvec(body,t[T_VQ],inner,d,big,bs,0,nb);
+    matvec(body,t[T_VKV],2*vk,d,big+inner,bs,0,nb);
+    float scale=1.0f/__builtin_sqrtf((float)D);
+    for (u32 b=0;b<nb;b++) {
+        float *q=big+(u64)b*bs, *k=q+inner, *v=k+vk, *go=gout+(u64)b*gs, sal;
+        head_norm(q,(const float *)t[T_VQN],H,D); head_norm(k,(const float *)t[T_VKN],KV,D);
+        rows_f32((const float *)t[T_VSAL],1,d,u+(u64)b*d,&sal,0);
+        u32 N=counts[idx], M=cfg[C_VAULT_TOPK]<N?cfg[C_VAULT_TOPK]:N;
+        __builtin_memset(go,0,4*inner); vinfo.last_n=M; vinfo.null_weight=0; vinfo.gist_weight=0; vinfo.fine_weight=0;
+        if (!N) vinfo.null_weight=1;
+        else {
+            for (u32 c=0;c<N;c++) {
+                float sum=0; const float *kg=v_k_gists+((u64)idx*MAX_VAULT_CHUNKS+c)*vk;
+                for (u32 h=0;h<H;h++) { float z=dot_f32(q+h*D,kg+(h/group)*D,D)*scale; v_gist_logits[(u64)h*MAX_VAULT_CHUNKS+c]=z; sum+=z; }
+                v_coarse[c]=sum/(float)H;
+            }
+            for (u32 j=0;j<M;j++) {
+                u32 best=0; float high=-1e30f;
+                for (u32 c=0;c<N;c++) if (v_coarse[c]>high) { high=v_coarse[c]; best=c; }
+                v_top_idx[j]=best; v_top_score[j]=high; v_coarse[best]=-1e30f;
+                vinfo.top_chunks[j]=best; vinfo.top_scores[j]=high;
+            }
+            for (u32 h=0;h<H;h++) {
+                u32 kh=h/group, total_n=1+N+M*C; float *out=go+h*D;
+                v_scores[0]=((const float *)t[T_VNULL])[h];
+                for (u32 c=0;c<N;c++) v_scores[1+c]=v_gist_logits[(u64)h*MAX_VAULT_CHUNKS+c]+((const float *)t[T_VGIST])[h];
+                for (u32 j=0;j<M;j++) { const float *ch=vault_chunk(v_top_idx[j],idx); const float *keys=ch+2*vk;
+                    for (u32 z=0;z<C;z++) v_scores[1+N+j*C+z]=dot_f32(q+h*D,keys+(u64)z*vk+kh*D,D)*scale;
+                }
+                float peak=v_scores[0], sum=0;
+                for (u32 z=1;z<total_n;z++) if (v_scores[z]>peak) peak=v_scores[z];
+                for (u32 z=0;z<total_n;z++) sum+=(v_scores[z]=expf1(v_scores[z]-peak));
+                for (u32 z=0;z<total_n;z++) v_scores[z]/=sum;
+                vinfo.null_weight+=v_scores[0]/H;
+                for (u32 c=0;c<N;c++) { const float *vg=vault_chunk(c,idx)+vk+kh*D; float w=v_scores[1+c]; vinfo.gist_weight+=w/H; for (u32 z=0;z<D;z++) out[z]+=w*vg[z]; }
+                for (u32 j=0;j<M;j++) { const float *vals=vault_chunk(v_top_idx[j],idx)+2*vk+C*vk;
+                    for (u32 z=0;z<C;z++) { float w=v_scores[1+N+j*C+z]; vinfo.fine_weight+=w/H; for (u32 a=0;a<D;a++) out[a]+=w*vals[(u64)z*vk+kh*D+a]; }
+                }
+            }
+        }
+        u32 len=lengths[idx];
+        if (len<C) { __builtin_memcpy(ck+(u64)len*vk,k,4*vk); __builtin_memcpy(cv+(u64)len*vk,v,4*vk); cs[len++]=sal; }
+        if (len==C && N<MAX_VAULT_CHUNKS) {
+            float peak=cs[0], sum=0; for (u32 z=1;z<C;z++) if (cs[z]>peak) peak=cs[z];
+            for (u32 z=0;z<C;z++) sum+=(v_sal_w[z]=expf1(cs[z]-peak));
+            for (u32 z=0;z<C;z++) v_sal_w[z]/=sum;
+            float *ch=vault_chunk(N,idx), *vg=ch+vk;
+            __builtin_memset(v_kg_tmp,0,4*vk); __builtin_memset(vg,0,4*vk);
+            for (u32 z=0;z<C;z++) for (u32 a=0;a<vk;a++) { v_kg_tmp[a]+=v_sal_w[z]*ck[(u64)z*vk+a]; vg[a]+=v_sal_w[z]*cv[(u64)z*vk+a]; }
+            head_norm(v_kg_tmp,(const float *)t[T_VKN],KV,D);
+            __builtin_memcpy(ch,v_kg_tmp,4*vk); __builtin_memcpy(ch+2*vk,ck,4*C*vk); __builtin_memcpy(ch+2*vk+C*vk,cv,4*C*vk);
+            __builtin_memcpy(v_k_gists+((u64)idx*MAX_VAULT_CHUNKS+N)*vk,ch,4*vk); counts[idx]=++N; len=0;
+        }
+        lengths[idx]=len; vinfo.num_chunks=N; vinfo.cur_len=len;
+    }
+    prepare(gout,gs,inner,body,nb); matvec(body,t[T_VOUT],d,inner,x,d,1,nb);
+}
+EXPORT("lora_weights_ptr") float *lora_weights_ptr(void) { return lora_w; }
+EXPORT("lora_roles_ptr") u8 *lora_roles_ptr(void) { return lora_roles; }
+EXPORT("lora_set_weights") u32 lora_set_weights(u32 k) {
+    if (k > cfg[C_LORA_ADAPTERS] || k > MAX_LORA_ADAPTERS) return 0;
+    for (u32 i = k; i < MAX_LORA_ADAPTERS; i++) lora_w[i] = 0;
+    return 1;
+}
+EXPORT("lora_info") LoraInfo *lora_info(void) {
+    linfo.adapters=cfg[C_LORA_ADAPTERS]; linfo.rank=cfg[C_LORA_RANK]; linfo.alpha=cfg[C_LORA_ALPHA_X100]*0.01f;
+    __builtin_memcpy(linfo.weights,lora_w,sizeof lora_w); return &linfo;
+}
+static float route_pick(const float *p,u32 head,u32 index) {
+    if (!p || head>=MAX_PLAN_HEADS || index>=plan_sizes[head]) return 0;
+    u32 off=0; for (u32 i=0;i<head;i++) off+=plan_sizes[i]; return p[off+index];
+}
+EXPORT("lora_route_from_plan") float *lora_route_from_plan(void) {
+    u32 K=cfg[C_LORA_ADAPTERS]; if (!K || K>MAX_LORA_ADAPTERS) return lora_w;
+    const float *p=plan ? (plan->active ? plan->reg : (plan->valid ? plan->probabilities : 0)) : 0;
+    float scores[4]={0};
+    const u32 gi[]={0,1,2,7,8,9,11}; for (u32 i=0;i<7;i++) scores[0]+=route_pick(p,0,gi[i]);
+    for (u32 i=3;i<=6;i++) scores[1]+=0.5f*route_pick(p,0,i);
+    scores[1]+=0.3f*(route_pick(p,1,1)+route_pick(p,1,8))+0.2f*(route_pick(p,2,2)+route_pick(p,2,4));
+    scores[2]=0.5f*(route_pick(p,0,10)+route_pick(p,1,2));
+    scores[3]=sense_valid ? 0.85f*sense_out[cfg[C_SENSE_WIDTH]+1]+0.15f*route_pick(p,1,5) : route_pick(p,1,5);
+    u32 gen=0; for (u32 i=0;i<K;i++) if (lora_roles[i]==0) { gen=i; break; }
+    __builtin_memset(lora_w,0,sizeof lora_w); if (K==1) { lora_w[0]=1; return lora_w; }
+    u32 best=gen==0?1:0; float bestv=0;
+    for (u32 i=0;i<K;i++) if (i!=gen) { float v=lora_roles[i]<4?scores[lora_roles[i]]:0; if (v>bestv) { bestv=v; best=i; } }
+    float g=lora_roles[gen]<4?scores[lora_roles[gen]]:0; if (g<0) g=0;
+    float wg=0.2f+0.8f*((g+bestv)>1e-8f?g/(g+bestv):1.0f); lora_w[gen]=wg; lora_w[best]=1-wg;
+    return lora_w;
+}
+static float logf1(float x) {
+    if (x<=0) return -1e30f;
+    u32 bits; __builtin_memcpy(&bits,&x,4);
+    if ((bits & 0x7f800000u)==0) { x*=8388608.0f; __builtin_memcpy(&bits,&x,4); int e=(int)((bits>>23)&255)-127-23; bits=(bits&0x7fffffu)|0x3f800000u; __builtin_memcpy(&x,&bits,4); return e*0.6931471805599453f+log1p_unit(x-1); }
+    int e=(int)((bits>>23)&255)-127; bits=(bits&0x7fffffu)|0x3f800000u; __builtin_memcpy(&x,&bits,4);
+    return e*0.6931471805599453f+log1p_unit(x-1);
+}
+EXPORT("ctrl_reset") void ctrl_reset(void) { ctrl_mu=2*ctrl_tau; __builtin_memset(ctrl_stats,0,sizeof ctrl_stats); ctrl_stats[2]=ctrl_mu; }
+EXPORT("ctrl_configure") void ctrl_configure(float tau,float minp,float mult,float base,float temp,float topp,u32 seed) {
+    ctrl_mu=2*tau; ctrl_tau=tau; ctrl_min_p=minp; ctrl_dry_mult=mult; ctrl_dry_base=base; ctrl_temp=temp; ctrl_top_p=topp; ctrl_seed=seed?seed:1;
+}
+EXPORT("ctrl_recent_ptr") u32 *ctrl_recent_ptr(void) { return ctrl_recent; }
+EXPORT("ctrl_stats_ptr") float *ctrl_stats_ptr(void) { return ctrl_stats; }
+static float ctrl_softmax(u32 V, float temperature, float *maxp) {
+    float peak=-1e30f, sum=0, H=0; for (u32 i=0;i<V;i++) if (ctrl_work[i]>peak) peak=ctrl_work[i];
+    for (u32 i=0;i<V;i++) sum+=(ctrl_cand_p[i]=expf1((ctrl_work[i]-peak)/temperature));
+    *maxp=0; for (u32 i=0;i<V;i++) { float p=ctrl_cand_p[i]/sum; ctrl_cand_p[i]=p; if (p>*maxp) *maxp=p; if (p>0) H-=p*logf1(p); } return H;
+}
+/* Max heap of candidate indices, ordered by descending probability and then token ID. */
+static int ctrl_greater(u32 a,u32 b) { return ctrl_cand_p[a]>ctrl_cand_p[b] || (ctrl_cand_p[a]==ctrl_cand_p[b] && a<b); }
+static void ctrl_sift(u32 n,u32 i) { for (;;) { u32 a=2*i+1; if (a>=n) break; u32 b=a+1; if (b<n && ctrl_greater(ctrl_cand_id[b],ctrl_cand_id[a])) a=b; if (!ctrl_greater(ctrl_cand_id[a],ctrl_cand_id[i])) break; u32 t=ctrl_cand_id[i];ctrl_cand_id[i]=ctrl_cand_id[a];ctrl_cand_id[a]=t;i=a; } }
+EXPORT("ctrl_sample") u32 ctrl_sample(u32 recent_n) {
+    u32 V=cfg[C_VOCAB]; if (!V) return 0; if (recent_n>MAX_CTRL_RECENT) recent_n=MAX_CTRL_RECENT;
+    __builtin_memcpy(ctrl_work,logits,4*V); __builtin_memset(ctrl_match,0,2*V);
+    for (u32 i=0;i<V && i<16;i++) if (i!=END) ctrl_work[i]=-1e30f;
+    u32 hits=0, deg=0;
+    for (u32 end=2;end<recent_n;end++) { u32 id=ctrl_recent[end]; if (id>=V || id==END) continue; u32 len=0;
+        while (len<32 && len<end && len<recent_n && ctrl_recent[end-1-len]==ctrl_recent[recent_n-1-len]) len++;
+        if (len>=2 && len>ctrl_match[id]) ctrl_match[id]=(u16)len;
+    }
+    for (u32 i=0;i<V;i++) if (ctrl_match[i]>=2) { float p=ctrl_dry_mult; for (u32 j=2;j<ctrl_match[i];j++) p*=ctrl_dry_base; ctrl_work[i]-=p; hits++; }
+    for (u32 p=2;p<=8;p++) if (recent_n>=2*p) { u32 same=1; for (u32 j=0;j<p;j++) if (ctrl_recent[recent_n-p+j]!=ctrl_recent[recent_n-2*p+j]) same=0;
+        if (same) { u32 id=ctrl_recent[recent_n-p]; deg=1; if (id<V && id!=END) ctrl_work[id]-=100; }
+    }
+    if (recent_n>=3 && ctrl_recent[recent_n-1]==ctrl_recent[recent_n-2] && ctrl_recent[recent_n-2]==ctrl_recent[recent_n-3]) { u32 id=ctrl_recent[recent_n-1]; deg=1; if (id<V && id!=END) ctrl_work[id]-=100; }
+    u32 best=END; for (u32 i=16;i<V;i++) if (ctrl_work[i]>ctrl_work[best]) best=i;
+    float maxp=1, H=0, surprise=0; u32 chosen=best;
+    if (ctrl_temp>1e-4f) {
+        H=ctrl_softmax(V,ctrl_temp,&maxp);
+        if (H<0.7f) { float factor=1+2*(0.7f-H); for (u32 i=0;i<V;i++) ctrl_work[i]*=factor; H=ctrl_softmax(V,ctrl_temp,&maxp); }
+        u32 n=0; for (u32 i=0;i<V;i++) if (ctrl_cand_p[i]>=ctrl_min_p*maxp && (i>=16 || i==END)) ctrl_cand_id[n++]=i;
+        if (!n) ctrl_cand_id[n++]=best;
+        for (u32 i=n/2;i>0;i--) ctrl_sift(n,i-1);
+        float cumulative=0, mass=0; u32 count=0;
+        while (n) { u32 id=ctrl_cand_id[0]; ctrl_cand_id[0]=ctrl_cand_id[--n]; ctrl_sift(n,0); float p=ctrl_cand_p[id];
+            if (count && (cumulative>=ctrl_top_p || -logf1(p>1e-30f?p:1e-30f)>ctrl_mu)) break;
+            ctrl_work[count++]=(float)id; cumulative+=p; mass+=p;
+        }
+        ctrl_seed ^= ctrl_seed<<13; ctrl_seed ^= ctrl_seed>>17; ctrl_seed ^= ctrl_seed<<5;
+        float draw=((float)(ctrl_seed>>8)/16777216.0f)*mass; chosen=(u32)ctrl_work[count-1];
+        for (u32 i=0;i<count;i++) { u32 id=(u32)ctrl_work[i]; draw-=ctrl_cand_p[id]; if (draw<=0) { chosen=id; break; } }
+        float pc=ctrl_cand_p[chosen];
+        surprise=-logf1(pc>1e-30f?pc:1e-30f); ctrl_mu-=0.1f*(surprise-ctrl_tau); if (ctrl_mu<0.1f) ctrl_mu=0.1f; if (ctrl_mu>20) ctrl_mu=20;
+    }
+    ctrl_stats[0]=H;ctrl_stats[1]=surprise;ctrl_stats[2]=ctrl_mu;ctrl_stats[3]=maxp;ctrl_stats[4]=(float)hits;ctrl_stats[5]=(float)deg; return chosen;
+}
+
 static void ffn(u32 l, u32 nb) {
     u32 d = cfg[C_D], f = cfg[C_FFN], body = cfg[C_BODY];
     const u32 *t = tab + l * TS;
@@ -954,6 +1163,13 @@ static void ffn(u32 l, u32 nb) {
     TICK(P_NORMQ);
     matvec(body, t[T_UP], 2 * f, d, big, bs, 0, nb);
     TICK(P_F_UP);
+    u32 K = cfg[C_LORA_ADAPTERS], R = cfg[C_LORA_RANK];
+    float scale = R ? (float)cfg[C_LORA_ALPHA_X100] * 0.01f / (float)R : 0;
+    for (u32 b = 0; b < nb; b++) for (u32 k = 0; k < K; k++) if (__builtin_fabsf(lora_w[k]) > 1e-4f) {
+        rows_f32((const float *)t[T_LORA_UA] + (u64)k*R*d, R, d, u+(u64)b*d, lora_h, 0);
+        for (u32 j=0;j<R;j++) lora_h[j] *= lora_w[k]*scale;
+        rows_f32((const float *)t[T_LORA_UB] + (u64)k*2*f*R, 2*f, R, lora_h, big+(u64)b*bs, 1);
+    }
     for (u32 b = 0; b < nb; b++) {
         float *row = big + (u64)b * bs;
         silu(row, f);
@@ -963,6 +1179,11 @@ static void ffn(u32 l, u32 nb) {
     prepare(big, bs, f, body, nb);
     TICK(P_NORMQ);
     matvec(body, t[T_DOWN], d, f, x, d, 1, nb);
+    for (u32 b = 0; b < nb; b++) for (u32 k = 0; k < K; k++) if (__builtin_fabsf(lora_w[k]) > 1e-4f) {
+        rows_f32((const float *)t[T_LORA_DA] + (u64)k*R*f, R, f, big+(u64)b*bs, lora_h, 0);
+        for (u32 j=0;j<R;j++) lora_h[j] *= lora_w[k]*scale;
+        rows_f32((const float *)t[T_LORA_DB] + (u64)k*d*R, d, R, lora_h, x+(u64)b*d, 1);
+    }
     TICK(P_F_DOWN);
 }
 
@@ -980,7 +1201,8 @@ EXPORT("bench_matvec") float bench_matvec(u32 fmt, u32 w, u32 rows, u32 K, u32 r
  * nb vectors at once, while the recurrences (G state, S window, Echo index) advance token by token in order, so the result
  * equals nb single steps. Returns the logits of the last token when `want` is set. */
 static float *forward(u32 nb, u32 want) {
-    u32 L = cfg[C_LAYERS], d = cfg[C_D], pos = run->pos, echoes = 0;
+    u32 L = cfg[C_LAYERS], d = cfg[C_D], pos = run->pos, echoes = 0, vaults = 0;
+    vault_ensure_cap(pos + nb);
     pos0 = pos;
     for (u32 b = 0; b < nb; b++) {
         if (cfg[C_NORD]) echo_index(pos + b, blk[b], b);
@@ -993,6 +1215,7 @@ static float *forward(u32 nb, u32 want) {
         if (from && l >= from) plan_apply(l, nb, active);
         if (kinds[l] & KIND_S) s_layer(l, nb);
         else g_layer(l, nb);
+        if ((kinds[l] & KIND_VAULT) && n_vault) vault_layer(l, vaults++, nb);
         if (kinds[l] & KIND_ECHO) e_layer(l, echoes++, nb);
         ffn(l, nb);
         if (l + 1 == from) plan_read(nb);
@@ -1015,6 +1238,7 @@ EXPORT("step") float *step(u32 token, u32 want) {
 EXPORT("prefill") float *prefill(u32 n, u32 want) { return n >= 1 && n <= PB ? forward(n, want) : 0; }
 EXPORT("block_ptr") u32 *block_ptr(void) { return blk; }
 EXPORT("block_max") u32 block_max(void) { return PB; }
+EXPORT("logits_ptr") float *logits_ptr(void) { return logits; }
 /* First G layer's first state matrix, for the architecture explainer. */
 EXPORT("gstate_ptr") float *gstate_ptr(u32 l) { return gstate[l]; }
 
@@ -1027,6 +1251,12 @@ EXPORT("reset") void reset(void) {
     __builtin_memset(run, 0, persist_end - persist_start);
     clear_index();
     __builtin_memset(&info, 0, sizeof info);
+    vault_prepare(0);
+    if (n_vault) __builtin_memset((void *)vault_start, 0, vault_meta_bytes);
+    vault_info_clear();
+    __builtin_memset(lora_w, 0, sizeof lora_w);
+    sense_valid = 0;
+    ctrl_reset();
 }
 
 /* Reinserts every live position after a snapshot restore. */
@@ -1035,6 +1265,12 @@ EXPORT("rebuild") void rebuild(void) {
         u32 from = cfg[C_PLAN_FROM], d = cfg[C_D];
         for (u32 l = from; l < cfg[C_LAYERS]; l++)
             rows_f32((const float *)circuits[P_STEER + l], d, plan_classes, plan->reg, plan_steer + (u64)(l - from) * d, 0);
+    }
+    if (n_vault) {
+        u32 *counts = (u32 *)vault_start, vk = cfg[C_VAULT_KV_HEADS] * cfg[C_VAULT_DIM];
+        for (u32 i=0;i<n_vault;i++) for (u32 c=0;c<counts[i] && c<MAX_VAULT_CHUNKS;c++)
+            __builtin_memcpy(v_k_gists + ((u64)i*MAX_VAULT_CHUNKS+c)*vk, vault_chunk(c,i), 4*vk);
+        vault_info_clear();
     }
     clear_index();
     __builtin_memset(&info, 0, sizeof info); /* matches of the session that was in the engine before do not describe the restored one */
@@ -1054,6 +1290,11 @@ EXPORT("rebuild") void rebuild(void) {
 EXPORT("setup") u32 setup(u32 base) {
     u32 d = cfg[C_D], L = cfg[C_LAYERS], cap = cfg[C_CAP], f = cfg[C_FFN];
     u32 inner_g = cfg[C_GH] * cfg[C_GD], inner_s = cfg[C_SH] * cfg[C_SD], kvw = cfg[C_SKV] * cfg[C_SD], inner_e = cfg[C_EH] * cfg[C_ED];
+    n_vault = 0;
+    if (cfg[C_VAULT_HEADS]) for (u32 l=0;l<L;l++) if (kinds[l] & KIND_VAULT) n_vault++;
+    u32 vi = n_vault ? cfg[C_VAULT_HEADS]*cfg[C_VAULT_DIM] : 0;
+    u32 vk = n_vault ? cfg[C_VAULT_KV_HEADS]*cfg[C_VAULT_DIM] : 0;
+    u32 C = n_vault ? cfg[C_VAULT_CHUNK] : 0;
     top = base;
     run = take(sizeof(Run));
     persist_start = (u32)run;
@@ -1065,8 +1306,8 @@ EXPORT("setup") u32 setup(u32 base) {
     for (u32 h = 0; h < MAX_PLAN_HEADS && plan_sizes[h]; h++) plan_classes += plan_sizes[h];
     for (u32 l = 0; l < L; l++) {
         if (kinds[l] & KIND_S) {
-            kring[l] = take(4 * cfg[C_WIN] * kvw);
-            vring[l] = take(4 * cfg[C_WIN] * kvw);
+            kring[l] = take(4 * (cfg[C_WIN] + cfg[C_SINK_TOKENS]) * kvw);
+            vring[l] = take(4 * (cfg[C_WIN] + cfg[C_SINK_TOKENS]) * kvw);
         } else {
             gstate[l] = take(4 * cfg[C_GH] * cfg[C_GD] * cfg[C_GD]);
             gconv[l] = take(4 * 9 * inner_g);
@@ -1089,7 +1330,9 @@ EXPORT("setup") u32 setup(u32 base) {
     widest = widest > 2 * f ? widest : 2 * f;
     widest = widest > inner_s + 2 * kvw ? widest : inner_s + 2 * kvw;
     widest = widest > 3 * inner_e ? widest : 3 * inner_e;
+    widest = widest > vi + 2*vk ? widest : vi + 2*vk;
     u32 kmax = d > f ? d : f;
+    kmax = kmax > vi ? kmax : vi;
     kmax = kmax > inner_g ? kmax : inner_g;
     kmax = kmax > inner_s ? kmax : inner_s;
     kmax = kmax > inner_e ? kmax : inner_e;
@@ -1098,12 +1341,21 @@ EXPORT("setup") u32 setup(u32 base) {
     bs = (widest + 16 + 15) & ~15u;
     gs = inner_g > inner_s ? inner_g : inner_s;
     gs = gs > inner_e ? gs : inner_e;
+    gs = gs > vi ? gs : vi;
     x = take(4 * d * PB);
     u = take(4 * d * PB);
     big = take(4 * bs * PB);
     gout = take(4 * gs * PB);
-    scores = take(16 * cfg[C_WIN]); /* attend keeps one score per query head of a group (4) for every window slot */
+    scores = take(16 * (cfg[C_WIN] + cfg[C_SINK_TOKENS])); /* four query heads per slot */
     logits = take(4 * cfg[C_VOCAB]);
+    ctrl_work = take(4*cfg[C_VOCAB]); ctrl_cand_id = take(4*cfg[C_VOCAB]); ctrl_cand_p = take(4*cfg[C_VOCAB]); ctrl_match = take(2*cfg[C_VOCAB]);
+    lora_h = take(4*cfg[C_LORA_RANK]);
+    if (n_vault) {
+        v_gist_logits=take(4*MAX_VAULT_CHUNKS*cfg[C_VAULT_HEADS]); v_coarse=take(4*MAX_VAULT_CHUNKS);
+        v_scores=take(4*(1+MAX_VAULT_CHUNKS+cfg[C_VAULT_TOPK]*C)); v_top_idx=take(4*cfg[C_VAULT_TOPK]);
+        v_top_score=take(4*cfg[C_VAULT_TOPK]); v_sal_w=take(4*C); v_kg_tmp=take(4*vk);
+        v_k_gists=take(4*n_vault*MAX_VAULT_CHUNKS*vk);
+    }
     rope_c = take(4 * HEAD_PAD * PB);
     rope_s = take(4 * HEAD_PAD * PB);
     a_scale = take(4 * ags * PB);
@@ -1126,15 +1378,19 @@ EXPORT("setup") u32 setup(u32 base) {
     }
     kv_stride = 0;
     for (u32 l = 0; l < L; l++) kv_stride += (kinds[l] & KIND_ECHO) ? 2 * inner_e : 0;
-    kv = take(0);
-    kv_start = (u32)kv;
-    return top;
+    vault_start = (u32)take(0);
+    vault_meta_bytes = n_vault ? (8*MAX_LAYERS + n_vault*(2*C*vk+C)*4 + 63)&~63u : 0;
+    vault_chunk_bytes = n_vault*(2*vk+2*C*vk)*4;
+    vault_prepare(0);
+    vault_info_clear();
+    return kv_start;
 }
 
 /* Memory end needed to hold Echo keys and values for `positions` positions. */
 EXPORT("kv_end") u32 kv_end(u32 positions) {
     u32 cap = cfg[C_CAP];
-    u64 end = (u64)kv_start + 2ull * kv_stride * (positions < cap ? positions : cap);
+    u32 vc = vault_cap_for_pos(positions); if (vc < vault_cap) vc = vault_cap;
+    u64 end = (u64)vault_start + (n_vault ? (u64)vault_meta_bytes + (u64)vc*vault_chunk_bytes : 0) + 2ull * kv_stride * (positions < cap ? positions : cap);
     return end > 0xffff0000ull ? 0xffff0000u : (u32)end; /* beyond the 4 GB address space: the host's grow then fails */
 }
 EXPORT("persist_ptr") u32 persist_ptr(void) { return persist_start; }

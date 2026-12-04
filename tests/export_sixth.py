@@ -3,6 +3,7 @@
 import hashlib
 import json
 import tempfile
+from dataclasses import replace
 from pathlib import Path
 
 import numpy as np
@@ -205,5 +206,49 @@ def test_export():
     print("export layout, circuit precision and legacy checkpoint compatibility ok")
 
 
+def test_v3_export():
+    config = replace(CONFIG, sink_tokens=2, vault_layers=(1,), vault_heads=4,
+                     vault_kv_heads=2, vault_dim=16, vault_chunk=32,
+                     lora_adapters=2, lora_rank=16, lora_names=("general", "reason"))
+    torch.manual_seed(8)
+    state = Model(config).state_dict()
+    vault = {
+        "norm": "vault_norm.weight", "q_proj": "vault.q_proj.weight",
+        "kv_proj": "vault.kv_proj.weight", "sal_proj": "vault.sal_proj.weight",
+        "qnorm": "vault.qnorm.weight", "knorm": "vault.knorm.weight",
+        "null_bias": "vault.null_bias", "gist_bias": "vault.gist_bias",
+        "out": "vault.out.weight",
+    }
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        run = root / "run"
+        run.mkdir()
+        (run / "config.json").write_text(json.dumps(config.to_dict()))
+        save_file(state, run / "model.safetensors")
+        for typ in ("f32", "q8", "q4"):
+            manifest = export(run, root / typ, typ)
+            assert manifest["format"] == "franok-echo-v3"
+            assert manifest["config"] == config.to_dict()
+            data = (root / typ / f"model.{typ}").read_bytes()
+            for name, key in vault.items():
+                entry = manifest["tensors"][f"blocks.1.vault.{name}"]
+                expected = state[f"blocks.1.{key}"].numpy()
+                payload = data[entry["offset"] : entry["offset"] + entry["bytes"]]
+                actual = dequantize(payload, entry["shape"], entry["type"])
+                assert actual.shape == expected.shape
+                assert entry["type"] == (typ if name in ("q_proj", "kv_proj", "out") else "f32")
+                if entry["type"] == "f32":
+                    np.testing.assert_array_equal(actual, expected)
+            for layer in range(config.layers):
+                for name in ("up_A", "up_B", "down_A", "down_B"):
+                    entry = manifest["tensors"][f"blocks.{layer}.lora.{name}"]
+                    expected = state[f"blocks.{layer}.ffn.lora.{name}"].numpy()
+                    assert entry["type"] == "f32"
+                    payload = data[entry["offset"] : entry["offset"] + entry["bytes"]]
+                    np.testing.assert_array_equal(dequantize(payload, entry["shape"], "f32"), expected)
+        print("v3 Vault and LoRA export f32/q8/q4 ok")
+
+
 if __name__ == "__main__":
     test_export()
+    test_v3_export()

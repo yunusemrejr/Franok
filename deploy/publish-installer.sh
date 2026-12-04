@@ -6,7 +6,7 @@ if [[ ${1:-} == --dry-run ]]; then dry=1; shift; fi
 [[ $# == 2 ]] || { echo 'Usage: publish-installer.sh [--dry-run] DEB WEB_RECEIPT' >&2; exit 2; }
 deb=$(realpath -e -- "$1")
 name=${deb##*/}
-[[ $name == franok_0.7.0_amd64.deb ]] || { echo 'Unexpected installer filename' >&2; exit 1; }
+[[ $name == franok_0.8.0_amd64.deb ]] || { echo 'Unexpected installer filename' >&2; exit 1; }
 hash=$(sha256sum "$deb" | cut -d' ' -f1)
 python3 - "$2" "$name" "$hash" "$(stat -c %s "$deb")" <<'PY'
 import json, sys

@@ -3,7 +3,7 @@
   <img src="docs/assets/wordmark.svg" alt="Franok" width="240">
 </picture>
 
-Franok is a language model small enough to run inside a browser tab: 48.9 million parameters, English and Turkish, trained from random weights, with its own tokenizer, trainer and WebAssembly runtime. Nothing you type leaves your device.
+Franok is a language model small enough to run inside a browser tab: 54.1 million parameters, English and Turkish, built from the ground up with its own architecture, tokenizer, trainer and freestanding C/WebAssembly SIMD runtime. Nothing you type leaves your device.
 
 It decides how to answer before it writes the first word, and shows you the decision. Ask for a sum and an exact calculator answers; give it numbers and it draws a chart; ask for a poster and it lays one out; ask how long and it starts a timer. The deciding, and the reading of your words and numbers, happen inside the network.
 
@@ -12,17 +12,15 @@ It decides how to answer before it writes the first word, and shows you the deci
 ![Franok answering a question, with its plan beside the reply](docs/assets/screen-chat.png)
 ![A chart Franok drew from the numbers in a message](docs/assets/screen-made.png)
 
-## What's new in 0.7
+## What's new in 0.8
 
-Three circuits now live in the same weights file as the language model and run in the same pass.
+Franok 0.8 upgrades the language model, long-session memory, and the freestanding C/WASM binary itself (`franok-echo-v3`, 54,106,292 total parameters):
 
-- **Plan** reads the network's state at the moment a reply starts and settles five things: intent, decision, and the shape, size and tone of the reply. Its answer is written back into the last four layers, so the layers that write know what was decided.
-- **Pick** tags every word of your message as a label, a value, a topic or nothing. Charts, conversions, timers and designs are built from those tags, so a chart only ever shows numbers you typed.
-- **Sense** turns a text into 96 numbers that stand for its meaning, without running a single layer. Search inside a session uses it to find a turn by meaning, in either language.
-
-The interface shows all of it. Beside each reply sits a blot: a figure printed from the plan's probabilities, one ink per head, with the intent and the decision in words under it. Open it to read every head with its probability. Under the message box, the shape and size the model chose are filled with their ink; press another and your choice, in black, replaces the model's before the reply is written. The mark at the top of this page is the blot Franok printed for its own name.
-
-The base network is Franok 0.6, frozen. It is a small model: it gets facts wrong and loses the thread in long answers. 0.7 changes what it does with a request. What it knows is unchanged.
+- **Attention Sinks + widened 1,024-token window** keep system instructions pinned permanently across long sessions.
+- **Vault Episodic Landmark Memory** (`1.18M` params on layers 3, 7, 11) adds position-invariant (NoPE) coarse-to-fine chunk-gist + exact-token cross-attention persisted across v3 snapshots.
+- **Plan-Routed Multi-LoRA Bank** (`4.03M` params, 4 rank-16 adapters: `general`, `reason`, `memory`, `turkish`) blends active adapters dynamically per turn inside `runtime/echo.c` via exact `sum_k w_k B_k(A_k x)`.
+- **In-Binary Controlling ML Algorithms** compiled straight into `runtime/echo.c`: DRY suffix repetition penalty, 2–8 token cycle & stutter guard, Mirostat-v2 adaptive surprise + Min-P + entropy-gated sharpening, and Pick/Plan confidence gating.
+- **Continued Long-Context Pretraining, Grounded EN+TR SFT, and Eval-Gated Multi-LoRA**: Stage A disjoint 2K needle recall `0.50` (up from `0/24` in 0.7.0), Stage B SFT `val_loss 0.8748`, `reason` LoRA `0.7117 → 0.4690`, running at `60–84 tok/s` in Q4 WASM (`51 MB`) on laptop CPU. See [0.8.0 release notes](docs/releases/0.8.0.md) and [0.8 specification](docs/spec/0.8.md).
 
 ## Try it
 

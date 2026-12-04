@@ -1,4 +1,4 @@
-"""Validate a staged Franok 0.7 web release and its exported weights."""
+"""Validate a staged Franok 0.8 web release and its exported weights."""
 
 import argparse
 import hashlib
@@ -8,9 +8,9 @@ from pathlib import Path
 
 
 FORMATS = ('q4', 'q8', 'f32')
-FORMAT = 'franok-echo-v2'
+FORMAT = 'franok-echo-v3'
 PLAN_HEADS = ('intent', 'decision', 'format', 'length', 'tone')
-VERSION = '0.7.0'
+VERSION = '0.8.0'
 HF_REPO = 'yunusemrejr/Franok'
 HF_FOLDER = f'releases/v{VERSION}'
 WEB_FILES = (
@@ -55,7 +55,7 @@ def read_exports(folder, *, verify_weights=True):
         require(manifest['embed'] in FORMATS and (kind != 'f32' or manifest['embed'] == 'f32'),
                 f'{name}: wrong embedding precision')
         require(config['vocab'] == 16384, f'{name}: wrong vocabulary size')
-        require(config['window'] == 512, f'{name}: wrong attention window')
+        require(config['window'] == 1024, f'{name}: wrong attention window')
         require(config['plan_layer'] >= 0 and config['plan_width'] > 0
                 and config['plan_pick'] >= 0
                 and len(config['plan_heads']) == len(PLAN_HEADS)

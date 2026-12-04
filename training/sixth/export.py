@@ -145,6 +145,27 @@ def _plan(config, weights, embed):
             one(p + "s.qnorm", "f32", (config.s_dim,), p + "mixer.norm_q.weight")
             one(p + "s.knorm", "f32", (config.s_dim,), p + "mixer.norm_k.weight")
             one(p + "s.out", weights, (width, s_inner), p + "mixer.w_o.weight")
+        if i in config.vault_layers:
+            v_inner = config.vault_heads * config.vault_dim
+            v_kv = config.vault_kv_heads * config.vault_dim
+            one(p + "vault.norm", "f32", (width,), p + "vault_norm.weight")
+            one(p + "vault.q_proj", weights, (v_inner, width), p + "vault.q_proj.weight")
+            one(p + "vault.kv_proj", weights, (2 * v_kv, width), p + "vault.kv_proj.weight")
+            one(p + "vault.sal_proj", "f32", (1, width), p + "vault.sal_proj.weight")
+            one(p + "vault.qnorm", "f32", (config.vault_dim,), p + "vault.qnorm.weight")
+            one(p + "vault.knorm", "f32", (config.vault_dim,), p + "vault.knorm.weight")
+            one(p + "vault.null_bias", "f32", (config.vault_heads,), p + "vault.null_bias")
+            one(p + "vault.gist_bias", "f32", (config.vault_heads,), p + "vault.gist_bias")
+            one(p + "vault.out", weights, (width, v_inner), p + "vault.out.weight")
+        if config.lora_adapters:
+            # Preserve each adapter independently: blending the A and B matrices
+            # first introduces cross-adapter terms. F32 also supports any rank.
+            k, r = config.lora_adapters, config.lora_rank
+            for suffix, shape in (
+                ("up_A", (k, r, width)), ("up_B", (k, 2 * ffn, r)),
+                ("down_A", (k, r, ffn)), ("down_B", (k, width, r)),
+            ):
+                one(p + "lora." + suffix, "f32", shape, p + "ffn.lora." + suffix)
         if i in config.echo_layers:
             one(p + "e.norm", "f32", (width,), p + "norm_e.weight")
             rows(
@@ -315,7 +336,7 @@ def export(run, out, weights="q4", embed=None):
         Path(tmp).unlink(missing_ok=True)
         raise
     manifest = {
-        "format": FORMAT,
+        "format": "franok-echo-v3" if (config.sink_tokens or config.vault_layers or config.lora_adapters) else FORMAT,
         "weights": weights,
         "embed": embed,
         "config": config.to_dict(),

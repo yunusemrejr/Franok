@@ -1,5 +1,15 @@
-// Pure sampling function. Temperature zero is deterministic and the end token remains available.
-export function sampleToken(logits, generated, options, random = Math.random) {
+// Pure sampling function (or delegate to engine.ctrlSample when an Engine is provided).
+export function sampleToken(logits, generated, options = {}, random = Math.random, engine = null) {
+  engine ??= options?.engine;
+  if (engine && typeof engine.ctrlSample === 'function') {
+    if (options && (generated.length === 0 || options.configure)) {
+      engine.ctrlConfigure(options);
+    }
+    if (logits && engine.w?.logits_ptr && logits.buffer !== engine.w.memory.buffer) {
+      engine.f32.set(logits, engine.w.logits_ptr() >>> 2);
+    }
+    return engine.ctrlSample(generated);
+  }
   const recent = new Set(generated.slice(-32)),
     banned = new Set();
   if (generated.length >= 3) {

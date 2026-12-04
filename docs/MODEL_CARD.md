@@ -30,27 +30,27 @@ datasets:
 
 <img src="https://huggingface.co/yunusemrejr/Franok/resolve/main/releases/v0.7.0/source/web/franok.svg" alt="Franok logo" width="72">
 
-# Franok 0.7.0
+# Franok 0.8.0
 
-Franok is an experimental English–Turkish language model by Yunus Emre Vurgun. It runs on your device in a browser or as an Ubuntu app. Its 48,892,700 parameters are a 48.5M-parameter language network trained from random initialization plus two circuits in the same weights file: Plan, which decides the shape of a reply, and Sense, which reads language and meaning. The language network began at random initialization; Franok uses no external base model and no distilled weights. Teacher-written dialogues are part of the training data.
+Franok is an experimental English–Turkish language model by Yunus Emre Vurgun. It runs on your device in a browser or as an Ubuntu app. Its 54,106,292 parameters are a 48,892,700-parameter Echo network with its Plan and Sense circuits, plus two structures added in this release: Vault, an episodic landmark memory that reads back over a long session, and a bank of four rank-16 Multi-LoRA adapters. The language network began at random initialization; Franok uses no external base model and no distilled weights. Teacher-written dialogues are part of the training data.
 
 [Browser chat](https://franok.yunusemrevurgun.com/) · [Ubuntu installer](https://franok.yunusemrevurgun.com/downloads/ubuntu) · [Source on GitHub](https://github.com/yunusemrejr/Franok)
 
 ## Files
 
-Model files are in [releases/v0.7.0/](https://huggingface.co/yunusemrejr/Franok/tree/main/releases/v0.7.0). Use the tokenizer and tensor manifest from the same release as the weights. Each tensor manifest records the configuration, tensor layout, file length and SHA-256 in the `franok-echo-v2` export format.
+Model files are in [releases/v0.8.0/](https://huggingface.co/yunusemrejr/Franok/tree/main/releases/v0.8.0). Use the tokenizer and tensor manifest from the same release as the weights. Each tensor manifest records the configuration, tensor layout, file length and SHA-256 in the `franok-echo-v3` export format.
 
 | Files | Use |
 | --- | --- |
-| `model.q4`, `model-q4.json` | 36.5 MB (36,531,360 bytes); the browser default |
-| `model.q8`, `model-q8.json` | 56.5 MB (56,519,840 bytes); the Ubuntu app default |
-| `model.f32`, `model-f32.json` | 195.6 MB (195,570,848 bytes) and its tensor layout |
+| `model.q4`, `model-q4.json` | 51 MB (53,404,416 bytes); the browser default |
+| `model.q8`, `model-q8.json` | 71 MB (73,982,720 bytes); the Ubuntu app default |
+| `model.f32`, `model-f32.json` | 207 MB (216,425,216 bytes) and its tensor layout |
 | `tokenizer.json` | English–Turkish byte-level BPE tokenizer, shared across formats |
 | `LICENSE` | MIT licence for the model weights |
 
-Plan and Sense tensors are stored as float32 in all three formats, so quantization applies to the language network only.
+Plan, Sense and Multi-LoRA tensors are stored as float32 in all three formats. Vault keeps its norms, salience projection and biases in float32; its query, key/value and output projections follow the file's precision. Quantization therefore applies to the language network and to those three Vault projections.
 
-The Ubuntu app is available as `franok_0.7.0_amd64.deb` on [GitHub Releases](https://github.com/yunusemrejr/Franok/releases/tag/v0.7.0). Earlier weights and adapters are available at the [0.3](https://huggingface.co/yunusemrejr/Franok/tree/v0.3.0), [0.4](https://huggingface.co/yunusemrejr/Franok/tree/v0.4.0) and [0.6](https://huggingface.co/yunusemrejr/Franok/tree/v0.6.0) revisions.
+The Ubuntu app is available as `franok_0.8.0_amd64.deb` on [GitHub Releases](https://github.com/yunusemrejr/Franok/releases/tag/v0.8.0). Earlier weights and adapters are available at the [0.3](https://huggingface.co/yunusemrejr/Franok/tree/v0.3.0), [0.4](https://huggingface.co/yunusemrejr/Franok/tree/v0.4.0), [0.6](https://huggingface.co/yunusemrejr/Franok/tree/v0.6.0) and [0.7](https://huggingface.co/yunusemrejr/Franok/tree/v0.7.0) revisions. The [0.8.0 release notes](https://github.com/yunusemrejr/Franok/blob/v0.8.0/docs/releases/0.8.0.md) list what changed and what was measured.
 
 ## How it works
 
@@ -59,10 +59,13 @@ Franok writes one token, a small piece of text, at a time and feeds each one bac
 | Layer | 1–3 | 4 | 5–7 | 8 | 9–11 | 12 |
 | --- | --- | --- | --- | --- | --- | --- |
 | Memory | Delta | Window | Delta | Window + Echo | Delta | Window |
+| Vault | — | yes | — | yes | — | yes |
 
-- **Sliding window: the last page, word for word.** Sliding-window attention over the latest 512 tokens, with eight query heads sharing two key/value heads of width 64 (grouped-query attention), RMS-normalized queries and keys (QK-RMSNorm) and rotary position embeddings (RoPE). Work per token stops growing once the window is full.
+- **Sliding window: the last page, word for word.** Sliding-window attention over the latest 1,024 tokens, widened from 512 in 0.7, with eight query heads sharing two key/value heads of width 64 (grouped-query attention), RMS-normalized queries and keys (QK-RMSNorm) and rotary position embeddings (RoPE). Work per token stops growing once the window is full. The first 16 tokens of a session (`sink_tokens=16`) stay pinned outside the ring at their original positions, so the opening of a session never falls out of the window while later tokens rotate through it.
 - **Delta memory: a running summary.** Gated DeltaNet layers keep four 128 × 128 matrices each. For every token the state decays, then stores the difference between the new value and what it already returned for that key (the gated delta rule). A causal convolution of width four sharpens the inputs. The state never grows; old details blur.
 - **Echo: what followed last time.** In layer 8, Echo finds up to two earlier exact matches for each suffix of one to four tokens, most recent first, within the last 262,144 positions. Each match contributes the value of the token right after it, and a learned null slot lets Echo ignore all of them. Transformers often learn this copy pattern implicitly as induction heads; Echo builds it in as exact matching.
+- **Vault: the landmarks of a long session.** After attention on the three window layers (layers 4, 8 and 12 in this table's numbering; 3, 7 and 11 counting from zero), Vault cuts the session into completed 32-token chunks and keeps one salience-weighted gist per chunk. Before reading, it scores the gist of every earlier chunk, keeps the best eight — at most 256 exact tokens — and runs a single softmax over a learned null slot, the gist scores and the exact tokens of those chunks, so a coarse summary and an exact sentence are both reachable. It uses no rotary positions, so what it learns on 4K–8K rows holds at much longer lengths, and its state is saved in v3 snapshots.
+- **Multi-LoRA: four ways of writing.** Rank-16 adapters named general, reason, memory and turkish sit on the feed-forward network of all twelve layers, 4,030,464 parameters in all, with a zero-initialized B so the bank computes exactly the 0.7 network before training. Per reply turn the runtime blends the top two, weighted from the Plan and Sense probabilities, with a floor under general.
 
 Only Echo's per-position key and value store grows with session length, up to its cap. The [architecture guide](https://github.com/yunusemrejr/Franok/blob/main/docs/architecture.md) explains each part in plain words, then gives the equations and state layout.
 
@@ -78,7 +81,7 @@ Before the first reply token, Plan averages the residual states of the user's me
 | Length | brief, short, medium, long |
 | Tone | warm, cool, earth, night, vivid, soft |
 
-The detached 38 probabilities of all five heads form a register held for the reply. Before each of layers 9–12, the network adds a separate learned 38 → 512 projection of that register. A locked key replaces only its head's segment with a one-hot vector. Before training, with every correction at zero, the network computes exactly Franok 0.6. The app reads the decision: compute, language, chart, design, convert and timer go to deterministic helpers; answer, recall, clarify and decline are written by the model. Format and length can also be locked by hand for one reply.
+The detached 38 probabilities of all five heads form a register held for the reply. Before each of layers 9–12, the network adds a separate learned 38 → 512 projection of that register. A locked key replaces only its head's segment with a one-hot vector. Before training, with every correction at zero, the network computes exactly Franok 0.7. The app reads the decision: compute, language, chart, design, convert and timer go to deterministic helpers; answer, recall, clarify and decline are written by the model. Since 0.8 the runtime also gates those helpers on confidence: a widget decision whose confidence is below `0.45` falls back to prose, so a wrong tag cannot force a chart or a timer. Format and length can also be locked by hand for one reply.
 
 ### Pick: label the message
 
@@ -98,6 +101,8 @@ Plan and Pick trained on labelled user messages and replies. Plan used cross-ent
 
 Sense trained separately on the frozen embedding: 326,293 English–Turkish question and parallel-text rows from SQuAD, OpenOrca-TR and Tatoeba, giving 766,253 distinct texts. It ran 3,000 steps at batch 128 for 32.36 seconds on four CPU threads. The best held-out checkpoint came at step 2,700; paired top-1 rose from 825/5,120 at initialization to 4,625/5,120, and the paired loss fell from 4.8069 to 0.4573.
 
+Franok 0.8 warm-started from the 0.7.0 weights on a Colab T4 and trained in three stages. Stage A continued pretraining with Vault and the widened window over a 2K → 4K → 8K length curriculum, 210 steps, reaching `val_loss` 1.487; on a disjoint 2K set the model then answered `needle_accuracy` 0.50, where 0.7.0 scored `0/24`. Stage B ran loss-masked grounded SFT on English and Turkish, 150 steps, ending at `val_loss` 0.8748. Stage C trained the four Multi-LoRA adapters and calibrated Plan: the `reason` adapter's validation loss fell from 0.7117 to 0.4690 and `general` from 0.9995 to 0.9963, while `memory` and `turkish` gated cleanly to zero on this data, so they leave the blend unchanged rather than regress.
+
 The byte-level BPE tokenizer was fitted to a sample of the training sources. The table reports mean UTF-8 bytes per token on held-out text; higher values mean fewer tokens for the same text.
 
 | Text | 16,384 entries | 8,192 entries |
@@ -113,7 +118,9 @@ See [training objectives and reproduction commands](https://github.com/yunusemre
 
 The C runtime compiles to WebAssembly SIMD and relaxed SIMD. It uses int8 activations and Q4 or Q8 weights in groups of 32. With cross-origin isolation, up to four threads share memory and split the matrix work with bit-identical results. Without isolation, the runtime uses one thread. Prompt prefill processes blocks of 16 tokens. A follow-up that extends the live state or a saved snapshot processes only new tokens. If neither can be reused, the runtime replays the prompt.
 
-On an AMD Ryzen 5 7530U, Node WASM with relaxed SIMD and four threads measured Q4 decode at 434.4 tokens/s at position 32 and prefill at 953 tokens/s. With one thread, Q4 measured 174.6 tokens/s decode and 550 tokens/s prefill. These are Franok 0.6 measurements on the frozen base. Plan runs once per reply; steering adds four 38 → 512 projections per generated token; Pick runs during prefill; Sense runs only when the app asks it to. Franok 0.7 measured Q4 decode at 192.7 tokens/s and prefill at 479 tokens/s on four threads (Node WASM with relaxed SIMD, AMD Ryzen 5 7530U) while the machine was busy with other work, so a lower bound; 0.6 measured 434.4 tokens/s on the same machine when idle. See the [0.6 evaluation](https://github.com/yunusemrejr/Franok/blob/main/docs/evaluation/v6/final.md) for Q8 and longer prefixes.
+On an AMD Ryzen 5 7530U, Node WASM with relaxed SIMD and four threads measured Q4 decode at 434.4 tokens/s at position 32 and prefill at 953 tokens/s. With one thread, Q4 measured 174.6 tokens/s decode and 550 tokens/s prefill. These are Franok 0.6 measurements on the frozen base. Plan runs once per reply; steering adds four 38 → 512 projections per generated token; Pick runs during prefill; Sense runs only when the app asks it to. Franok 0.7 measured Q4 decode at 192.7 tokens/s and prefill at 479 tokens/s on four threads (Node WASM with relaxed SIMD, AMD Ryzen 5 7530U) while the machine was busy with other work, so a lower bound; 0.6 measured 434.4 tokens/s on the same machine when idle. Franok 0.8 measured a live Q4 WASM decode of about 60–84 tokens/s on the same Ryzen 5 7530U CPU; Vault and the Multi-LoRA bank add work per token, and the measurement is a laptop CPU run, not a tuned benchmark. See the [0.6 evaluation](https://github.com/yunusemrejr/Franok/blob/main/docs/evaluation/v6/final.md) for Q8 and longer prefixes.
+
+Since 0.8 the sampling controls live in the C runtime rather than in the page, compiled into both WASM binaries: a DRY suffix repetition penalty over suffixes of 2 to 32 tokens, a cycle guard for 2 to 8-token loops with a 3× stutter guard, Mirostat-v2 adaptive surprise with Min-P and Top-P, and entropy sharpening that pulls toward the argmax below `H < 0.7`. Snapshots are written in the v3 format, so a saved session restores its Vault state as well as its attention and delta state.
 
 The browser and Ubuntu app search earlier turns in the current conversation. Search starts with word matches; **Search by meaning across English and Turkish** combines them with similarity scores from Sense. The vectors come from the same weights file without running the transformer layers or touching the chat session.
 

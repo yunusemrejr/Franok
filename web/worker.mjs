@@ -6,7 +6,7 @@ const END = 2, USER = 3, ASSISTANT = 4;
 const ECHO_THRESHOLD = 0.3;
 const KEPT_SESSIONS = 3;
 const PREFILL_CHUNK = 16;
-let engine, tok;
+let engine, tok, engineV3 = false;
 let loading, busy = false, stopped = false;
 let live = null; // { session, tokens } describes the state inside the engine
 const stored = new Map(); // session -> up to two { tokens, snap }, the newest last; sessions in order of use
@@ -71,6 +71,7 @@ async function fetchModel(chosen) {
   }
   if (!hit && cache) await cache.put(url, new Response(bytes)).catch(() => {});
   engine = await createEngine(build.single, manifest, bytes, { threads: build.threads, threaded: build.threaded });
+  engineV3 = manifest.format === 'franok-echo-v3';
   tok = new Tokenizer(spec);
 }
 const load = (format) => (loading ||= fetchModel(format).catch((e) => ((loading = null), Promise.reject(e))));
@@ -153,6 +154,7 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed, forc
   if (Object.keys(overrides).length && (!engine.hasPlan || ids.at(-1) !== ASSISTANT))
     throw Error('Plan overrides require a Plan model and a prompt ending in ASSISTANT.');
   const options = { temperature: Math.min(1.5, Math.max(0, +temperature || 0)), topP: Math.min(1, Math.max(0.15, +topP || 0.89)) };
+  const controller = engineV3 ? { ...options, targetTau: 2.5, minP: 0.05, dryMult: 0.8, dryBase: 1.75, seed: Number.isFinite(seed) ? seed : Math.floor(Math.random() * 4294967296) } : null;
   const limit = Math.max(1, Math.min(4096, Math.floor(+maxTokens) || 80));
   const random = Number.isFinite(seed) ? seeded(seed) : Math.random;
   const reused = resume(session, ids, overrides);
@@ -185,9 +187,28 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed, forc
       const { register, active, ...event } = current;
       const user = ids.lastIndexOf(USER);
       plan = { ...event, pick: user < 0 ? [] : engine.lastPick().slice(0, tail - user - 1) };
+      const selected = plan.forced?.decision ?? plan.decision?.top;
+      if (['chart', 'design', 'convert', 'timer', 'compute'].includes(PLAN_CLASSES.decision[selected]) &&
+          Number.isFinite(plan.decision?.p?.[plan.decision.top]) && plan.decision.p[plan.decision.top] < 0.45) plan.lowConfidence = true;
     }
   }
-  if (!stopped && plan) tell('plan', plan);
+  if (!stopped && engineV3 && ids[tail] === ASSISTANT) {
+    if (typeof engine.routeLoraFromPlan === 'function') engine.routeLoraFromPlan();
+    if (typeof engine.ctrlReset === 'function') engine.ctrlReset();
+    if (typeof engine.ctrlConfigure === 'function') engine.ctrlConfigure(controller);
+  }
+  const telemetry = () => {
+    if (!engineV3) return {};
+    const lora = typeof engine.loraInfo === 'function' ? engine.loraInfo() : null;
+    const vault = typeof engine.vaultInfo === 'function' ? engine.vaultInfo() : null;
+    const ctrl = typeof engine.ctrlInfo === 'function' ? engine.ctrlInfo() : null;
+    return {
+      ...(lora ? { lora: lora.names.map((name, i) => ({ name, weight: lora.weights[i] })).filter((a) => a.weight > 0) } : {}),
+      ...(vault ? { vault: { chunks: vault.numChunks, topChunks: vault.topChunks, nullWeight: vault.nullWeight } } : {}),
+      ...(ctrl ? { ctrl: Object.fromEntries(['entropy', 'surprise', 'mirostatMu', 'maxProb', 'dryHits', 'degeneracy'].map((key, i) => [key, ctrl[i]])) } : {}),
+    };
+  };
+  if (!stopped && plan) tell('plan', { ...plan, ...telemetry() });
   const decision = plan?.decision;
   const shouldHold = decision && hold?.decision.includes(decision.top) && decision.p[decision.top] >= hold.min;
   const decoder = new TextDecoder();
@@ -202,7 +223,7 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed, forc
     live.held = retained ?? { logits: Float32Array.from(logits), echo: engine.lastEcho(), plan };
   } else
     for (let i = 0; i < limit; i++) {
-      const id = sampleToken(logits, generated, options, random);
+      const id = sampleToken(logits, generated, engineV3 ? controller : options, random, engineV3 ? engine : null);
       const echo = (i === 0 && retained ? retained.echo : engine.lastEcho()).reduce((best, e) => (!best || e.weight > best.weight ? e : best), null);
       if (id === END) {
         engine.step(id, false);
@@ -214,6 +235,7 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed, forc
       tell('token', {
         id,
         text: decoder.decode(tok.pieces[id], { stream: true }),
+        ...telemetry(),
         ...(echo && echo.weight >= ECHO_THRESHOLD && live.tokens[echo.position] === id ? { echo: { position: echo.position, weight: echo.weight } } : {}),
       });
       const last = i + 1 === limit;
@@ -234,6 +256,7 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed, forc
     ms,
     tokPerSec: generated.length > 1 ? (generated.length * 1000) / ms : 0,
     position: engine.position,
+    ...telemetry(),
   });
 }
 
