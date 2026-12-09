@@ -352,6 +352,17 @@ def test_reading_rows():
     assert all(sources.SFT_SHARES[v]["reading"] > 0 for v in ("general", "logic"))
 
 
+def test_teacher_topic_guard():
+    from training.v2.teacher import load_eval
+    evals = load_eval()
+    def hit(*terms):
+        return evals.topic_overlap(dict(topic=" / ".join(terms), terms=list(terms)))
+    for terms in (("mass", "weight"), ("virus", "bacteria"), ("kütle", "ağırlık"), ("hava durumu", "iklim"), ("how rainbows form",)):
+        assert hit(*terms) == "eval_topic", terms
+    for terms in (("its", "it’s"), ("TCP", "IP"), ("pH ölçeği",), ("lava", "magma")):
+        assert hit(*terms) is None, terms
+
+
 if __name__ == "__main__":
     for name, fn in sorted(globals().items()):
         if name.startswith("test_"):

@@ -1035,6 +1035,7 @@ class EvalIndex:
     def __init__(self, prompts: Iterable[str]):
         self.exact = set()
         self.grams = {}
+        self.words = [normalise(text).split() for text in prompts]
         for text in prompts:
             key = normalise(text)
             if not key:
@@ -1042,6 +1043,17 @@ class EvalIndex:
             self.exact.add(key)
             for gram in grams(text):
                 self.grams.setdefault(gram, key)
+
+    def topic_overlap(self, seed: dict) -> str | None:
+        """'eval_topic' when one eval prompt names every term of the seed's topic, which short prompts slip past the 8-gram check."""
+        terms = seed.get('terms') or [seed['topic']]
+        wanted = [[stem(w) for w in normalise(t).split() if len(w) > 1 and w not in TOPIC_STOP] for t in terms]
+        if not all(wanted):
+            return None
+        for words in self.words:
+            if all(all(any(w.startswith(s) if len(s) > 4 else w in (s, s + 's', s + 'es') for w in words) for s in ws) for ws in wanted):
+                return 'eval_topic'
+        return None
 
     def contaminated(self, text: str) -> str | None:
         key = normalise(text)
@@ -1051,9 +1063,17 @@ class EvalIndex:
         return 'eval_8gram' if hit is not None else None
 
 
+TOPIC_STOP = frozenset('a an the of and or how what why is are it to in on vs ile ve bir nasıl neden nedir'.split())
+
+
+def stem(word: str) -> str:
+    """Crude shared prefix so 'rainbows' meets 'rainbow' and 'kütlesi' meets 'kütle'."""
+    return word if len(word) < 7 else word[:len(word) - 2]
+
+
 def normalise(text: str) -> str:
     """Case-, accent- and punctuation-insensitive key that keeps Turkish letters apart."""
-    text = text.casefold().replace('’', "'").replace('‘', "'")
+    text = text.replace('İ', 'i').casefold().replace('’', "'").replace('‘', "'")
     return re.sub(r'[^0-9a-zçğıöşüâîû]+', ' ', text).strip()
 
 
@@ -1339,7 +1359,7 @@ def filter_row(seed: dict, text: str, finish: str | None, evals: EvalIndex) -> t
     if finish is not None and finish != 'stop':
         return None, 'truncated'
     reply = strip_wrapping(text)
-    reason = reply_problem(seed['task'], seed, reply) or evals.contaminated(build_prompt(seed))
+    reason = reply_problem(seed['task'], seed, reply) or evals.contaminated(build_prompt(seed)) or evals.topic_overlap(seed)
     if reason:
         return None, reason
     row = dict(source='teacher', task=seed['task'], lang=seed['lang'], turns=[dict(user=build_prompt(seed), assistant=reply)],
