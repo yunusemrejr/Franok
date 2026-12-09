@@ -68,8 +68,19 @@ def main():
         )
         # The package cannot contain its own digest/size. They belong to the site receipt.
         release = json.loads((app / "web/release.json").read_text())
-        for key in ("bytes", "sha256"):
-            release["installer"].pop(key, None)
+        if isinstance(release.get("installer"), dict):
+            for key in ("bytes", "sha256"):
+                release["installer"].pop(key, None)
+        models = release.get("models")
+        if isinstance(models, dict):
+            web_root = (app / "web").resolve()
+            for model_id, spec in models.items():
+                for fmt, asset in (spec.get("formats") or {}).items():
+                    manifest = asset.get("manifest")
+                    if manifest:
+                        target = (web_root / manifest).resolve()
+                        if not target.is_relative_to(web_root) or not target.is_file():
+                            p.error(f"Missing manifest for {model_id}/{fmt}: {manifest}")
         write(app / "web/release.json", json.dumps(release, indent=2) + "\n")
         # Smaller Debian package with the app's English and Turkish Electron locales.
         for file in (opt / "locales").glob("*.pak"):
@@ -101,7 +112,7 @@ Depends: libc6, libasound2t64 | libasound2, libatk-bridge2.0-0t64 | libatk-bridg
 Homepage: https://franok.yunusemrevurgun.com
 Description: Local English and Turkish language model workspace
  Chat with Franok on Ubuntu, save conversations, and explore its architecture.
- The Q8 model downloads on first use and runs locally.
+ Model weights download on first use and run locally.
 """,
         )
         subprocess.run(

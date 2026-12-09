@@ -7,22 +7,98 @@ const { Readable } = require('node:stream');
 const { pathToFileURL } = require('node:url');
 const root = path.resolve(__dirname, '..'),
   web = path.join(root, 'web');
-app.setName('Franok');
-app.setDesktopName('franok.desktop');
-app.enableSandbox();
-protocol.registerSchemesAsPrivileged([
-  {
-    scheme: 'franok',
-    privileges: {
-      standard: true,
-      secure: true,
-      supportFetchAPI: true,
-      corsEnabled: true,
-      stream: true,
-      codeCache: true,
+const WEIGHT_FORMATS = ['q4', 'q8', 'f16', 'f32'];
+const MODEL_ID_RE = /^[a-z0-9-]+$/;
+
+function parseWeightRoute(name) {
+  if (typeof name !== 'string') return null;
+  let m = /^weights\/([a-z0-9-]+)\.(q4|q8|f16|f32)$/.exec(name);
+  if (m) return { modelId: m[1], format: m[2] };
+  m = /^weights\.(q4|q8|f16|f32)$/.exec(name);
+  if (m) return { modelId: null, format: m[1] };
+  return null;
+}
+
+function rewriteRelease(raw) {
+  const build = structuredClone(raw || {});
+  build.native = true;
+  const models = build.models && typeof build.models === 'object' && !Array.isArray(build.models) ? build.models : null;
+  if (models && Object.keys(models).length) {
+    for (const [modelId, spec] of Object.entries(models)) {
+      if (!MODEL_ID_RE.test(modelId) || !spec || typeof spec !== 'object') continue;
+      for (const fmt of WEIGHT_FORMATS) {
+        if (spec.formats?.[fmt]) {
+          const a = spec.formats[fmt];
+          if (!a.publicUrl) a.publicUrl = a.url;
+          a.url = './weights/' + modelId + '.' + fmt;
+        }
+      }
+    }
+    if (build.formats && typeof build.formats === 'object') {
+      for (const fmt of WEIGHT_FORMATS) {
+        if (build.formats[fmt]) {
+          const a = build.formats[fmt];
+          if (!a.publicUrl) a.publicUrl = a.url;
+          a.url = './weights.' + fmt;
+        }
+      }
+    }
+  } else {
+    build.default = build.formats?.q8 ? 'q8' : 'q4';
+    for (const fmt of WEIGHT_FORMATS) {
+      if (build.formats?.[fmt]) {
+        const a = build.formats[fmt];
+        if (!a.publicUrl) a.publicUrl = a.url;
+        a.url = './weights.' + fmt;
+      }
+    }
+  }
+  return build;
+}
+
+function resolveAsset(build, modelId, format) {
+  if (!WEIGHT_FORMATS.includes(format)) return null;
+  if (modelId) {
+    if (!MODEL_ID_RE.test(modelId)) return null;
+    return Object.hasOwn(build?.models || {}, modelId) ? build.models[modelId]?.formats?.[format] || null : null;
+  }
+  if (build?.formats?.[format]) return build.formats[format];
+  if (build?.models && typeof build.models === 'object') {
+    const defId =
+      build.defaultModel && Object.hasOwn(build.models, build.defaultModel)
+        ? build.defaultModel
+        : Object.keys(build.models)[0];
+    return defId ? build.models[defId]?.formats?.[format] || null : null;
+  }
+  return null;
+}
+
+function resolveManifestPath(webDir, manifestRel) {
+  if (typeof manifestRel !== 'string' || !manifestRel) return null;
+  const base = path.resolve(webDir);
+  const resolved = path.resolve(base, manifestRel);
+  if (!resolved.startsWith(base + path.sep)) return null;
+  return resolved;
+}
+
+if (app && protocol) {
+  app.setName('Franok');
+  app.setDesktopName('franok.desktop');
+  app.enableSandbox();
+  protocol.registerSchemesAsPrivileged([
+    {
+      scheme: 'franok',
+      privileges: {
+        standard: true,
+        secure: true,
+        supportFetchAPI: true,
+        corsEnabled: true,
+        stream: true,
+        codeCache: true,
+      },
     },
-  },
-]);
+  ]);
+}
 const external = new Set([
   'github.com',
   'huggingface.co',
@@ -114,24 +190,47 @@ function show() {
   win.on('closed', () => (win = null));
   win.loadURL('franok://app/index.html');
 }
-async function weights(format) {
+async function weights(modelId, format) {
   const build = release(),
-    meta = build.formats?.[format];
+    meta = resolveAsset(build, modelId, format);
   if (!meta) return new Response('Unknown model', { status: 404 });
-  const manifest = JSON.parse(await fsp.readFile(path.join(web, path.basename(meta.manifest)), 'utf8'));
+  const manifestPath = resolveManifestPath(web, meta.manifest);
+  if (
+    !manifestPath ||
+    !fs.existsSync(manifestPath) ||
+    !fs.realpathSync(manifestPath).startsWith(fs.realpathSync(web) + path.sep)
+  )
+    return new Response('Missing manifest', { status: 404 });
+  const manifest = JSON.parse(await fsp.readFile(manifestPath, 'utf8'));
+  if (!/^[0-9a-f]{64}$/i.test(manifest.sha256) || !Number.isSafeInteger(manifest.bytes) || manifest.bytes <= 0)
+    throw Error('Invalid model manifest');
   const dir = path.join(app.getPath('userData'), 'weights'),
     dest = path.join(dir, manifest.sha256 + '.' + format);
   await fsp.mkdir(dir, { recursive: true });
   const localFiles = [dest];
   if (!app.isPackaged) {
     const work = path.join(root, 'work');
+    const seenDirs = new Set();
+    const checkDir = async (exported) => {
+      if (seenDirs.has(exported)) return;
+      seenDirs.add(exported);
+      const index = await fsp
+        .readFile(path.join(exported, path.basename(meta.manifest)), 'utf8')
+        .then(JSON.parse)
+        .catch(() => null);
+      if (index?.sha256 === manifest.sha256) localFiles.push(path.join(exported, 'model.' + format));
+    };
+    if (modelId) await checkDir(path.join(work, 'v2', 'exports', modelId));
     const runs = await fsp.readdir(work, { withFileTypes: true }).catch(() => []);
     for (const entry of runs) {
       if (!entry.isDirectory() || !/^v[0-9]+$/.test(entry.name)) continue;
-      const exported = path.join(work, entry.name, 'export');
-      const index = await fsp.readFile(path.join(exported, path.basename(meta.manifest)), 'utf8')
-        .then(JSON.parse).catch(() => null);
-      if (index?.sha256 === manifest.sha256) localFiles.push(path.join(exported, 'model.' + format));
+      const subs = await fsp.readdir(path.join(work, entry.name), { withFileTypes: true }).catch(() => []);
+      for (const sub of subs) {
+        if (!sub.isDirectory() || !/^export/.test(sub.name)) continue;
+        const base = path.join(work, entry.name, sub.name);
+        await checkDir(base);
+        if (modelId) await checkDir(path.join(base, modelId));
+      }
     }
     localFiles.push(path.join(work, 'export', 'model.' + format));
   }
@@ -181,49 +280,43 @@ async function weights(format) {
     headers: { 'content-type': 'application/octet-stream', 'content-length': String(manifest.bytes) },
   });
 }
-if (!app.requestSingleInstanceLock()) {
-  app.quit();
-} else {
-  app.on('second-instance', show);
-  app.whenReady().then(() => {
-    session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
-    protocol.handle('franok', async (req) => {
-      try {
-        const u = new URL(req.url),
-          name = decodeURIComponent(u.pathname.slice(1));
-        if (u.hostname !== 'app' || req.method !== 'GET') return new Response('Missing', { status: 404 });
-        if (name === 'release.json') {
-          const build = release();
-          build.native = true;
-          build.default = build.formats?.q8 ? 'q8' : 'q4';
-          for (const fmt of ['q4', 'q8'])
-            if (build.formats?.[fmt]) {
-              const a = build.formats[fmt];
-              a.publicUrl = a.url;
-              a.url = './weights.' + fmt;
-            }
-          return Response.json(build);
+if (app && protocol) {
+  if (!app.requestSingleInstanceLock()) {
+    app.quit();
+  } else {
+    app.on('second-instance', show);
+    app.whenReady().then(() => {
+      session.defaultSession.setPermissionRequestHandler((_w, _p, cb) => cb(false));
+      protocol.handle('franok', async (req) => {
+        try {
+          const u = new URL(req.url),
+            name = decodeURIComponent(u.pathname.slice(1));
+          if (u.hostname !== 'app' || req.method !== 'GET') return new Response('Missing', { status: 404 });
+          if (name === 'release.json') return Response.json(rewriteRelease(release()));
+          const route = parseWeightRoute(name);
+          if (route) return weights(route.modelId, route.format);
+          const file = path.resolve(web, name),
+            mime = types[path.extname(file)];
+          if (
+            !file.startsWith(web + path.sep) ||
+            !mime ||
+            !fs.existsSync(file) ||
+            !fs.realpathSync(file).startsWith(web + path.sep)
+          )
+            return new Response('Missing', { status: 404 });
+          if (mime === 'video/mp4') return videoFile(file, req.headers.get('range'));
+          return new Response(await fsp.readFile(file), {
+            headers: { 'content-type': mime, 'content-security-policy': csp, ...isolation },
+          });
+        } catch (e) {
+          console.error('Franok resource:', e.message);
+          return new Response('Unable to load resource', { status: 500 });
         }
-        if (/^weights\.q[48]$/.test(name)) return weights(name.slice(8));
-        const file = path.resolve(web, name),
-          mime = types[path.extname(file)];
-        if (
-          !file.startsWith(web + path.sep) ||
-          !mime ||
-          !fs.existsSync(file) ||
-          !fs.realpathSync(file).startsWith(web + path.sep)
-        )
-          return new Response('Missing', { status: 404 });
-        if (mime === 'video/mp4') return videoFile(file, req.headers.get('range'));
-        return new Response(await fsp.readFile(file), {
-          headers: { 'content-type': mime, 'content-security-policy': csp, ...isolation },
-        });
-      } catch (e) {
-        console.error('Franok resource:', e.message);
-        return new Response('Unable to load resource', { status: 500 });
-      }
+      });
+      show();
     });
-    show();
-  });
-  app.on('window-all-closed', () => app.quit());
+    app.on('window-all-closed', () => app.quit());
+  }
 }
+
+module.exports = { parseWeightRoute, rewriteRelease, resolveAsset, resolveManifestPath };

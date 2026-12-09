@@ -1,4 +1,5 @@
 import { checkPlanForce, createEngine, PLAN_CLASSES } from './engine.mjs';
+import { resolveModel, weightFormat } from './config.mjs';
 import { Tokenizer } from './tokenizer.mjs';
 import { sampleToken } from './sampling.mjs';
 
@@ -6,11 +7,28 @@ const END = 2, USER = 3, ASSISTANT = 4;
 const ECHO_THRESHOLD = 0.3;
 const KEPT_SESSIONS = 3;
 const PREFILL_CHUNK = 16;
-let engine, tok, engineV3 = false;
+let engine, tok, hasCtrl = false, loadedMeta = null, loadedKey = null;
 let loading, busy = false, stopped = false;
 let live = null; // { session, tokens } describes the state inside the engine
 const stored = new Map(); // session -> up to two { tokens, snap }, the newest last; sessions in order of use
 const tell = (type, values = {}, transfer = []) => postMessage({ type, ...values }, transfer);
+
+function buildPlanClasses(eng) {
+  if (eng?.hasHelm && eng.c?.helm) {
+    return {
+      ...eng.c.helm.turn_heads,
+      mode: eng.c.helm.mode,
+      pick: PLAN_CLASSES.pick,
+    };
+  }
+  return PLAN_CLASSES;
+}
+
+function assetFileName(asset, format) {
+  const candidate = asset?.publicUrl || asset?.url || '';
+  const base = candidate.split('/').pop()?.split('?')[0] || '';
+  return /^model\.[a-z0-9]+$/i.test(base) ? base : 'model.' + format;
+}
 
 async function read(url, label) {
   const r = await fetch(url);
@@ -51,30 +69,56 @@ async function download(response, size) {
   return bytes.buffer;
 }
 
-async function fetchModel(chosen) {
+async function fetchModel(requestedModel, requestedFormat) {
   const release = await (await read('./release.json', 'Release manifest')).json();
-  const format = release.formats?.[chosen] ? chosen : release.default || 'q4';
-  const asset = release.formats[format];
+  const resolved = resolveModel(release, requestedModel);
+  const format = release.native && requestedFormat && resolved.formats?.[requestedFormat]
+    ? requestedFormat
+    : weightFormat(release, globalThis.navigator, resolved.id, requestedFormat);
+  const asset = resolved.formats?.[format];
+  if (!asset) throw Error('Model format ' + format + ' is not available.');
+  const tokenizerUrl = resolved.tokenizer || release.tokenizer || './tokenizer.json';
   const [manifest, spec, build] = await Promise.all([
     read(asset.manifest, 'Model manifest').then((r) => r.json()),
-    read('./tokenizer.json', 'Tokenizer').then((r) => r.json()),
+    read(tokenizerUrl, 'Tokenizer').then((r) => r.json()),
     runtime(),
   ]);
   const url = new URL(asset.url, location.href).href;
+  const cacheKey = manifest.sha256 ? url + (url.includes('?') ? '&' : '?') + 'sha256=' + manifest.sha256 : url;
   const cache = release.native || typeof caches === 'undefined' ? null : await caches.open('franok-weights-v2').catch(() => null);
   if (cache) caches.delete('franok-weights-v1').catch(() => {});
-  const hit = await cache?.match(url);
+  const hit = await cache?.match(cacheKey);
   const bytes = hit ? await hit.arrayBuffer() : await download(await read(url, 'Model download'), manifest.bytes);
   if ((await hex(bytes)) !== manifest.sha256) {
-    await cache?.delete(url);
+    await cache?.delete(cacheKey);
     throw Error('Weight checksum mismatch. Please retry.');
   }
-  if (!hit && cache) await cache.put(url, new Response(bytes)).catch(() => {});
+  if (!hit && cache) await cache.put(cacheKey, new Response(bytes)).catch(() => {});
+  engine?.dispose?.();
+  live = null;
+  stored.clear();
   engine = await createEngine(build.single, manifest, bytes, { threads: build.threads, threaded: build.threaded });
-  engineV3 = manifest.format === 'franok-echo-v3';
+  hasCtrl = (manifest.format === 'franok-echo-v3' || manifest.format === 'franok-echo-v4') &&
+    typeof engine.ctrlSample === 'function' && Boolean(engine.w?.ctrl_sample);
   tok = new Tokenizer(spec);
+  loadedMeta = {
+    id: resolved.id,
+    name: resolved.name,
+    role: resolved.role,
+    format,
+    file: assetFileName(asset, format),
+    manifest: asset.manifest,
+    bytes: manifest.bytes,
+    parameters: resolved.parameters ?? engine.info.params,
+  };
 }
-const load = (format) => (loading ||= fetchModel(format).catch((e) => ((loading = null), Promise.reject(e))));
+function load(model, format, reload = false) {
+  const key = (model || '') + ':' + (format || '');
+  if (loading && (!reload || loadedKey === key)) return loading;
+  loadedKey = key;
+  loading = fetchModel(model, format).catch((e) => ((loading = null), (loadedKey = null), Promise.reject(e)));
+  return loading;
+}
 
 const startsWith = (ids, prefix) => prefix.length <= ids.length && prefix.every((id, i) => id === ids[i]);
 
@@ -154,7 +198,7 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed, forc
   if (Object.keys(overrides).length && (!engine.hasPlan || ids.at(-1) !== ASSISTANT))
     throw Error('Plan overrides require a Plan model and a prompt ending in ASSISTANT.');
   const options = { temperature: Math.min(1.5, Math.max(0, +temperature || 0)), topP: Math.min(1, Math.max(0.15, +topP || 0.89)) };
-  const controller = engineV3 ? { ...options, targetTau: 2.5, minP: 0.05, dryMult: 0.8, dryBase: 1.75, seed: Number.isFinite(seed) ? seed : Math.floor(Math.random() * 4294967296) } : null;
+  const controller = hasCtrl ? { ...options, targetTau: 2.5, minP: 0.05, dryMult: 0.8, dryBase: 1.75, seed: Number.isFinite(seed) ? seed : Math.floor(Math.random() * 4294967296) } : null;
   const limit = Math.max(1, Math.min(4096, Math.floor(+maxTokens) || 80));
   const random = Number.isFinite(seed) ? seeded(seed) : Math.random;
   const reused = resume(session, ids, overrides);
@@ -184,24 +228,30 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed, forc
   if (!stopped && !plan && ids[tail] === ASSISTANT) {
     const current = engine.lastPlan();
     if (current) {
-      const { register, active, ...event } = current;
+      const { register, active, forced, ...heads } = current;
+      const event = { forced };
+      for (const [head, value] of Object.entries(heads)) {
+        event[head] = value && typeof value === 'object' ? { top: value.top, p: value.p } : value;
+      }
       const user = ids.lastIndexOf(USER);
       plan = { ...event, pick: user < 0 ? [] : engine.lastPick().slice(0, tail - user - 1) };
       const selected = plan.forced?.decision ?? plan.decision?.top;
-      if (['chart', 'design', 'convert', 'timer', 'compute'].includes(PLAN_CLASSES.decision[selected]) &&
+      const decisionNames = buildPlanClasses(engine).decision || PLAN_CLASSES.decision;
+      if (['chart', 'design', 'convert', 'timer', 'compute'].includes(decisionNames[selected]) &&
           Number.isFinite(plan.decision?.p?.[plan.decision.top]) && plan.decision.p[plan.decision.top] < 0.45) plan.lowConfidence = true;
     }
   }
-  if (!stopped && engineV3 && ids[tail] === ASSISTANT) {
-    if (typeof engine.routeLoraFromPlan === 'function') engine.routeLoraFromPlan();
-    if (typeof engine.ctrlReset === 'function') engine.ctrlReset();
-    if (typeof engine.ctrlConfigure === 'function') engine.ctrlConfigure(controller);
+  if (!stopped && ids[tail] === ASSISTANT) {
+    if (engine.hasLora && typeof engine.routeLoraFromPlan === 'function') engine.routeLoraFromPlan();
+    if (hasCtrl) {
+      if (typeof engine.ctrlReset === 'function') engine.ctrlReset();
+      if (typeof engine.ctrlConfigure === 'function') engine.ctrlConfigure(controller);
+    }
   }
   const telemetry = () => {
-    if (!engineV3) return {};
-    const lora = typeof engine.loraInfo === 'function' ? engine.loraInfo() : null;
-    const vault = typeof engine.vaultInfo === 'function' ? engine.vaultInfo() : null;
-    const ctrl = typeof engine.ctrlInfo === 'function' ? engine.ctrlInfo() : null;
+    const lora = engine.hasLora && typeof engine.loraInfo === 'function' ? engine.loraInfo() : null;
+    const vault = engine.hasVault && typeof engine.vaultInfo === 'function' ? engine.vaultInfo() : null;
+    const ctrl = hasCtrl && typeof engine.ctrlInfo === 'function' ? engine.ctrlInfo() : null;
     return {
       ...(lora ? { lora: lora.names.map((name, i) => ({ name, weight: lora.weights[i] })).filter((a) => a.weight > 0) } : {}),
       ...(vault ? { vault: { chunks: vault.numChunks, topChunks: vault.topChunks, nullWeight: vault.nullWeight } } : {}),
@@ -223,7 +273,7 @@ async function generate({ session, ids, maxTokens, temperature, topP, seed, forc
     live.held = retained ?? { logits: Float32Array.from(logits), echo: engine.lastEcho(), plan };
   } else
     for (let i = 0; i < limit; i++) {
-      const id = sampleToken(logits, generated, engineV3 ? controller : options, random, engineV3 ? engine : null);
+      const id = sampleToken(logits, generated, hasCtrl ? controller : options, random, hasCtrl ? engine : null);
       const echo = (i === 0 && retained ? retained.echo : engine.lastEcho()).reduce((best, e) => (!best || e.weight > best.weight ? e : best), null);
       if (id === END) {
         engine.step(id, false);
@@ -334,9 +384,26 @@ onmessage = async ({ data }) => {
   }
   let owned = false;
   try {
-    await load(data.format);
+    const wantsReload = data.type === 'load' && Boolean(loading) && loadedKey !== ((data.model || '') + ':' + (data.format || ''));
+    if (wantsReload && busy) throw Error('The model is busy.');
+    await load(data.model, data.format, wantsReload);
     const { info } = engine;
-    if (data.type === 'load') return tell('ready', { format: info.format, relaxed: info.relaxed, threads: info.threads, params: info.params, bytes: info.bytes, plan: PLAN_CLASSES, sense: !!engine.senseWidth });
+    if (data.type === 'load') return tell('ready', {
+      format: loadedMeta?.format || info.format,
+      relaxed: info.relaxed,
+      threads: info.threads,
+      params: info.params,
+      parameters: loadedMeta?.parameters ?? info.params,
+      bytes: info.bytes,
+      plan: buildPlanClasses(engine),
+      hasHelm: !!engine.hasHelm,
+      planNames: engine.planNames,
+      model: loadedMeta?.id,
+      modelName: loadedMeta?.name,
+      modelRole: loadedMeta?.role,
+      file: loadedMeta?.file,
+      sense: !!engine.senseWidth,
+    });
     if (data.type === 'sense') return sense(data);
     if (busy) throw Error('The model is busy.');
     owned = busy = true;

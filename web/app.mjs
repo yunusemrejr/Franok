@@ -9,7 +9,7 @@ import { readPlan, planBars, bars, picked, note, keys, icon } from './planview.m
 import { MAKERS, build, render as renderMade, describe, wholeWords } from './make.mjs';
 import { createMeaningSearch, senseIds } from './semantic.mjs';
 import { Tokenizer } from './tokenizer.mjs';
-import { defaults, settings, weightFormat } from './config.mjs';
+import { defaults, settings, releaseModels, resolveModel, availableFormats, weightFormat } from './config.mjs';
 import { loadSessions, saveSession, saveDraft, removeSession, activeId, setActive, loadState, saveState } from './store.mjs';
 
 const $ = (id) => document.getElementById(id);
@@ -19,35 +19,140 @@ const make = () => ({ id: crypto.randomUUID(), lang: 'en', turns: [], draft: '',
 const title = (s) => s.name || s.turns.find((t) => t.role === 'user')?.text.slice(0, 60) || 'New conversation';
 const sessions = await loadSessions();
 let current = sessions.find((s) => s.id === activeId()) || sessions[0] || make();
-let view, worker, pending, ready, tokenizerPromise, job, tok, meaning, senseCalls = 0;
-// Class names of the Plan heads, sent by the runtime once the weights are loaded; kept so saved plans draw before that.
+let view, worker, pending, ready, tokenizerPromise, tokenizerUrl, job, tok, meaning, senseCalls = 0, loadedInfo = null;
+// Class names of the Plan/Helm heads, sent by the runtime once the weights are loaded; kept so saved plans draw before that.
 let planNames = JSON.parse(localStorage.getItem('franok.plan') || 'null');
 const mounted = new Map();
 const scratch = 'franok-scratch';
 const sessionState = new Set();
 const release = await fetch('./release.json').then((r) => r.ok ? r.json() : {}).catch(() => ({}));
-const format = weightFormat(release);
-const modelKey = [release.version, release.revision, format, release.formats?.[format]?.sha256].join(':');
+const models = releaseModels(release);
+const savedModel = localStorage.getItem('franok.model') || '';
+const savedFormat = localStorage.getItem('franok.format') || '';
+let activeModel = resolveModel(release, savedModel);
+let activeFormat = weightFormat(release, activeModel.id, savedFormat);
+let activeAsset, modelKey, firstRun;
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 const dates = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const sizeLabel = (bytes) => Number.isFinite(bytes) && bytes > 0 ? number.format(bytes / 1e6) + ' MB' : '';
-const defaultSize = sizeLabel(release.formats?.[format]?.bytes);
-const firstRun = defaultSize ? 'One ' + defaultSize + ' download before your first reply.' : 'Download the model once; replies run on this device.';
 const published = (value) => typeof value === 'string' && value && value !== 'TODO';
 const https = (value) => {
   try { const url = new URL(value); return url.protocol === 'https:' ? url.href : null; }
   catch { return null; }
 };
+const formatNotes = { q4: 'Smaller download', q8: 'Higher precision', f16: 'Full precision' };
+function modelFileName(asset, fmt, modelId) {
+  const candidate = asset?.publicUrl || asset?.url || '';
+  const base = candidate.split('/').pop()?.split('?')[0] || '';
+  const file = /^model\.[a-z0-9]+$/i.test(base) ? base : 'model.' + fmt;
+  return modelId && modelId !== 'default' ? modelId + '/' + file : file;
+}
+function loadedLabel() {
+  const name = loadedInfo?.modelName || activeModel.name || 'Franok';
+  const modelId = loadedInfo?.model || (release.models ? activeModel.id : '');
+  const file = loadedInfo?.file ? (modelId && !loadedInfo.file.includes('/') ? modelId + '/' + loadedInfo.file : loadedInfo.file) : modelFileName(activeAsset, activeFormat, modelId);
+  return name + ' · ' + file;
+}
+function syncModelInfo() {
+  activeAsset = activeModel.formats?.[activeFormat];
+  modelKey = [release.version, release.revision, ...(release.models ? [activeModel.id] : []), activeFormat, activeAsset?.sha256].join(':');
+  const defaultSize = sizeLabel(activeAsset?.bytes);
+  firstRun = release.native
+    ? 'Weights stay on this computer.'
+    : defaultSize ? 'One ' + defaultSize + ' download before your first reply.' : 'Download the model once; replies run locally.';
+  const badge = $('loaded-model');
+  badge.textContent = (ready ? 'Loaded · ' : 'Not loaded · ') + loadedLabel();
+  badge.dataset.state = ready ? 'loaded' : 'idle';
+  const getNav = document.querySelector('.rail [data-view="get"]');
+  if (getNav) getNav.hidden = !!release.native;
+  const facts = [];
+  const params = loadedInfo?.parameters ?? activeModel.parameters ?? release.parameters;
+  if (Number.isFinite(params) && params > 0) facts.push(number.format(params / 1e6) + ' million parameters');
+  if (Number.isFinite(release.benchmark?.tokensPerSecond) && published(release.benchmark.device)) facts.push(number.format(release.benchmark.tokensPerSecond) + ' tokens/s on ' + release.benchmark.device);
+  $('model-facts').textContent = facts.join(' · ');
+  $('model-facts').hidden = !facts.length;
+}
+function renderSwitcher() {
+  const modelBox = $('model-switch'), fmtBox = $('format-switch');
+  const fmts = availableFormats(release, activeModel.id);
+  modelBox.replaceChildren();
+  if (models.length > 1) {
+    for (const m of models) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.model = m.id;
+      b.setAttribute('aria-pressed', String(m.id === activeModel.id));
+      b.disabled = Boolean(job);
+      const name = document.createElement('span');
+      name.className = 'model-name';
+      name.textContent = m.name;
+      b.append(name);
+      if (m.role) {
+        const role = document.createElement('span');
+        role.className = 'model-role';
+        role.textContent = m.role;
+        b.append(role);
+      }
+      b.onclick = () => switchSelection(m.id, activeFormat);
+      modelBox.append(b);
+    }
+  }
+  modelBox.hidden = models.length <= 1;
+  fmtBox.replaceChildren();
+  if (fmts.length > 1) {
+    for (const fmt of fmts) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.format = fmt;
+      const asset = activeModel.formats?.[fmt];
+      const sz = sizeLabel(asset?.bytes);
+      b.textContent = [fmt.toUpperCase(), sz].filter(Boolean).join(' · ');
+      b.title = [fmt.toUpperCase(), formatNotes[fmt], sz].filter(Boolean).join(' · ');
+      b.setAttribute('aria-pressed', String(fmt === activeFormat));
+      b.disabled = Boolean(job);
+      b.onclick = () => switchSelection(activeModel.id, fmt);
+      fmtBox.append(b);
+    }
+  }
+  fmtBox.hidden = fmts.length <= 1;
+  $('modelbar').hidden = view === 'get';
+}
+async function switchSelection(nextModelId, nextFormat) {
+  if (job) return;
+  const resolved = resolveModel(release, nextModelId);
+  const fmt = weightFormat(release, resolved.id, nextFormat);
+  if (resolved.id === activeModel.id && fmt === activeFormat) return;
+  const prevTokUrl = activeModel.tokenizer || release.tokenizer || './tokenizer.json';
+  activeModel = resolved;
+  activeFormat = fmt;
+  localStorage.setItem('franok.model', activeModel.id);
+  localStorage.setItem('franok.format', activeFormat);
+  const nextTokUrl = activeModel.tokenizer || release.tokenizer || './tokenizer.json';
+  if (nextTokUrl !== prevTokUrl) { tokenizerPromise = null; tokenizerUrl = null; tok = null; }
+  discardWorker(Error('Switched model.'));
+  syncModelInfo();
+  renderSwitcher();
+  const run = job = { session: current, status: 'Loading ' + loadedLabel() + '…' };
+  flags();
+  status(current, run.status);
+  try {
+    await load((text) => status(current, text));
+    status(current, loadedLabel() + ' ready on this device.');
+  } catch (error) {
+    status(current, error.message || 'Could not load the selected model.');
+  } finally {
+    job = null;
+    resting.pour(null);
+    flags();
+    readout(current);
+    strip();
+  }
+}
 $('platform-name').textContent = location.protocol === 'franok:' ? 'Ubuntu desktop' : 'On this device';
 $('platform-detail').textContent = 'WebAssembly';
-$('precision').textContent = [release.version && 'v' + release.version, format.toUpperCase()].filter(Boolean).join(' · ');
 const windowSize = release.architectureWindow ?? 512;
 for (const node of document.querySelectorAll('[data-window]')) node.textContent = windowSize;
-const facts = [];
-if (Number.isFinite(release.parameters) && release.parameters > 0) facts.push(number.format(release.parameters / 1e6) + ' million parameters');
-if (Number.isFinite(release.benchmark?.tokensPerSecond) && published(release.benchmark.device)) facts.push(number.format(release.benchmark.tokensPerSecond) + ' tokens/s on ' + release.benchmark.device);
-$('model-facts').textContent = facts.join(' · ');
-$('model-facts').hidden = !facts.length;
+syncModelInfo();
 const pkg = release.installer;
 if (https(pkg?.url) && published(pkg.file)) {
   $('downloaddeb').href = https(pkg.url);
@@ -58,17 +163,25 @@ if (https(pkg?.url) && published(pkg.file)) {
   $('downloaddeb').textContent = 'See available releases ↗';
   $('installhelp').textContent = 'The Ubuntu installer for this version is not available yet.';
 }
-for (const [name, label] of [['q4', 'Smaller download'], ['q8', 'Higher precision']]) {
-  const asset = release.formats?.[name], url = https(asset?.publicUrl) || https(asset?.url);
-  const row = document.createElement(url ? 'a' : 'div');
-  if (url) row.href = url;
-  for (const [tag, value] of [['strong', name.toUpperCase()], ['span', label], ['small', sizeLabel(asset?.bytes) || 'Size pending']]) {
-    const el = document.createElement(tag); el.textContent = value; row.append(el);
+for (const m of models) {
+  const names = ['q4', 'q8', 'f16'].filter((fmt) => m.formats?.[fmt]);
+  for (const name of (names.length ? names : ['q4', 'q8'])) {
+    const asset = m.formats?.[name], url = https(asset?.publicUrl) || https(asset?.url);
+    const row = document.createElement(url ? 'a' : 'div');
+    if (url) row.href = url;
+    const label = models.length > 1
+      ? [m.name, formatNotes[name] || ''].filter(Boolean).join(' · ')
+      : (formatNotes[name] || name.toUpperCase());
+    for (const [tag, value] of [['strong', name.toUpperCase()], ['span', label], ['small', sizeLabel(asset?.bytes) || 'Size pending']]) {
+      const el = document.createElement(tag); el.textContent = value; row.append(el);
+    }
+    $('weightfiles').append(row);
   }
-  $('weightfiles').append(row);
 }
 function tokenizer() {
-  tokenizerPromise ??= fetch(release.tokenizer || './tokenizer.json').then(async (r) => {
+  const url = activeModel.tokenizer || release.tokenizer || './tokenizer.json';
+  if (tokenizerUrl !== url) { tokenizerPromise = null; tokenizerUrl = url; }
+  tokenizerPromise ??= fetch(url).then(async (r) => {
     if (!r.ok) throw Error('Could not open the tokenizer.');
     return tok = new Tokenizer(await r.json());
   }).catch((error) => { tokenizerPromise = null; throw error; });
@@ -106,6 +219,7 @@ function changeView(name, replace = false) {
   });
   $('viewname').textContent = view === 'chat' ? title(current) : view === 'inside' ? 'Inside' : 'Get';
   $('find').hidden = $('actions').hidden = view !== 'chat';
+  renderSwitcher();
   menu(false);
   if (location.hash !== '#' + view) window.history[replace ? 'replaceState' : 'pushState'](null, '', '#' + view);
 }
@@ -148,7 +262,7 @@ function showTelemetry(box, plan) {
   line.textContent = parts.join(' · ');
 }
 function planNote(plan) {
-  const box = note(plan, planNames);
+  const box = note(plan, planNames, current.lang);
   box.addEventListener('toggle', () => { if (box.open) showTelemetry(box, plan); });
   return box;
 }
@@ -192,12 +306,14 @@ const showLang = keys($('keys-lang'), 'language', ['en', 'tr'], (name) => {
 const press = (head) => (name) => { current.force = { ...current.force, [head]: current.force?.[head] === name ? undefined : name }; save(); strip(); };
 const showFormat = keys($('keys-format'), 'format', ['line', 'paragraph', 'steps', 'list', 'code', 'value'], press('format'));
 const showLength = keys($('keys-length'), 'length', ['brief', 'short', 'medium', 'long'], press('length'));
-// Yellow keys repeat the model's latest choice; ink keys are the ones locked for the next reply.
+// Tinted keys repeat the model's latest choice; ink keys are the ones locked for the next reply.
 function strip() {
   const plan = current.turns.findLast((t) => t.plan)?.plan;
-  showLang({ model: current.turns.length && !current.languageChosen ? current.lang : null, locked: current.languageChosen ? current.lang : null });
-  showFormat({ model: plan?.forced?.includes('format') ? null : plan?.format, locked: current.force?.format });
-  showLength({ model: plan?.forced?.includes('length') ? null : plan?.length, locked: current.force?.length });
+  const lang = current.lang;
+  if (release.native) $('welcome').querySelector('h1').textContent = lang === 'tr' ? 'Bu bilgisayarda çalışan bir dil modeli.' : 'A language model that runs on this computer.';
+  showLang({ model: current.turns.length && !current.languageChosen ? current.lang : null, locked: current.languageChosen ? current.lang : null, lang });
+  showFormat({ model: plan?.forced?.includes('format') ? null : plan?.format, locked: current.force?.format, lang });
+  showLength({ model: plan?.forced?.includes('length') ? null : plan?.length, locked: current.force?.length, lang });
 }
 function readout(s) {
   if (s !== current) return;
@@ -212,9 +328,10 @@ function flags() {
   const own = job?.session === current;
   $('send').hidden = own; $('stop').hidden = !own;
   $('send').disabled = $('run-trace').disabled = Boolean(job);
-  $('stop').disabled = !own || job.stopped || job.finishing;
+  $('stop').disabled = !own || !job.generating || job.stopped || job.finishing;
   $('controls').disabled = own;
   for (const id of ['keys-lang', 'keys-format', 'keys-length']) $(id).disabled = own;
+  for (const b of document.querySelectorAll('#model-switch button, #format-switch button')) b.disabled = Boolean(job);
   for (const b of $('starts').querySelectorAll('button')) b.disabled = Boolean(job);
   $('actions').disabled = own || !sessions.includes(current);
 }
@@ -229,11 +346,11 @@ function paint() {
   $('messages').replaceChildren(rows); $('stream').scrollTop = empty ? 0 : $('stream').scrollHeight;
   $('find').disabled = empty;
   if (view === 'chat') $('viewname').textContent = title(current);
-  status(current, job?.session === current ? job.status : ready ? 'Model ready on this device.' : firstRun);
+  status(current, job?.session === current ? job.status : ready ? loadedLabel() + ' ready on this device.' : firstRun);
   readout(current); flags(); history(); strip();
 }
 function discardWorker(error) {
-  worker?.terminate(); worker = null; ready = false; meaning = null; sessionState.clear();
+  worker?.terminate(); worker = null; ready = false; loadedInfo = null; meaning = null; sessionState.clear();
   const op = pending; pending = null; op?.reject(error);
 }
 function request(payload, expected, progress = () => {}) {
@@ -261,16 +378,18 @@ function request(payload, expected, progress = () => {}) {
 }
 async function load(progress) {
   if (ready) return;
-  const data = await request({ type: 'load', format }, 'ready', (kind, d) => {
+  const data = await request({ type: 'load', model: activeModel.id, format: activeFormat }, 'ready', (kind, d) => {
     if (kind === 'download' && Number.isFinite(d.pct)) { resting.pour(Math.max(0, Math.min(1, d.pct / 100))); progress('Downloading model · ' + number.format(d.pct) + '%'); }
   });
   ready = true;
+  loadedInfo = data;
   resting.pour(null);
-  if (data.plan?.decision) { planNames = data.plan; localStorage.setItem('franok.plan', JSON.stringify(planNames)); }
+  syncModelInfo();
+  if (data.plan?.decision) { planNames = data.plan; localStorage.setItem('franok.plan', JSON.stringify(planNames)); strip(); }
   if (data.sense) meaning = createMeaningSearch({ tokenizer: await tokenizer(), sense: (rows) => request({ type: 'sense', id: ++senseCalls, rows }, 'sensed') });
 }
 function stop() {
-  if (job?.session !== current || job.finishing) return;
+  if (job?.session !== current || !job.generating || job.finishing) return;
   job.stopped = true; flags(); status(current, 'Stopping…');
   if (pending?.expected === 'done') worker.postMessage({ type: 'stop' });
 }
@@ -349,7 +468,7 @@ async function generate(session, answer, config) {
       if (follow) stream.scrollTop = stream.scrollHeight; readout(session);
     };
     const force = {};
-    for (const head of ['format', 'length']) { const index = classIndex(head, session.force?.[head]); if (index >= 0) force[head] = index; }
+    for (const head of ['format', 'length', 'level', 'reasoning', 'mode']) { const index = classIndex(head, session.force?.[head]); if (index >= 0) force[head] = index; }
     const held = config.calculator ? ['compute', ...(pointsAtOtherLanguage(asked) ? ['language'] : []), ...MAKERS].map((name) => classIndex('decision', name)).filter((i) => i >= 0) : [];
     const ask = { type: 'generate', session: id, ids, maxTokens: config.maxNew, temperature: config.temperature, topP: config.topP, force };
     const progress = (kind, d) => {
@@ -388,6 +507,7 @@ async function generate(session, answer, config) {
     };
     let done, made;
     try {
+      run.generating = true; flags();
       done = await request(held.length ? { ...ask, hold: { decision: held, min: release.plan?.hold ?? 0.6 } } : ask, 'done', progress);
       progress('done', done);
       if (done.reason === 'held') {
@@ -404,13 +524,13 @@ async function generate(session, answer, config) {
       try { await writeLine(session, answer, config); } catch { /* The design stands without its line. */ }
       run.finishing = true; flags();
     }
-    status(session, made ? (made.tool === 'calculator' ? 'Calculated exactly on this device.' : made.tool === 'language' ? 'Franok writes English and Turkish.' : 'Made on this device.')
-      : done.reason === 'stop' ? 'Generation stopped.' : answer.text ? 'Written on this device.' : 'Franok ended its reply without text.');
+    status(session, made ? (made.tool === 'calculator' ? 'Calculated exactly.' : made.tool === 'language' ? 'Franok writes English and Turkish.' : 'Made locally.')
+      : done.reason === 'stop' ? 'Generation stopped.' : answer.text ? 'Ready.' : 'Franok ended its reply without text.');
     try {
       const snap = await request({ type: 'snapshot', session: id }, 'snapshot');
       if (snap.session !== id) throw Error('Snapshot session did not match.');
       await saveState(id, modelKey, snap.bytes, snap.position);
-      session.memory.note = 'State saved on this device';
+      session.memory.note = 'State cached';
     } catch { session.memory.note = 'Model state could not be saved'; }
   } catch (error) {
     status(session, error.message || 'The local model could not finish.');
@@ -538,9 +658,9 @@ $('read-form').onsubmit = async (event) => {
       hold: { decision: planNames.decision.map((_, i) => i), min: 0 } }, 'done', (kind, d) => { if (kind === 'plan') plan = readPlan(d, planNames); });
     if (!plan) throw Error('The model returned no plan.');
     const { pieces } = split(text);
-    $('read-sense').replaceChildren(bars([{ title: 'language', names: ['english', 'turkish'], p: Array.from(sensed.lang), top: lang === 'tr' ? 'turkish' : 'english' }]));
+    $('read-sense').replaceChildren(bars([{ head: 'language', title: lang === 'tr' ? 'dil' : 'language', names: ['english', 'turkish'], p: Array.from(sensed.lang), top: lang === 'tr' ? 'turkish' : 'english' }], lang));
     $('read-pick').replaceChildren(picked(pieces, tags(plan, pieces)));
-    $('read-plan').replaceChildren(planBars({ ...plan, decision: plan.decision, p: plan.p }, planNames));
+    $('read-plan').replaceChildren(planBars({ ...plan, decision: plan.decision, p: plan.p }, planNames, lang));
     $('readout').hidden = false; info.textContent = '';
   } catch (error) { info.textContent = error.message || 'The local model could not finish.'; }
   finally { job = null; flags(); }

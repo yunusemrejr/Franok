@@ -42,6 +42,11 @@
       <symbol fill="currentColor" id="l-short" viewBox="0 0 24 24"><path d="M4 6h3v12H4zm4.700 0h3v12h-3z" /></symbol>
       <symbol fill="currentColor" id="l-medium" viewBox="0 0 24 24"><path d="M4 6h3v12H4zm4.700 0h3v12h-3zm4.700 0h3v12h-3z" /></symbol>
       <symbol fill="currentColor" id="l-long" viewBox="0 0 24 24"><path d="M4 6h3v12H4zm4.700 0h3v12h-3zm4.700 0h3v12h-3zm4.600 0h3v12h-3z" /></symbol>
+      <symbol fill="currentColor" id="lv-simple" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.2" /></symbol>
+      <symbol fill="currentColor" id="lv-standard" viewBox="0 0 24 24"><circle cx="8" cy="12" r="2.8" /><circle cx="16" cy="12" r="2.8" /></symbol>
+      <symbol fill="currentColor" id="lv-technical" viewBox="0 0 24 24"><circle cx="5.5" cy="12" r="2.4" /><circle cx="12" cy="12" r="2.4" /><circle cx="18.5" cy="12" r="2.4" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" id="r-direct" viewBox="0 0 24 24"><path d="M4 12h14m-4-4 4 4-4 4" /></symbol>
+      <symbol fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" id="r-stepwise" viewBox="0 0 24 24"><path d="M4 17h5v-5h5V7h6m-3-3 3 3-3 3" /></symbol>
     </svg>
     <nav class="rail" aria-label="Main">
       <button id="menu" class="icon" aria-label="Open sessions" aria-expanded="false"><svg><use href="#menuicon" /></svg></button>
@@ -71,6 +76,11 @@
         <div class="toolbar">
           <span class="wordmark" aria-hidden="true"><svg><use href="#mark" /></svg>Franok</span>
           <span id="viewname">New conversation</span>
+          <div class="modelbar" id="modelbar" hidden>
+            <div class="model-switch" id="model-switch" role="group" aria-label="Model" hidden></div>
+            <div class="format-switch" id="format-switch" role="group" aria-label="Weight precision" hidden></div>
+            <span id="loaded-model" class="loaded-model" aria-live="polite"></span>
+          </div>
           <div class="tools">
             <button id="find" disabled class="icon" title="Find in session" aria-label="Find in session"><svg><use href="#searchicon" /></svg></button
             ><button id="actions" class="icon" title="Session actions" aria-label="Session actions"><svg><use href="#more" /></svg></button>
@@ -104,7 +114,6 @@
             <div class="statusline">
               <span id="status" role="status"></span>
               <span id="session-memory" hidden><b id="session-position">0</b> tokens in session<span id="session-speed" hidden></span><span id="snapshot-status" role="status"></span></span>
-              <span id="precision"></span>
             </div>
           </div>
         </section>

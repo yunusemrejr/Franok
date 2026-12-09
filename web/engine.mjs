@@ -1,7 +1,12 @@
 // Incremental Franok decoder over runtime/echo.c. One engine holds one live session state;
 // snapshot() and restore() move it in and out of memory as plain bytes.
-const FORMATS = new Set(['franok-echo-v1', 'franok-echo-v2', 'franok-echo-v3']);
-const BITS = { q4: 4, q8: 8, f32: 32 };
+const FORMATS = new Set(['franok-echo-v1', 'franok-echo-v2', 'franok-echo-v3', 'franok-echo-v4']);
+const BITS = { q4: 4, q8: 8, f16: 32, f32: 32 };
+const HALF = new Float32Array(65536);
+for (let i = 0; i < HALF.length; i++) {
+  const sign = i & 0x8000 ? -1 : 1, exp = (i >>> 10) & 31, frac = i & 1023;
+  HALF[i] = exp === 31 ? (frac ? NaN : sign * Infinity) : exp === 0 ? sign * frac * 2 ** -24 : sign * (1 + frac / 1024) * 2 ** (exp - 15);
+}
 const MAGIC = 0x31434546;
 const SNAPSHOT_VERSION = 2;
 const SNAPSHOT_V3 = 3;
@@ -16,11 +21,14 @@ export const PLAN_CLASSES = Object.freeze({
   pick: Object.freeze(['none', 'label', 'value', 'topic']),
 });
 const PLAN_HEADS = Object.keys(PLAN_CLASSES).filter((head) => head !== 'pick');
+const HELM_HEADS = ['intent', 'decision', 'format', 'length', 'tone', 'level', 'reasoning'];
 const PLAN_CLASS_COUNTS = new Map(PLAN_HEADS.map((head) => [head, PLAN_CLASSES[head].length]));
 const MAX_PLAN_HEADS = 8, MAX_PLAN_CLASSES = 64, PICK_CAP = 1024;
 const PLAN_TENSORS = { head: 3, sense: 3 + 2 * MAX_PLAN_HEADS };
 PLAN_TENSORS.pick = PLAN_TENSORS.sense + 4;
 PLAN_TENSORS.steer = PLAN_TENSORS.pick + 3;
+PLAN_TENSORS.gate = PLAN_TENSORS.steer + 64;
+PLAN_TENSORS.mode = PLAN_TENSORS.gate + 64;
 
 export function checkPlanForce(force = {}, sizes = PLAN_CLASS_COUNTS) {
   if (!force || typeof force !== 'object' || Array.isArray(force)) throw Error('Plan force must be an object.');
@@ -35,7 +43,7 @@ const CONFIG = {
   echo_heads: 10, echo_dim: 11, orders: 12, matches: 13, buckets: 14, echo_cap: 15, body: 16, embed: 17, order: 18,
   planFrom: 22, plan_width: 23, sense_width: 24, sense_tokens: 25, plan_pick: 26,
   sink_tokens: 27, vault_heads: 28, vault_kv_heads: 29, vault_dim: 30, vault_chunk: 31, vault_topk: 32,
-  lora_adapters: 33, lora_rank: 34, lora_alpha_x100: 35,
+  lora_adapters: 33, lora_rank: 34, lora_alpha_x100: 35, helm: 36,
 };
 const SLOTS = {
   norm1: 0, norm2: 1, 'ffn.up': 2, 'ffn.down': 3, in: 4, out: 5, ba: 6, conv: 7, a_log: 8, dt_bias: 9, norm: 10, qnorm: 10,
@@ -105,13 +113,32 @@ class Engine {
         (!w.vault_ptr || !w.lora_weights_ptr || !w.ctrl_sample))
       throw Error('This runtime does not support this Franok Echo v3 manifest.');
     this.hasPlan = c.plan_layer >= 0;
+    this.hasHelm = !!c.helm && typeof c.helm === 'object';
     const extraHeads = this.hasPlan && c.plan_heads.length > PLAN_HEADS.length ? Object.keys(manifest.tensors)
       .map((name) => /^plan\.([a-z][a-z0-9_]*)\.bias$/.exec(name)?.[1])
       .filter((name) => name && !Object.hasOwn(PLAN_CLASSES, name) && !['forced', 'register', 'active'].includes(name))
       .sort((a, b) => manifest.tensors[`plan.${a}.bias`].offset - manifest.tensors[`plan.${b}.bias`].offset) : [];
-    const heads = [...PLAN_HEADS, ...extraHeads];
+    if (this.hasHelm) {
+      const turnHeads = c.helm.turn_heads;
+      if (!turnHeads || typeof turnHeads !== 'object' || Array.isArray(turnHeads)) throw Error('Invalid Helm turn_heads.');
+      const missing = HELM_HEADS.filter((head) => !Object.hasOwn(turnHeads, head));
+      const unknown = Object.keys(turnHeads).filter((head) => !HELM_HEADS.includes(head));
+      if (missing.length || unknown.length) throw Error(`Invalid Helm turn_heads: missing [${missing.join(', ')}], unknown [${unknown.join(', ')}].`);
+      for (const head of HELM_HEADS) {
+        if (!Array.isArray(turnHeads[head]) || !turnHeads[head].length || turnHeads[head].some(v => typeof v !== 'string' || !v.trim()))
+          throw Error('Invalid Helm turn_heads.' + head + ': expected a non-empty array of non-empty strings.');
+      }
+      if (!Array.isArray(c.helm.mode) || !c.helm.mode.length || c.helm.mode.some(v => typeof v !== 'string' || !v.trim()))
+        throw Error('Invalid Helm mode: expected a non-empty array of non-empty strings.');
+      const maxSlot = PLAN_TENSORS.mode + 2;
+      if (typeof w.circuit_capacity !== 'function' || w.circuit_capacity() <= maxSlot)
+        throw Error('This runtime is incompatible with v4 Helm circuit slots.');
+    }
+    const heads = this.hasHelm ? HELM_HEADS : [...PLAN_HEADS, ...extraHeads];
     if (this.hasPlan && heads.length < c.plan_heads.length) throw Error('Model file lacks names for its Plan heads.');
-    this.planSizes = new Map(this.hasPlan ? c.plan_heads.map((n, i) => [heads[i], n]) : []);
+    this.planSizes = new Map(this.hasPlan ? (this.hasHelm ? heads.map((h) => [h, c.helm.turn_heads[h].length]).concat([['mode', c.helm.mode.length]]) : c.plan_heads.map((n, i) => [heads[i], n])) : []);
+    this.planNames = [...this.planSizes.keys()];
+    if (this.hasHelm && (heads.length !== 7 || this.planSizes.get('mode') !== 4 || [...this.planSizes.values()].some(n => !Number.isInteger(n) || n < 1) || [...this.planSizes.values()].reduce((a,b) => a+b, 0) > MAX_PLAN_CLASSES)) throw Error('Invalid Helm dimensions.');
     this.planSize = [...this.planSizes.values()].reduce((sum, n) => sum + n, 0);
     this.senseWidth = c.sense_width;
     this.vocab = c.vocab;
@@ -131,12 +158,36 @@ class Engine {
     this.helpers = [];
     this.view();
     this.configure(manifest);
-    const base = (Number(w.__heap_base.value) + 15) & ~15;
-    this.ensure(base + bytes.byteLength);
+    const align = (n, size) => Math.ceil(n / size) * size;
+    const base = align(Number(w.__heap_base.value), 16);
     const source = bytes instanceof ArrayBuffer ? new Uint8Array(bytes) : new Uint8Array(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    this.u8.set(source, base);
+    const compact = manifest.weights === 'f16' || Object.values(manifest.tensors).some(t => t.type === 'f16');
+    let endWeights = compact ? base : base + bytes.byteLength;
+    this.widened = new Map();
+    if (compact) for (const [name, t] of Object.entries(manifest.tensors)) {
+      if (!Array.isArray(t.shape) || !Number.isSafeInteger(t.offset) || t.offset < 0 || t.offset % 16 ||
+          !Number.isSafeInteger(t.bytes) || t.bytes <= 0 || t.offset + t.bytes > source.byteLength)
+        throw Error('Invalid tensor ' + name + '.');
+      const n = t.shape.reduce((a, b) => a * b, 1);
+      if (t.type === 'f16' && (!Number.isSafeInteger(n) || n < 1 || t.bytes !== n * 2))
+        throw Error('Invalid f16 tensor ' + name + '.');
+      endWeights = align(endWeights, 16);
+      this.widened.set(name, endWeights);
+      endWeights += t.type === 'f16' ? n * 4 : t.bytes;
+      if (!Number.isSafeInteger(endWeights) || endWeights > 0xffffffff) throw Error('Model tensors exceed WASM memory.');
+    }
+    this.ensure(endWeights);
+    if (!compact) this.u8.set(source, base);
+    else for (const [name, dest] of this.widened) {
+      const t = manifest.tensors[name];
+      if (t.type !== 'f16') { this.u8.set(source.subarray(t.offset, t.offset + t.bytes), dest); continue; }
+      const n = t.bytes / 2, input = new DataView(source.buffer, source.byteOffset + t.offset, t.bytes);
+      const out = new Float32Array(w.memory.buffer, dest, n);
+      for (let i = 0; i < n; i++) out[i] = HALF[input.getUint16(i * 2, true)];
+    }
     this.bindTensors(manifest, base);
-    const end = w.setup((base + bytes.byteLength + 63) & ~63) >>> 0;
+    const end = w.setup(align(endWeights, 64)) >>> 0;
+    if (!end) throw Error('Invalid runtime Plan dimensions.');
     this.ensure(end);
     w.reset();
     this.kvBytes = w.kv_bytes_per_position();
@@ -167,6 +218,7 @@ class Engine {
     cfg[CONFIG.body] = BITS[manifest.weights];
     cfg[CONFIG.embed] = BITS[manifest.embed];
     cfg[CONFIG.planFrom] = c.plan_layer + 1;
+    cfg[CONFIG.helm] = this.hasHelm ? 1 : 0;
     cfg[CONFIG.sink_tokens] = c.sink_tokens;
     cfg[CONFIG.vault_heads] = c.vault_heads;
     cfg[CONFIG.vault_kv_heads] = c.vault_kv_heads;
@@ -185,7 +237,7 @@ class Engine {
         roles[i] = Object.hasOwn(LORA_ROLE_MAP, name) ? LORA_ROLE_MAP[name] : 255;
       }
     }
-    if (this.hasPlan) new Uint32Array(w.memory.buffer, w.plan_sizes(), MAX_PLAN_HEADS).set(c.plan_heads);
+    if (this.hasPlan) new Uint32Array(w.memory.buffer, w.plan_sizes(), MAX_PLAN_HEADS).set([...this.planSizes.values()]);
     if (!(c.echo_cap >= 1 && c.echo_cap <= MAX_ECHO_CAP)) throw Error('Echo capacity outside 1..' + MAX_ECHO_CAP + '.');
     if (c.orders.length > 4 || c.orders.length * c.matches > 16) throw Error('Too many Echo orders.');
     c.orders.forEach((n, i) => (cfg[CONFIG.order + i] = n));
@@ -203,10 +255,10 @@ class Engine {
       if (!t || !Number.isSafeInteger(t.offset) || t.offset < 0 || t.offset % 16 ||
           !Number.isSafeInteger(t.bytes) || t.bytes <= 0 || t.offset + t.bytes > manifest.bytes)
         throw Error('Model file has missing or invalid tensor ' + name + '.');
-      if (shape && (t.type !== 'f32' || t.bytes !== 4 * shape.reduce((n, d) => n * d, 1) ||
+      if (shape && (!['f32', 'f16'].includes(t.type) || t.bytes !== (t.type === 'f16' ? 2 : 4) * shape.reduce((n, d) => n * d, 1) ||
           t.shape.length !== shape.length || shape.some((d, i) => t.shape[i] !== d)))
         throw Error('Tensor ' + name + ' must be f32 with shape ' + shape.join(' × ') + '.');
-      return base + t.offset;
+      return this.widened.get(name) ?? base + t.offset;
     };
     // The kernels work on tiles of 4 rows and groups of 32 columns; a matrix that is not a multiple would read past its end.
     for (const [name, t] of Object.entries(manifest.tensors)) {
@@ -228,23 +280,32 @@ class Engine {
     }
     if (this.hasPlan || this.senseWidth) {
       const { head: headAt, sense, pick, steer } = PLAN_TENSORS;
-      const circuits = new Uint32Array(w.memory.buffer, w.circuit_tensors(), steer + c.layers);
+      const circuits = new Uint32Array(w.memory.buffer, w.circuit_tensors(), this.hasHelm ? PLAN_TENSORS.mode + 3 : steer + c.layers);
       const d = c.width;
       if ((this.hasPlan || this.senseWidth) && (!Number.isInteger(d) || d <= 0 || d % 4)) throw Error('Invalid circuit input width.');
       if (this.hasPlan) {
-        circuits[0] = at('plan.norm_a.weight', [d]);
-        circuits[1] = at('plan.norm_m.weight', [d]);
-        circuits[2] = at('plan.trunk.weight', [c.plan_width, 2 * d]);
+        const prefix = this.hasHelm ? 'helm.' : 'plan.';
+        circuits[0] = at(prefix + 'norm_a.weight', [d]);
+        circuits[1] = at(prefix + 'norm_m.weight', [d]);
+        circuits[2] = at(prefix + 'trunk.weight', [c.plan_width, 2 * d]);
         let offset = headAt;
         for (const [head, n] of this.planSizes) {
-          circuits[offset++] = at('plan.' + head + '.weight', [n, c.plan_width]);
-          circuits[offset++] = at('plan.' + head + '.bias', [n]);
+          if (head === 'mode') continue;
+          circuits[offset++] = at(prefix + head + '.weight', [n, c.plan_width]);
+          circuits[offset++] = at(prefix + head + '.bias', [n]);
         }
-        for (let l = c.plan_layer + 1; l < c.layers; l++) circuits[steer + l] = at('plan.steer.' + l + '.weight', [d, this.planSize]);
+        for (let l = c.plan_layer + 1; l < c.layers; l++) circuits[steer + l] = at(prefix + 'steer.' + l + '.weight', [d, this.planSize]);
+        if (this.hasHelm) {
+          const mode = PLAN_TENSORS.mode;
+          circuits[mode] = at('helm.mode_norm.weight', [d]);
+          circuits[mode + 1] = at('helm.mode.weight', [this.planSizes.get('mode'), d]);
+          circuits[mode + 2] = at('helm.mode.bias', [this.planSizes.get('mode')]);
+          if (c.helm.gate) for (let l = c.plan_layer + 1; l < c.layers; l++) circuits[PLAN_TENSORS.gate + l] = at('helm.gate.' + l + '.weight', [c.ffn, this.planSize]);
+        }
         if (c.plan_pick) {
-          circuits[pick] = at('plan.pick_norm.weight', [d]);
-          circuits[pick + 1] = at('plan.pick.weight', [c.plan_pick, d]);
-          circuits[pick + 2] = at('plan.pick.bias', [c.plan_pick]);
+          circuits[pick] = at(prefix + 'pick_norm.weight', [d]);
+          circuits[pick + 1] = at(prefix + 'pick.weight', [c.plan_pick, d]);
+          circuits[pick + 2] = at(prefix + 'pick.bias', [c.plan_pick]);
         }
       }
       if (this.senseWidth) {
@@ -304,7 +365,7 @@ class Engine {
     let start = at, i = 0;
     for (const [head, n] of this.planSizes) {
       const p = Array.from(this.f32.subarray(start, start + n));
-      Object.defineProperty(result, head, { value: { top: p.reduce((best, v, j) => v > p[best] ? j : best, 0), p }, enumerable: true });
+      Object.defineProperty(result, head, { value: { top: p.reduce((best, v, j) => v > p[best] ? j : best, 0), p, forced: this.u32[overrides + i] ? this.u32[overrides + i] - 1 : null }, enumerable: true });
       const forced = this.u32[overrides + i++];
       if (forced) Object.defineProperty(result.forced, head, { value: forced - 1, enumerable: true });
       start += n;

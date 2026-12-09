@@ -41,19 +41,20 @@ enum { P_EMBED, P_NORMQ, P_G_IN, P_G_CONV, P_G_DELTA, P_G_POST, P_G_OUT, P_S_IN,
 enum { F32 = 32, Q4 = 4, Q8 = 8, MAX_LAYERS = 64, MAX_ORDERS = 4, MAX_SLOTS = 16, HEAD_PAD = 128, PB = 16 };
 enum { C_VOCAB, C_D, C_LAYERS, C_FFN, C_GH, C_GD, C_SH, C_SKV, C_SD, C_WIN, C_EH, C_ED, C_NORD, C_MATCH, C_BUCKETS,
        C_CAP, C_BODY, C_EMBED, C_ORD, C_PLAN_FROM = C_ORD + MAX_ORDERS, C_PLAN_WIDTH, C_SENSE_WIDTH, C_SENSE_TOKENS, C_PLAN_PICK,
-       C_SINK_TOKENS, C_VAULT_HEADS, C_VAULT_KV_HEADS, C_VAULT_DIM, C_VAULT_CHUNK, C_VAULT_TOPK, C_LORA_ADAPTERS, C_LORA_RANK, C_LORA_ALPHA_X100 };
+       C_SINK_TOKENS, C_VAULT_HEADS, C_VAULT_KV_HEADS, C_VAULT_DIM, C_VAULT_CHUNK, C_VAULT_TOPK, C_LORA_ADAPTERS, C_LORA_RANK, C_LORA_ALPHA_X100, C_HELM };
 enum { T_NORM1, T_NORM2, T_UP, T_DOWN, T_IN, T_OUT, T_BA, T_CONV, T_ALOG, T_DT, T_NORM_A, T_NORM_B,
        T_ENORM, T_EIN, T_EQN, T_EKN, T_ESLOT, T_EDIST, T_ENULL, T_EOUT,
        T_VNORM, T_VQ, T_VKV, T_VSAL, T_VQN, T_VKN, T_VNULL, T_VGIST, T_VOUT, T_LORA_UA, T_LORA_UB, T_LORA_DA, T_LORA_DB, TS };
 enum { KIND_S = 1, KIND_ECHO = 2, KIND_VAULT = 4 };
 enum { MAX_VAULT_CHUNKS = 2048, MAX_VAULT_TOPK = 32, MAX_LORA_ADAPTERS = 16, MAX_CTRL_RECENT = 4096 };
-enum { END = 2, USER = 3, ASSISTANT = 4, FIRST_TEXT = 16, MAX_PLAN_HEADS = 8, MAX_PLAN_CLASSES = 64, PICK_CAP = 1024 };
+enum { END = 2, USER = 3, ASSISTANT = 4, FIRST_TEXT = 16, MAX_PLAN_HEADS = 8, HELM_TURN_HEADS = 7, HELM_MODE_HEAD = 7, MAX_PLAN_CLASSES = 64, PICK_CAP = 1024 };
 enum { P_NORM_A, P_NORM_M, P_TRUNK, P_HEAD, S_SALIENCE = P_HEAD + 2 * MAX_PLAN_HEADS, S_PROJECT, S_LANG, S_BIAS,
-       P_PICK_NORM, P_PICK_WEIGHT, P_PICK_BIAS, P_STEER };
+       P_PICK_NORM, P_PICK_WEIGHT, P_PICK_BIAS, P_STEER, P_GATE = P_STEER + MAX_LAYERS,
+       P_MODE_NORM = P_GATE + MAX_LAYERS, P_MODE_WEIGHT, P_MODE_BIAS };
 static u32 plan_sizes[MAX_PLAN_HEADS], plan_classes;
 
 static u32 cfg[48];
-static u32 circuits[P_STEER + MAX_LAYERS];
+static u32 circuits[P_MODE_BIAS + 1];
 static u8 kinds[MAX_LAYERS];
 static u32 tab[MAX_LAYERS * TS + 2];
 static f64 inv_freq[HEAD_PAD];
@@ -91,7 +92,7 @@ static Run *run;
 static EchoInfo info;
 static PlanState *plan;
 static f64 *plan_sum;
-static float *plan_input, *plan_hidden, *plan_steer;
+static float *plan_input, *plan_hidden, *plan_steer, *helm_gate;
 static float plan_changes[PB][MAX_PLAN_CLASSES];
 static PickState *pick;
 static u32 *sense_ids;
@@ -116,6 +117,7 @@ EXPORT("config") u32 *config_ptr(void) { return cfg; }
 EXPORT("kinds") u8 *kinds_ptr(void) { return kinds; }
 EXPORT("tensors") u32 *tensors_ptr(void) { return tab; }
 EXPORT("circuit_tensors") u32 *circuit_tensors(void) { return circuits; }
+EXPORT("circuit_capacity") u32 circuit_capacity(void) { return sizeof circuits / sizeof circuits[0]; }
 EXPORT("plan_info") PlanState *plan_info(void) { return plan; }
 EXPORT("plan_sizes") u32 *plan_sizes_ptr(void) { return plan_sizes; }
 EXPORT("pick_info") const PickState *pick_info(void) { return pick; }
@@ -542,7 +544,7 @@ static void plan_reply(const float *row, float *reg) {
     rms(mean, (const float *)circuits[P_NORM_M], mean, d);
     rows_f32((const float *)circuits[P_TRUNK], width, 2 * d, plan_input, plan_hidden, 0);
     silu(plan_hidden, width);
-    for (u32 h = 0, off = 0; h < MAX_PLAN_HEADS && plan_sizes[h]; off += plan_sizes[h++]) {
+    for (u32 h = 0, off = 0; h < (cfg[C_HELM] ? HELM_TURN_HEADS : MAX_PLAN_HEADS) && plan_sizes[h]; off += plan_sizes[h++]) {
         float *p = plan->probabilities + off;
         rows_f32((const float *)circuits[P_HEAD + 2 * h], plan_sizes[h], width, plan_hidden, p, 0);
         softmax(p, (const float *)circuits[P_HEAD + 2 * h + 1], plan_sizes[h]);
@@ -550,7 +552,7 @@ static void plan_reply(const float *row, float *reg) {
         plan->pending[h] = 0;
         for (u32 i = 0; i < plan_sizes[h]; i++) reg[off + i] = forced ? i + 1 == forced : p[i];
     }
-    __builtin_memcpy(plan->reg, reg, 4 * plan_classes);
+    __builtin_memcpy(plan->reg, reg, 4 * (plan_classes - (cfg[C_HELM] ? plan_sizes[HELM_MODE_HEAD] : 0)));
     plan->active = plan->valid = 1;
 }
 
@@ -572,6 +574,33 @@ static void pick_tag(const float *row, u32 d) {
 static void plan_read(u32 nb) {
     u32 d = cfg[C_D];
     for (u32 b = 0; b < nb; b++) {
+        if (cfg[C_HELM]) {
+            const float *row = x + (u64)b * d;
+            u32 token = blk[b], mode_off = plan_classes - plan_sizes[HELM_MODE_HEAD], modes = plan_sizes[HELM_MODE_HEAD];
+            if (pick && token != USER && plan->seen_user && pick->count < PICK_CAP) pick_tag(row, d);
+            if (token == ASSISTANT) plan_reply(row, plan_changes[b]);
+            if (token == END) { plan->active = 0; plan->pending[HELM_MODE_HEAD] = 0; }
+            if (token == USER) {
+                plan->seen_user = 1; plan->count = 0;
+                if (pick) __builtin_memset(pick, 0, sizeof *pick);
+                __builtin_memset(plan_sum, 0, sizeof(*plan_sum) * d);
+            } else if (token != ASSISTANT && plan->seen_user) {
+                for (u32 i = 0; i < d; i++) plan_sum[i] += row[i];
+                plan->count++;
+            }
+            rms(row, (const float *)circuits[P_MODE_NORM], plan_input, d);
+            float *p = plan->probabilities + mode_off;
+            rows_f32((const float *)circuits[P_MODE_WEIGHT], modes, d, plan_input, p, 0);
+            softmax(p, (const float *)circuits[P_MODE_BIAS], modes);
+            u32 forced = plan->forced[HELM_MODE_HEAD] = plan->pending[HELM_MODE_HEAD];
+            for (u32 i = 0; i < modes; i++) plan->reg[mode_off+i] = forced ? i+1 == forced : p[i];
+            if (plan->active) __builtin_memcpy(plan_changes[b], plan->reg, 4 * plan_classes);
+            else {
+                __builtin_memset(plan->reg, 0, 4 * plan_classes);
+                __builtin_memset(plan_changes[b], 0, 4 * plan_classes);
+            }
+            continue;
+        }
         const float *row = x + (u64)b * d;
         if (pick && blk[b] != USER && plan->seen_user && pick->count < PICK_CAP) pick_tag(row, d);
         if (blk[b] == ASSISTANT) {
@@ -599,6 +628,12 @@ static void plan_apply(u32 l, u32 nb, u32 active) {
     float *steer = plan_steer + (u64)(l - from) * d;
     const float *w = (const float *)circuits[P_STEER + l];
     for (u32 b = 0; b < nb; b++) {
+        if (cfg[C_HELM]) {
+            rows_f32(w, d, plan_classes, plan_changes[b], steer, 0);
+            float *row = x + (u64)b * d;
+            for (u32 i = 0; i < d; i++) row[i] += steer[i];
+            continue;
+        }
         if (blk[b] == ASSISTANT) {
             rows_f32(w, d, plan_classes, plan_changes[b], steer, 0);
             active = 1;
@@ -907,6 +942,7 @@ static u32 log_bucket(u32 delta, u32 buckets) {
     return b < buckets - 1 ? b : buckets - 1;
 }
 
+static float dot_f32(const float *a, const float *b, u32 n);
 static void e_layer(u32 l, u32 index, u32 nb) {
     u32 d = cfg[C_D], H = cfg[C_EH], dim = cfg[C_ED], inner = H * dim, body = cfg[C_BODY], cap = cfg[C_CAP];
     u32 slots = cfg[C_NORD] * cfg[C_MATCH], buckets = cfg[C_BUCKETS];
@@ -924,8 +960,12 @@ static void e_layer(u32 l, u32 index, u32 nb) {
         float *qe = big + (u64)b * bs, *ke = qe + inner, *ve = ke + inner, *go = gout + (u64)b * gs;
         head_norm(qe, (const float *)tt[T_EQN], H, dim);
         head_norm(ke, (const float *)tt[T_EKN], H, dim);
-        u16 *mine = kv + (u64)(t % cap) * kv_stride + (u64)index * 2 * inner;
-        for (u32 i = 0; i < inner; i++) {
+        u32 factor = cfg[C_HELM] ? 2 : 1;
+        u16 *mine = kv + (u64)(t % cap) * kv_stride + (u64)index * 2 * inner * factor;
+        if (cfg[C_HELM]) {
+            float *full = (float *)mine;
+            for (u32 i = 0; i < inner; i++) { full[i] = ke[i]; full[inner + i] = ve[i]; }
+        } else for (u32 i = 0; i < inner; i++) {
             mine[i] = to_half(ke[i]);
             mine[inner + i] = to_half(ve[i]);
         }
@@ -935,8 +975,9 @@ static void e_layer(u32 l, u32 index, u32 nb) {
             float peak = weights[0];
             for (u32 c = 0; c < nfound; c++) {
                 u32 s = fat[c];
-                const u16 *key = kv + (u64)(s % cap) * kv_stride + (u64)index * 2 * inner + h * dim;
-                weights[c + 1] = dot_half(qe + h * dim, key, dim) * scale + slot_bias[h * slots + fslot[c]] + dist_bias[h * buckets + log_bucket(t - s, buckets)];
+                const u16 *key = kv + (u64)(s % cap) * kv_stride + ((u64)index * 2 * inner + h * dim) * factor;
+                float dot = cfg[C_HELM] ? dot_f32(qe + h * dim, (const float *)key, dim) : dot_half(qe + h * dim, key, dim);
+                weights[c + 1] = dot * scale + slot_bias[h * slots + fslot[c]] + dist_bias[h * buckets + log_bucket(t - s, buckets)];
                 peak = weights[c + 1] > peak ? weights[c + 1] : peak;
             }
             float total = 0;
@@ -950,8 +991,13 @@ static void e_layer(u32 l, u32 index, u32 nb) {
                 weights[c] /= total;
                 mean[c] += weights[c] / (float)H;
             }
-            for (u32 c = 0; c < nfound; c++)
-                axpy_half(out, weights[c + 1], kv + (u64)((fat[c] + 1) % cap) * kv_stride + (u64)index * 2 * inner + inner + h * dim, dim);
+            for (u32 c = 0; c < nfound; c++) {
+                const u16 *value = kv + (u64)((fat[c] + 1) % cap) * kv_stride + ((u64)index * 2 * inner + inner + h * dim) * factor;
+                if (cfg[C_HELM]) {
+                    const float *v = (const float *)value;
+                    for (u32 i = 0; i < dim; i++) out[i] += weights[c + 1] * v[i];
+                } else axpy_half(out, weights[c + 1], value, dim);
+            }
         }
         info.n = nfound;
         info.null_weight = mean[0];
@@ -1174,6 +1220,14 @@ static void ffn(u32 l, u32 nb) {
         float *row = big + (u64)b * bs;
         silu(row, f);
         for (u32 i = 0; i < f; i += 4) wasm_v128_store(row + i, wasm_f32x4_mul(wasm_v128_load(row + i), wasm_v128_load(row + f + i)));
+        if (cfg[C_HELM] && l >= cfg[C_PLAN_FROM] && circuits[P_GATE + l]) {
+            rows_f32((const float *)circuits[P_GATE + l], f, plan_classes, plan_changes[b], helm_gate, 0);
+            for (u32 i = 0; i < f; i++) {
+                float v = helm_gate[i], e = expf1(-2.0f * __builtin_fabsf(v));
+                float t = (1.0f - e) / (1.0f + e);
+                row[i] *= 1.0f + (v < 0 ? -t : t);
+            }
+        }
     }
     TICK(P_F_ACT);
     prepare(big, bs, f, body, nb);
@@ -1303,7 +1357,13 @@ EXPORT("setup") u32 setup(u32 base) {
     plan_sum = from ? take(sizeof(*plan_sum) * d) : 0;
     pick = from && cfg[C_PLAN_PICK] ? take(sizeof(PickState)) : 0;
     plan_classes = 0;
-    for (u32 h = 0; h < MAX_PLAN_HEADS && plan_sizes[h]; h++) plan_classes += plan_sizes[h];
+    u32 plan_heads = 0;
+    for (; plan_heads < MAX_PLAN_HEADS && plan_sizes[plan_heads]; plan_heads++) {
+        if (plan_sizes[plan_heads] > MAX_PLAN_CLASSES - plan_classes) return 0;
+        plan_classes += plan_sizes[plan_heads];
+    }
+    if (cfg[C_HELM] && (plan_heads != HELM_TURN_HEADS + 1 || HELM_MODE_HEAD >= plan_heads ||
+        plan_sizes[HELM_MODE_HEAD] > plan_classes || plan_classes > MAX_PLAN_CLASSES)) return 0;
     for (u32 l = 0; l < L; l++) {
         if (kinds[l] & KIND_S) {
             kring[l] = take(4 * (cfg[C_WIN] + cfg[C_SINK_TOKENS]) * kvw);
@@ -1318,6 +1378,7 @@ EXPORT("setup") u32 setup(u32 base) {
         plan_input = take(8 * d);
         plan_hidden = take(4 * cfg[C_PLAN_WIDTH]);
         plan_steer = take(4 * d * (L - from));
+        if (cfg[C_HELM]) helm_gate = take(4 * f);
     }
     if (width) {
         sense_ids = take(4 * cfg[C_SENSE_TOKENS]);
@@ -1377,7 +1438,7 @@ EXPORT("setup") u32 setup(u32 base) {
         tokens = take(2 * (cap + 4));
     }
     kv_stride = 0;
-    for (u32 l = 0; l < L; l++) kv_stride += (kinds[l] & KIND_ECHO) ? 2 * inner_e : 0;
+    for (u32 l = 0; l < L; l++) kv_stride += (kinds[l] & KIND_ECHO) ? 2 * inner_e * (cfg[C_HELM] ? 2 : 1) : 0;
     vault_start = (u32)take(0);
     vault_meta_bytes = n_vault ? (8*MAX_LAYERS + n_vault*(2*C*vk+C)*4 + 63)&~63u : 0;
     vault_chunk_bytes = n_vault*(2*vk+2*C*vk)*4;
