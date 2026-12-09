@@ -23,6 +23,7 @@ import numpy as np
 import torch
 from safetensors.torch import load_file
 from torch.nn import functional as F
+from torch.utils.checkpoint import checkpoint as recompute
 
 from franok.echo import NO_LABEL, Config, Model
 from franok.helm import MODE_LABEL, TURN_HEADS, check_labels
@@ -64,6 +65,7 @@ class Rows:
             raise ValueError(f"--val-rows {val_rows} must leave training rows of the {total} in {folder}")
         self.maps = [np.memmap(folder / name, dtype=dtype, mode="r", shape=(total, seq, *extra)) for name, (dtype, _, extra) in files.items()]
         self.n, self.rows, self.seed, self.config = total - val_rows, rows, seed, config
+        self.order = (None, None)  # (epoch, its permutation of the training rows)
 
     def read(self, index):
         """(input [R, T], target [R, T] with IGNORE where unscored, labels [R, T, 9]) of rows `index`, checked."""
@@ -79,13 +81,18 @@ class Rows:
         target = torch.cat((tokens[:, 1:].masked_fill(mask[:, 1:] == 0, IGNORE), torch.full_like(tokens[:, :1], IGNORE)), 1)
         return tokens, target, labels
 
+    def permutation(self, epoch):
+        if self.order[0] != epoch:
+            self.order = (epoch, np.random.default_rng([self.seed, epoch]).permutation(self.n))
+        return self.order[1]
+
     def batch(self, step):
         position = np.arange(step * self.rows, (step + 1) * self.rows)
         epoch, within = position // self.n, position % self.n
         index = np.empty(self.rows, np.int64)
         for e in np.unique(epoch):
             chosen = epoch == e
-            index[chosen] = np.random.default_rng([self.seed, e]).permutation(self.n)[within[chosen]]
+            index[chosen] = self.permutation(e)[within[chosen]]
         return self.read(index)
 
     def validation(self):
@@ -94,6 +101,19 @@ class Rows:
 
 def head_names(config):
     return HEADS if config.plan_pick else HEADS[:-1]
+
+
+def summed_ce(logits, y, chunk=128):
+    """Sum of the cross entropies of logits [B, T, V] against y [B, T] (IGNORE skipped), float32 over `chunk` positions at a time;
+    with gradients each chunk is recomputed in the backward pass, so no full-size float32 copy is kept."""
+    def part(a, b):
+        return F.cross_entropy(a.flatten(0, 1), b.flatten(), ignore_index=IGNORE, reduction="sum")
+
+    total = 0.0
+    for i in range(0, logits.shape[1], chunk):
+        a, b = logits[:, i : i + chunk], y[:, i : i + chunk]
+        total = total + (recompute(part, a, b, use_reentrant=False) if logits.requires_grad else part(a, b))
+    return total
 
 
 def micro_loss(run, names, x, y, labels, counts, steer, gold_mix, aux_weight, device):
@@ -105,14 +125,14 @@ def micro_loss(run, names, x, y, labels, counts, steer, gold_mix, aux_weight, de
         else:
             labels = labels.to(device)
             logits, heads = run(x, plan_labels=labels[..., : MODE_LABEL + 1], gold_mix=gold_mix.to(device), return_plan=True, steering=steer)
-        parts = {"lm": F.cross_entropy(logits.flatten(0, 1), y.flatten(), ignore_index=IGNORE, reduction="sum") / counts["lm"]}
+        parts = {"lm": summed_ce(logits, y) / counts["lm"]}
     if heads is not None:
         for k, name in enumerate(names):
             target = labels[..., k]
             chosen = target != NO_LABEL
             if counts[name]:
                 parts[name] = F.cross_entropy(heads[name][chosen], target[chosen], reduction="sum") / counts[name]
-    aux = sum(value for name, value in parts.items() if name != "lm")
+    aux = sum((value for name, value in parts.items() if name != "lm"), parts["lm"].new_zeros(()))
     if heads is not None:
         parts["aux"] = aux
     return parts["lm"] + aux_weight * aux, {name: value.detach() for name, value in parts.items()}
@@ -174,9 +194,11 @@ def evaluate_rows(model, names, rows, micro, device):
         xi, yi, li = (t[i : i + micro].to(device) for t in (x, y, labels))
         with cast(device):
             on, heads = model(xi, return_plan=True)
+            loss["on"] += summed_ce(on, yi).item()
+            del on
             off = model(xi, steering=False)
-        for key, logits in (("on", on), ("off", off)):
-            loss[key] += F.cross_entropy(logits.flatten(0, 1), yi.flatten(), ignore_index=IGNORE, reduction="sum").item()
+            loss["off"] += summed_ce(off, yi).item()
+            del off
         for k, name in enumerate(names):
             chosen = li[..., k] != NO_LABEL
             hits[name] += (heads[name][chosen].argmax(-1) == li[..., k][chosen]).sum().item()

@@ -135,6 +135,7 @@ class Helm(nn.Module):
             "pick": torch.zeros(batch, self.c.plan_pick, device=device),  # pick logits of the last processed token
         }
 
+    @torch.no_grad()
     def step(self, h, tokens, st, force=None):
         """One token per row: update the turn mean and register in st, return the register r [B, register_size] to steer with."""
         user, asst, end = tokens == USER, tokens == ASSISTANT, tokens == END

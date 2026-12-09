@@ -316,6 +316,32 @@ def test_training_both_modes(tmp):
     return f"sft lm {first['lm']:.2f} to {last['lm']:.2f}, mode accuracy {final['accuracy']['mode']:.2f}; cpt lm {log[0]['loss']['lm']:.2f} to {log[-1]['loss']['lm']:.2f} in {len(log)} steps"
 
 
+def test_step_without_aux_labels(tmp):
+    """A batch whose rows carry no head labels still trains; chunked cross entropy equals the plain one; one permutation per epoch."""
+    seq = 32
+    torch.manual_seed(0)
+    model = Model(small())
+    x = torch.randint(16, 60, (4, seq))
+    y = x.roll(-1, 1).masked_fill(torch.arange(seq) < 8, train.IGNORE)
+    labels = torch.full((4, seq, 9), NO_LABEL, dtype=torch.long)
+    totals, norm = train.train_step(model, train.head_names(model.c), list(model.parameters()), (x, y, labels), 2, True, torch.tensor(0.0), 0.1, "cpu", 1.0)
+    assert totals["lm"].item() > 0 and totals["aux"].item() == 0 and torch.isfinite(norm), (totals, norm)
+    logits = torch.randn(3, 300, 50, requires_grad=True)
+    t = torch.randint(0, 50, (3, 300)).masked_fill(torch.rand(3, 300) < 0.3, train.IGNORE)
+    plain = torch.nn.functional.cross_entropy(logits.flatten(0, 1), t.flatten(), ignore_index=train.IGNORE, reduction="sum")
+    chunked = train.summed_ce(logits, t)
+    assert torch.allclose(plain, chunked, rtol=1e-5), (plain, chunked)
+    chunked.backward()
+    folder = tmp / "rows"
+    folder.mkdir()
+    write_rows(folder, 10, seq, small())
+    rows = train.Rows(folder, small(), seq, 4, 7, 2)
+    first = rows.permutation(0)
+    assert rows.permutation(0) is first and not np.array_equal(rows.permutation(1), first)
+    assert np.array_equal(rows.permutation(0), np.random.default_rng([7, 0]).permutation(8))
+    return "zero-aux step, chunked CE and the epoch permutation cache"
+
+
 # g ----------------------------------------------------------------------------------------------------------------------
 
 
@@ -366,7 +392,7 @@ def test_export_round_trip(tmp):
 def main():
     tests = [
         test_conversion_matches_08_without_vault_and_lora, test_step_matches_forward, test_mode_is_causal, test_force_changes_register_and_logits,
-        test_gold_mix, test_parameter_budget_and_f16_size, test_training_both_modes, test_export_round_trip,
+        test_gold_mix, test_parameter_budget_and_f16_size, test_training_both_modes, test_step_without_aux_labels, test_export_round_trip,
     ]
     with tempfile.TemporaryDirectory() as directory:
         for test in tests:
