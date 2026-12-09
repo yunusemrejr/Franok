@@ -1283,7 +1283,11 @@ def level_problem(level: str, reply: str) -> str | None:
 def contrast_problem(seed: dict, reply: str) -> str | None:
     text = fold(reply, seed['lang'])
     for part in seed['terms']:
-        if part.casefold() not in text:
+        words = fold(part, seed['lang']).split()
+        if seed['lang'] == 'tr':
+            # Turkish inflects the end of a word and may soften its last consonant (kitap -> kitabı).
+            words = [w[:-1] if len(w) > 4 else w for w in words]
+        if not all(w in text for w in words):
             return 'missing_term'
     return None
 
