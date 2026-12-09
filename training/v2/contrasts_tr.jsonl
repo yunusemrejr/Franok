@@ -1,0 +1,675 @@
+{"en": ["mass", "weight"], "tr": ["kütle", "ağırlık"]}
+{"en": ["speed", "velocity"], "tr": ["sürat", "hız"]}
+{"en": ["accuracy", "precision"], "tr": ["doğruluk", "kesinlik"]}
+{"en": ["weather", "climate"], "tr": ["hava durumu", "iklim"]}
+{"en": ["correlation", "causation"], "tr": ["korelasyon", "nedensellik"]}
+{"en": ["virtue", "vice"], "tr": ["erdem", "erdemsizlik"]}
+{"en": ["famous", "infamous"], "tr": ["ünlü", "kötü şöhretli"]}
+{"en": ["literal", "figurative"], "tr": ["düz anlamlı", "mecazi"]}
+{"en": ["compliment", "complement"], "tr": ["iltifat", "tamamlayıcı"]}
+{"en": ["principal", "principle"], "tr": ["müdür", "ilke"]}
+{"en": ["stationary", "stationery"], "tr": ["sabit", "kırtasiye"]}
+{"en": ["emigrate", "immigrate"], "tr": ["dışa göç etmek", "içe göç etmek"]}
+{"en": ["adapt", "adopt"], "tr": ["uyum sağlamak", "benimsemek"]}
+{"en": ["altitude", "latitude"], "tr": ["irtifa", "enlem"]}
+{"en": ["crater", "caldera"], "tr": ["krater", "kaldera"]}
+{"en": ["apex", "summit"], "tr": ["tepe", "zirve"]}
+{"en": ["revenue", "profit"], "tr": ["gelir", "kâr"]}
+{"en": ["debt", "deficit"], "tr": ["borç", "açık"]}
+{"en": ["asset", "liability"], "tr": ["varlık", "yükümlülük"]}
+{"en": ["loan", "mortgage"], "tr": ["kredi", "ipotek"]}
+{"en": ["stocks", "bonds"], "tr": ["hisse senetleri", "tahviller"]}
+{"en": ["saving", "investing"], "tr": ["tasarruf", "yatırım"]}
+{"en": ["tax avoidance", "tax evasion"], "tr": ["vergi kaçınma", "vergi kaçakçılığı"]}
+{"en": ["nominal", "real"], "tr": ["nominal", "reel"]}
+{"en": ["bias", "variance"], "tr": ["yanlılık", "varyans"]}
+{"en": ["sample", "population"], "tr": ["örneklem", "evren"]}
+{"en": ["probability", "likelihood"], "tr": ["olasılık", "olabilirlik"]}
+{"en": ["mean", "median"], "tr": ["ortalama", "medyan"]}
+{"en": ["BCE", "CE"], "tr": ["MÖ", "MS"]}
+{"en": ["generation", "generator"], "tr": ["üretim", "üreteç"]}
+{"en": ["molarity", "molality"], "tr": ["molarite", "molalite"]}
+{"en": ["acid", "base"], "tr": ["asit", "baz"]}
+{"en": ["vaccine", "antibiotic"], "tr": ["aşı", "antibiyotik"]}
+{"en": ["virus", "bacteria"], "tr": ["virüs", "bakteri"]}
+{"en": ["hallucination", "delusion"], "tr": ["halüsinasyon", "sanrı"]}
+{"en": ["quarantine", "isolation"], "tr": ["karantina", "izolasyon"]}
+{"en": ["allergy", "intolerance"], "tr": ["alerji", "intolerans"]}
+{"en": ["RAM", "storage"], "tr": ["RAM", "depolama"]}
+{"en": ["cache", "cookies"], "tr": ["önbellek", "çerezler"]}
+{"en": ["encryption", "hashing"], "tr": ["şifreleme", "hash"]}
+{"en": ["authentication", "authorization"], "tr": ["kimlik doğrulama", "yetkilendirme"]}
+{"en": ["compiler", "interpreter"], "tr": ["derleyici", "yorumlayıcı"]}
+{"en": ["TCP", "UDP"], "tr": ["TCP", "UDP"]}
+{"en": ["HTTP", "HTTPS"], "tr": ["HTTP", "HTTPS"]}
+{"en": ["thread", "process"], "tr": ["iş parçacığı", "işlem"]}
+{"en": ["stack", "queue"], "tr": ["yığın", "kuyruk"]}
+{"en": ["abstract class", "interface"], "tr": ["soyut sınıf", "arayüz"]}
+{"en": ["API", "library"], "tr": ["API", "kütüphane"]}
+{"en": ["repository", "directory"], "tr": ["depo", "dizin"]}
+{"en": ["commit", "push"], "tr": ["commit", "push"]}
+{"en": ["fork", "clone"], "tr": ["fork", "klon"]}
+{"en": ["mock", "stub"], "tr": ["mock", "stub"]}
+{"en": ["unit test", "integration test"], "tr": ["birim testi", "entegrasyon testi"]}
+{"en": ["latency", "throughput"], "tr": ["gecikme", "verim"]}
+{"en": ["bandwidth", "speed"], "tr": ["bant genişliği", "hız"]}
+{"en": ["AI", "machine learning"], "tr": ["yapay zeka", "makine öğrenimi"]}
+{"en": ["supervised", "unsupervised learning"], "tr": ["denetimli öğrenme", "denetimsiz öğrenme"]}
+{"en": ["overfitting", "underfitting"], "tr": ["aşırı uyum", "eksik uyum"]}
+{"en": ["feature", "label"], "tr": ["özellik", "etiket"]}
+{"en": ["parameter", "hyperparameter"], "tr": ["parametre", "hiperparametre"]}
+{"en": ["L1", "L2 regularization"], "tr": ["L1 regularizasyonu", "L2 regularizasyonu"]}
+{"en": ["cardinal", "ordinal numbers"], "tr": ["asıl sayılar", "sıra sayıları"]}
+{"en": ["rational", "irrational numbers"], "tr": ["rasyonel sayılar", "irrasyonel sayılar"]}
+{"en": ["prime", "composite numbers"], "tr": ["asal sayılar", "bileşik sayılar"]}
+{"en": ["permutation", "combination"], "tr": ["permütasyon", "kombinasyon"]}
+{"en": ["sequence", "series"], "tr": ["dizi", "seri"]}
+{"en": ["limit", "derivative"], "tr": ["limit", "türev"]}
+{"en": ["vector", "scalar"], "tr": ["vektör", "skaler"]}
+{"en": ["area", "volume"], "tr": ["alan", "hacim"]}
+{"en": ["perimeter", "circumference"], "tr": ["çevre", "çember çevresi"]}
+{"en": ["convex", "concave"], "tr": ["dışbükey", "içbükey"]}
+{"en": ["discrete", "continuous"], "tr": ["ayrık", "sürekli"]}
+{"en": ["necessary", "sufficient condition"], "tr": ["gerekli koşul", "yeterli koşul"]}
+{"en": ["induction", "deduction"], "tr": ["tümevarım", "tümdengelim"]}
+{"en": ["axiom", "theorem"], "tr": ["aksiyom", "teorem"]}
+{"en": ["proof", "evidence"], "tr": ["ispat", "delil"]}
+{"en": ["equator", "tropic of Cancer"], "tr": ["ekvator", "Yengeç Dönencesi"]}
+{"en": ["solstice", "equinox"], "tr": ["gündönümü", "ekinoks"]}
+{"en": ["meteor", "meteorite"], "tr": ["meteor", "göktaşı"]}
+{"en": ["comet", "asteroid"], "tr": ["kuyruklu yıldız", "asteroit"]}
+{"en": ["planet", "dwarf planet"], "tr": ["gezegen", "cüce gezegen"]}
+{"en": ["rotation", "revolution"], "tr": ["dönme", "dolanma"]}
+{"en": ["solar eclipse", "lunar eclipse"], "tr": ["güneş tutulması", "ay tutulması"]}
+{"en": ["tide", "wave"], "tr": ["gelgit", "dalga"]}
+{"en": ["tsunami", "tidal wave"], "tr": ["tsunami", "gelgit dalgası"]}
+{"en": ["richter scale", "mercalli scale"], "tr": ["Richter ölçeği", "Mercalli ölçeği"]}
+{"en": ["hurricane", "tornado"], "tr": ["kasırga", "hortum"]}
+{"en": ["fog", "mist"], "tr": ["sis", "pus"]}
+{"en": ["hail", "sleet"], "tr": ["dolu", "sulu kar"]}
+{"en": ["greenhouse effect", "greenhouse gases"], "tr": ["sera etkisi", "sera gazları"]}
+{"en": ["renewable", "sustainable"], "tr": ["yenilenebilir", "sürdürülebilir"]}
+{"en": ["biodegradable", "compostable"], "tr": ["biyobozunur", "kompostlanabilir"]}
+{"en": ["recyclable", "recycled"], "tr": ["geri dönüştürülebilir", "geri dönüştürülmüş"]}
+{"en": ["hazard", "risk"], "tr": ["tehlike", "risk"]}
+{"en": ["prevalence", "incidence"], "tr": ["prevalans", "insidans"]}
+{"en": ["sign", "symptom"], "tr": ["bulgu", "belirti"]}
+{"en": ["screening", "diagnosis"], "tr": ["tarama", "tanı"]}
+{"en": ["placebo", "control"], "tr": ["plasebo", "kontrol"]}
+{"en": ["blind", "double-blind"], "tr": ["kör", "çift kör"]}
+{"en": ["statistical", "clinical significance"], "tr": ["istatistiksel anlamlılık", "klinik anlamlılık"]}
+{"en": ["speed", "acceleration"], "tr": ["sürat", "ivme"]}
+{"en": ["force", "pressure"], "tr": ["kuvvet", "basınç"]}
+{"en": ["energy", "power"], "tr": ["enerji", "güç"]}
+{"en": ["work", "power"], "tr": ["iş", "güç"]}
+{"en": ["voltage", "current"], "tr": ["gerilim", "akım"]}
+{"en": ["series circuit", "parallel circuit"], "tr": ["seri devre", "paralel devre"]}
+{"en": ["insulator", "conductor"], "tr": ["yalıtkan", "iletken"]}
+{"en": ["magnetism", "electricity"], "tr": ["manyetizma", "elektrik"]}
+{"en": ["refraction", "diffraction"], "tr": ["kırılma", "kırınım"]}
+{"en": ["transparent", "translucent"], "tr": ["saydam", "yarı saydam"]}
+{"en": ["absorption", "adsorption"], "tr": ["absorpsiyon", "adsorpsiyon"]}
+{"en": ["evaporation", "boiling"], "tr": ["buharlaşma", "kaynama"]}
+{"en": ["melting", "dissolving"], "tr": ["erime", "çözünme"]}
+{"en": ["element", "compound"], "tr": ["element", "bileşik"]}
+{"en": ["mixture", "solution"], "tr": ["karışım", "çözelti"]}
+{"en": ["atom", "molecule"], "tr": ["atom", "molekül"]}
+{"en": ["isotope", "ion"], "tr": ["izotop", "iyon"]}
+{"en": ["covalent bond", "ionic bond"], "tr": ["kovalent bağ", "iyonik bağ"]}
+{"en": ["endothermic", "exothermic reaction"], "tr": ["endotermik tepkime", "ekzotermik tepkime"]}
+{"en": ["acid rain", "normal rain"], "tr": ["asit yağmuru", "normal yağmur"]}
+{"en": ["fermentation", "respiration"], "tr": ["fermantasyon", "solunum"]}
+{"en": ["thermometer", "thermostat"], "tr": ["termometre", "termostat"]}
+{"en": ["barometer", "manometer"], "tr": ["barometre", "manometre"]}
+{"en": ["speedometer", "odometer"], "tr": ["hız göstergesi", "kilometre sayacı"]}
+{"en": ["tachometer", "speedometer"], "tr": ["devir sayacı", "hız göstergesi"]}
+{"en": ["anemometer", "wind vane"], "tr": ["anemometre", "rüzgâr gülü"]}
+{"en": ["hygrometer", "barometer"], "tr": ["higrometre", "barometre"]}
+{"en": ["voltmeter", "ammeter"], "tr": ["voltmetre", "ampermetre"]}
+{"en": ["multimeter", "oscilloscope"], "tr": ["multimetre", "osiloskop"]}
+{"en": ["galvanometer", "voltmeter"], "tr": ["galvanometre", "voltmetre"]}
+{"en": ["fuse", "circuit breaker"], "tr": ["sigorta", "devre kesici"]}
+{"en": ["earth wire", "neutral wire"], "tr": ["toprak hattı", "nötr hat"]}
+{"en": ["AC", "DC"], "tr": ["AC", "DC"]}
+{"en": ["series", "parallel"], "tr": ["seri", "paralel"]}
+{"en": ["open circuit", "short circuit"], "tr": ["açık devre", "kısa devre"]}
+{"en": ["resistor", "rheostat"], "tr": ["direnç", "reosta"]}
+{"en": ["capacitor", "battery"], "tr": ["kondansatör", "batarya"]}
+{"en": ["motor", "generator"], "tr": ["motor", "üreteç"]}
+{"en": ["solenoid", "relay"], "tr": ["solenoid", "röle"]}
+{"en": ["transformer", "inverter"], "tr": ["transformatör", "invertör"]}
+{"en": ["rectifier", "inverter"], "tr": ["doğrultucu", "invertör"]}
+{"en": ["diode", "transistor"], "tr": ["diyot", "transistör"]}
+{"en": ["amplifier", "attenuator"], "tr": ["yükselteç", "zayıflatıcı"]}
+{"en": ["speaker", "microphone"], "tr": ["hoparlör", "mikrofon"]}
+{"en": ["earphone", "headphone"], "tr": ["kulak içi kulaklık", "kulak üstü kulaklık"]}
+{"en": ["analog signal", "digital signal"], "tr": ["analog sinyal", "dijital sinyal"]}
+{"en": ["amplitude", "frequency"], "tr": ["genlik", "frekans"]}
+{"en": ["pitch", "loudness"], "tr": ["perde", "ses şiddeti"]}
+{"en": ["echo", "reverberation"], "tr": ["yankı", "çınlama"]}
+{"en": ["ultrasound", "infrasound"], "tr": ["ultrason", "infrason"]}
+{"en": ["decibel", "hertz"], "tr": ["desibel", "hertz"]}
+{"en": ["reflection", "refraction"], "tr": ["yansıma", "kırılma"]}
+{"en": ["dispersion", "diffraction"], "tr": ["dağılma", "kırınım"]}
+{"en": ["lens", "mirror"], "tr": ["mercek", "ayna"]}
+{"en": ["magnification", "resolution"], "tr": ["büyütme", "çözünürlük"]}
+{"en": ["focal point", "focal length"], "tr": ["odak noktası", "odak uzaklığı"]}
+{"en": ["real image", "virtual image"], "tr": ["gerçek görüntü", "sanal görüntü"]}
+{"en": ["convex lens", "concave lens"], "tr": ["ince kenarlı mercek", "kalın kenarlı mercek"]}
+{"en": ["absorptance", "reflectance"], "tr": ["absorptans", "reflektans"]}
+{"en": ["opaque", "translucent"], "tr": ["opak", "yarı saydam"]}
+{"en": ["phosphorescence", "fluorescence"], "tr": ["fosforesans", "floresans"]}
+{"en": ["luminescence", "incandescence"], "tr": ["lüminesans", "akkorluk"]}
+{"en": ["gloss", "sheen"], "tr": ["parlaklık", "parıltı"]}
+{"en": ["viscosity", "density"], "tr": ["viskozite", "yoğunluk"]}
+{"en": ["adhesion", "cohesion"], "tr": ["adezyon", "kohezyon"]}
+{"en": ["capillary action", "surface tension"], "tr": ["kılcallık", "yüzey gerilimi"]}
+{"en": ["sublimation", "deposition"], "tr": ["süblimleşme", "kırağılaşma"]}
+{"en": ["condensation", "precipitation"], "tr": ["yoğunlaşma", "yağış"]}
+{"en": ["evapotranspiration", "evaporation"], "tr": ["evapotranspirasyon", "buharlaşma"]}
+{"en": ["humidity", "relative humidity"], "tr": ["nem", "bağıl nem"]}
+{"en": ["dew point", "frost point"], "tr": ["çiy noktası", "kırağı noktası"]}
+{"en": ["wind chill", "heat index"], "tr": ["rüzgâr serinliği", "ısı indeksi"]}
+{"en": ["monsoon", "trade wind"], "tr": ["muson", "alize"]}
+{"en": ["typhoon", "cyclone"], "tr": ["tayfun", "siklon"]}
+{"en": ["blizzard", "snowstorm"], "tr": ["tipi", "kar fırtınası"]}
+{"en": ["fog", "haze"], "tr": ["sis", "pus"]}
+{"en": ["smog", "smoke"], "tr": ["smog", "duman"]}
+{"en": ["dust", "smoke"], "tr": ["toz", "duman"]}
+{"en": ["air pressure", "water pressure"], "tr": ["hava basıncı", "su basıncı"]}
+{"en": ["altitude", "elevation"], "tr": ["irtifa", "yükselti"]}
+{"en": ["latitude", "longitude"], "tr": ["enlem", "boylam"]}
+{"en": ["meridian", "parallel"], "tr": ["meridyen", "paralel"]}
+{"en": ["map projection", "map scale"], "tr": ["harita projeksiyonu", "harita ölçeği"]}
+{"en": ["globe", "map"], "tr": ["küre", "harita"]}
+{"en": ["strait", "canal"], "tr": ["boğaz", "kanal"]}
+{"en": ["gulf", "bay"], "tr": ["körfez", "koy"]}
+{"en": ["lake", "sea"], "tr": ["göl", "deniz"]}
+{"en": ["river", "stream"], "tr": ["nehir", "dere"]}
+{"en": ["delta", "estuary"], "tr": ["delta", "haliç"]}
+{"en": ["canyon", "valley"], "tr": ["kanyon", "vadi"]}
+{"en": ["hill", "mountain"], "tr": ["tepe", "dağ"]}
+{"en": ["plateau", "plain"], "tr": ["plato", "ova"]}
+{"en": ["peninsula", "island"], "tr": ["yarımada", "ada"]}
+{"en": ["archipelago", "continent"], "tr": ["takımada", "kıta"]}
+{"en": ["atoll", "reef"], "tr": ["atol", "resif"]}
+{"en": ["glacier", "iceberg"], "tr": ["buzul", "buzdağı"]}
+{"en": ["frost", "rime"], "tr": ["kırağı", "kırç"]}
+{"en": ["snow", "sleet"], "tr": ["kar", "sulu kar"]}
+{"en": ["rain", "drizzle"], "tr": ["yağmur", "çisenti"]}
+{"en": ["hail", "graupel"], "tr": ["dolu", "yumuşak dolu"]}
+{"en": ["lightning", "thunder"], "tr": ["şimşek", "gök gürültüsü"]}
+{"en": ["tornado", "waterspout"], "tr": ["hortum", "su hortumu"]}
+{"en": ["quake", "aftershock"], "tr": ["deprem", "artçı sarsıntı"]}
+{"en": ["epicenter", "hypocenter"], "tr": ["merkez üssü", "odak"]}
+{"en": ["fault", "fracture"], "tr": ["fay", "kırık"]}
+{"en": ["crust", "mantle"], "tr": ["kabuk", "manto"]}
+{"en": ["magma", "lava"], "tr": ["magma", "lav"]}
+{"en": ["lava", "ash"], "tr": ["lav", "kül"]}
+{"en": ["geyser", "hot spring"], "tr": ["gayzer", "sıcak su kaynağı"]}
+{"en": ["crater lake", "caldera lake"], "tr": ["krater gölü", "kaldera gölü"]}
+{"en": ["sedimentary rock", "igneous rock"], "tr": ["tortul kayaç", "magmatik kayaç"]}
+{"en": ["mineral", "metal"], "tr": ["mineral", "metal"]}
+{"en": ["ore", "alloy"], "tr": ["cevher", "alaşım"]}
+{"en": ["crystal", "glass"], "tr": ["kristal", "cam"]}
+{"en": ["fossil", "artifact"], "tr": ["fosil", "buluntu"]}
+{"en": ["era", "epoch"], "tr": ["çağ", "devir"]}
+{"en": ["century", "decade"], "tr": ["yüzyıl", "on yıl"]}
+{"en": ["B.C.", "A.D."], "tr": ["MÖ", "MS"]}
+{"en": ["prehistory", "history"], "tr": ["tarih öncesi", "tarih"]}
+{"en": ["archaeology", "paleontology"], "tr": ["arkeoloji", "paleontoloji"]}
+{"en": ["anthropology", "sociology"], "tr": ["antropoloji", "sosyoloji"]}
+{"en": ["psychology", "psychiatry"], "tr": ["psikoloji", "psikiyatri"]}
+{"en": ["empathy", "sympathy"], "tr": ["empati", "sempati"]}
+{"en": ["jealousy", "envy"], "tr": ["kıskançlık", "haset"]}
+{"en": ["guilt", "shame"], "tr": ["suçluluk", "utanç"]}
+{"en": ["anxiety", "fear"], "tr": ["kaygı", "korku"]}
+{"en": ["mood", "emotion"], "tr": ["duygudurum", "duygu"]}
+{"en": ["stress", "distress"], "tr": ["stres", "sıkıntı"]}
+{"en": ["habit", "addiction"], "tr": ["alışkanlık", "bağımlılık"]}
+{"en": ["attitude", "aptitude"], "tr": ["tutum", "yatkınlık"]}
+{"en": ["skill", "talent"], "tr": ["beceri", "yetenek"]}
+{"en": ["knowledge", "wisdom"], "tr": ["bilgi", "bilgelik"]}
+{"en": ["data", "information"], "tr": ["veri", "bilgi"]}
+{"en": ["fact", "opinion"], "tr": ["olgu", "görüş"]}
+{"en": ["theory", "hypothesis"], "tr": ["kuram", "hipotez"]}
+{"en": ["law", "theory"], "tr": ["yasa", "kuram"]}
+{"en": ["model", "simulation"], "tr": ["model", "simülasyon"]}
+{"en": ["prediction", "forecast"], "tr": ["tahmin", "öngörü"]}
+{"en": ["estimate", "guess"], "tr": ["kestirim", "tahmin"]}
+{"en": ["mean", "average of extremes"], "tr": ["aritmetik ortalama", "uç değer ortalaması"]}
+{"en": ["sample", "census"], "tr": ["örneklem", "sayım"]}
+{"en": ["random", "arbitrary"], "tr": ["rastgele", "keyfi"]}
+{"en": ["causality", "association"], "tr": ["nedensellik", "ilişki"]}
+{"en": ["placebo", "nocebo"], "tr": ["plasebo", "nosebo"]}
+{"en": ["control group", "treatment group"], "tr": ["kontrol grubu", "deney grubu"]}
+{"en": ["single-blind", "open-label"], "tr": ["tek kör", "açık etiketli"]}
+{"en": ["validity", "reliability"], "tr": ["geçerlilik", "güvenilirlik"]}
+{"en": ["sensitivity", "specificity"], "tr": ["duyarlılık", "özgüllük"]}
+{"en": ["false positive", "false negative"], "tr": ["yanlış pozitif", "yanlış negatif"]}
+{"en": ["risk factor", "cause"], "tr": ["risk faktörü", "neden"]}
+{"en": ["incidence", "prevalence"], "tr": ["insidans", "prevalans"]}
+{"en": ["mortality", "morbidity"], "tr": ["mortalite", "morbidite"]}
+{"en": ["quarantine", "social distancing"], "tr": ["karantina", "sosyal mesafe"]}
+{"en": ["disinfect", "sterilize"], "tr": ["dezenfekte etmek", "sterilize etmek"]}
+{"en": ["antiseptic", "antibiotic"], "tr": ["antiseptik", "antibiyotik"]}
+{"en": ["vaccine", "immunoglobulin"], "tr": ["aşı", "immünoglobulin"]}
+{"en": ["antibody", "antigen"], "tr": ["antikor", "antijen"]}
+{"en": ["bacteria", "fungus"], "tr": ["bakteri", "mantar"]}
+{"en": ["antibiotic", "antifungal"], "tr": ["antibiyotik", "antifungal"]}
+{"en": ["virus", "parasite"], "tr": ["virüs", "parazit"]}
+{"en": ["allergy", "autoimmune disease"], "tr": ["alerji", "otoimmün hastalık"]}
+{"en": ["infection", "inflammation"], "tr": ["enfeksiyon", "iltihap"]}
+{"en": ["sprain", "strain"], "tr": ["burkulma", "zorlanma"]}
+{"en": ["fracture", "dislocation"], "tr": ["kırık", "çıkık"]}
+{"en": ["burn", "scald"], "tr": ["yanık", "haşlanma"]}
+{"en": ["concussion", "contusion"], "tr": ["beyin sarsıntısı", "kontüzyon"]}
+{"en": ["bruise", "hematoma"], "tr": ["çürük", "hematom"]}
+{"en": ["sprain", "tear"], "tr": ["burkulma", "yırtık"]}
+{"en": ["acute", "chronic"], "tr": ["akut", "kronik"]}
+{"en": ["epidemic", "pandemic"], "tr": ["salgın", "pandemi"]}
+{"en": ["endemic", "outbreak"], "tr": ["endemik", "salgın"]}
+{"en": ["symptom", "syndrome"], "tr": ["belirti", "sendrom"]}
+{"en": ["cure", "treatment"], "tr": ["kür", "tedavi"]}
+{"en": ["prevention", "mitigation"], "tr": ["önleme", "azaltma"]}
+{"en": ["dose", "dosage"], "tr": ["doz", "dozaj"]}
+{"en": ["mg", "ml"], "tr": ["mg", "ml"]}
+{"en": ["molarity", "normality"], "tr": ["molarite", "normalite"]}
+{"en": ["catalyst", "inhibitor"], "tr": ["katalizör", "inhibitör"]}
+{"en": ["exothermic", "endothermic"], "tr": ["ekzotermik", "endotermik"]}
+{"en": ["oxidation", "reduction"], "tr": ["yükseltgenme", "indirgenme"]}
+{"en": ["acid", "alkali"], "tr": ["asit", "baz"]}
+{"en": ["neutral", "basic"], "tr": ["nötr", "bazik"]}
+{"en": ["pH", "pKa"], "tr": ["pH", "pKa"]}
+{"en": ["solvent", "solute"], "tr": ["çözücü", "çözünen"]}
+{"en": ["solution", "suspension"], "tr": ["çözelti", "süspansiyon"]}
+{"en": ["colloid", "emulsion"], "tr": ["kolloid", "emülsiyon"]}
+{"en": ["compound", "mixture"], "tr": ["bileşik", "karışım"]}
+{"en": ["mole", "molecule"], "tr": ["mol", "molekül"]}
+{"en": ["atomic number", "mass number"], "tr": ["atom numarası", "kütle numarası"]}
+{"en": ["proton", "neutron"], "tr": ["proton", "nötron"]}
+{"en": ["cation", "anion"], "tr": ["katyon", "anyon"]}
+{"en": ["isotope", "isomer"], "tr": ["izotop", "izomer"]}
+{"en": ["polymer", "monomer"], "tr": ["polimer", "monomer"]}
+{"en": ["organic", "inorganic"], "tr": ["organik", "inorganik"]}
+{"en": ["combustion", "respiration"], "tr": ["yanma", "solunum"]}
+{"en": ["evaporation", "distillation"], "tr": ["buharlaşma", "damıtma"]}
+{"en": ["filtration", "decantation"], "tr": ["süzme", "dekantasyon"]}
+{"en": ["chromatography", "electrophoresis"], "tr": ["kromatografi", "elektroforez"]}
+{"en": ["bit", "byte"], "tr": ["bit", "bayt"]}
+{"en": ["KB", "KiB"], "tr": ["KB", "KiB"]}
+{"en": ["MB", "Mbit"], "tr": ["MB", "Mbit"]}
+{"en": ["RAM", "ROM"], "tr": ["RAM", "ROM"]}
+{"en": ["SSD", "HDD"], "tr": ["SSD", "HDD"]}
+{"en": ["CPU", "GPU"], "tr": ["CPU", "GPU"]}
+{"en": ["core", "thread"], "tr": ["çekirdek", "iş parçacığı"]}
+{"en": ["clock speed", "throughput"], "tr": ["saat hızı", "işlem hacmi"]}
+{"en": ["cache", "buffer"], "tr": ["önbellek", "tampon"]}
+{"en": ["stack", "heap"], "tr": ["yığın", "öbek"]}
+{"en": ["pointer", "reference"], "tr": ["işaretçi", "referans"]}
+{"en": ["value type", "reference type"], "tr": ["değer türü", "referans türü"]}
+{"en": ["mutable", "immutable"], "tr": ["değiştirilebilir", "değiştirilemez"]}
+{"en": ["compile-time", "run-time"], "tr": ["derleme zamanı", "çalışma zamanı"]}
+{"en": ["syntax error", "logic error"], "tr": ["söz dizimi hatası", "mantık hatası"]}
+{"en": ["exception", "error code"], "tr": ["istisna", "hata kodu"]}
+{"en": ["assert", "raise"], "tr": ["assert", "raise"]}
+{"en": ["test", "benchmark"], "tr": ["test", "benchmark"]}
+{"en": ["mock", "fake"], "tr": ["mock", "sahte"]}
+{"en": ["fixture", "factory"], "tr": ["fixture", "fabrika"]}
+{"en": ["refactor", "rewrite"], "tr": ["refactor", "yeniden yazma"]}
+{"en": ["merge", "rebase"], "tr": ["merge", "rebase"]}
+{"en": ["fetch", "pull"], "tr": ["fetch", "pull"]}
+{"en": ["tag", "release"], "tr": ["etiket", "sürüm"]}
+{"en": ["branch", "fork"], "tr": ["dal", "fork"]}
+{"en": ["upstream", "downstream"], "tr": ["üst akış", "alt akış"]}
+{"en": ["client", "server"], "tr": ["istemci", "sunucu"]}
+{"en": ["frontend", "backend"], "tr": ["frontend", "backend"]}
+{"en": ["GET", "POST"], "tr": ["GET", "POST"]}
+{"en": ["PUT", "PATCH"], "tr": ["PUT", "PATCH"]}
+{"en": ["401", "403"], "tr": ["401", "403"]}
+{"en": ["404", "410"], "tr": ["404", "410"]}
+{"en": ["429", "503"], "tr": ["429", "503"]}
+{"en": ["OAuth", "OpenID"], "tr": ["OAuth", "OpenID"]}
+{"en": ["token", "session"], "tr": ["token", "oturum"]}
+{"en": ["cookie", "local storage"], "tr": ["çerez", "yerel depolama"]}
+{"en": ["JWT", "session id"], "tr": ["JWT", "oturum kimliği"]}
+{"en": ["encryption", "encoding"], "tr": ["şifreleme", "kodlama"]}
+{"en": ["compression", "encryption"], "tr": ["sıkıştırma", "şifreleme"]}
+{"en": ["cipher", "code"], "tr": ["şifre", "kod"]}
+{"en": ["symmetric", "asymmetric encryption"], "tr": ["simetrik şifreleme", "asimetrik şifreleme"]}
+{"en": ["hash", "checksum"], "tr": ["hash", "sağlama toplamı"]}
+{"en": ["salt", "nonce"], "tr": ["tuz", "nonce"]}
+{"en": ["firewall", "antivirus"], "tr": ["güvenlik duvarı", "antivirüs"]}
+{"en": ["VPN", "proxy"], "tr": ["VPN", "proxy"]}
+{"en": ["DNS", "DHCP"], "tr": ["DNS", "DHCP"]}
+{"en": ["TCP", "IP"], "tr": ["TCP", "IP"]}
+{"en": ["socket", "port"], "tr": ["soket", "bağlantı noktası"]}
+{"en": ["LAN", "WAN"], "tr": ["LAN", "WAN"]}
+{"en": ["router", "modem"], "tr": ["yönlendirici", "modem"]}
+{"en": ["hub", "switch"], "tr": ["hub", "switch"]}
+{"en": ["Wi-Fi", "Bluetooth"], "tr": ["Wi-Fi", "Bluetooth"]}
+{"en": ["4G", "5G"], "tr": ["4G", "5G"]}
+{"en": ["latency", "jitter"], "tr": ["gecikme", "jitter"]}
+{"en": ["bandwidth", "throughput"], "tr": ["bant genişliği", "işlem hacmi"]}
+{"en": ["upload", "download"], "tr": ["yükleme", "indirme"]}
+{"en": ["download", "install"], "tr": ["indirme", "kurulum"]}
+{"en": ["install", "configure"], "tr": ["kurulum", "yapılandırma"]}
+{"en": ["deploy", "release"], "tr": ["dağıtım", "sürüm"]}
+{"en": ["staging", "production"], "tr": ["hazırlık", "üretim"]}
+{"en": ["backup", "snapshot"], "tr": ["yedek", "anlık görüntü"]}
+{"en": ["replication", "sharding"], "tr": ["çoğaltma", "parçalama"]}
+{"en": ["partition", "replica"], "tr": ["bölüm", "kopya"]}
+{"en": ["view", "materialized view"], "tr": ["görünüm", "materialized view"]}
+{"en": ["index", "constraint"], "tr": ["indeks", "kısıt"]}
+{"en": ["primary key", "foreign key"], "tr": ["birincil anahtar", "yabancı anahtar"]}
+{"en": ["inner join", "outer join"], "tr": ["inner join", "outer join"]}
+{"en": ["where", "having"], "tr": ["where", "having"]}
+{"en": ["distinct", "group by"], "tr": ["distinct", "group by"]}
+{"en": ["union", "union all"], "tr": ["union", "union all"]}
+{"en": ["transaction", "batch"], "tr": ["işlem", "toplu iş"]}
+{"en": ["rollback", "commit"], "tr": ["geri alma", "commit"]}
+{"en": ["optimistic locking", "pessimistic locking"], "tr": ["iyimser kilitleme", "kötümser kilitleme"]}
+{"en": ["deadlock", "livelock"], "tr": ["kilitlenme", "canlı kilitlenme"]}
+{"en": ["race condition", "data race"], "tr": ["yarış durumu", "veri yarışı"]}
+{"en": ["mutex", "semaphore"], "tr": ["mutex", "semaphore"]}
+{"en": ["lock", "latch"], "tr": ["kilit", "mandal"]}
+{"en": ["process", "container"], "tr": ["süreç", "konteyner"]}
+{"en": ["virtual machine", "container"], "tr": ["sanal makine", "konteyner"]}
+{"en": ["hypervisor", "emulator"], "tr": ["hipervizör", "emülatör"]}
+{"en": ["serverless", "container"], "tr": ["sunucusuz", "konteyner"]}
+{"en": ["queue", "topic"], "tr": ["kuyruk", "topic"]}
+{"en": ["pub/sub", "request/response"], "tr": ["yayın/abone", "istek/yanıt"]}
+{"en": ["synchronous", "asynchronous"], "tr": ["eşzamanlı", "eşzamansız"]}
+{"en": ["blocking", "non-blocking"], "tr": ["engelleyici", "engellemeyen"]}
+{"en": ["polling", "webhook"], "tr": ["yoklama", "webhook"]}
+{"en": ["batch", "stream"], "tr": ["toplu iş", "akış"]}
+{"en": ["ETL", "ELT"], "tr": ["ETL", "ELT"]}
+{"en": ["data lake", "data warehouse"], "tr": ["veri gölü", "veri ambarı"]}
+{"en": ["schema", "database"], "tr": ["şema", "veritabanı"]}
+{"en": ["row", "column"], "tr": ["satır", "sütun"]}
+{"en": ["table", "view"], "tr": ["tablo", "görünüm"]}
+{"en": ["record", "field"], "tr": ["kayıt", "alan"]}
+{"en": ["join", "merge"], "tr": ["join", "merge"]}
+{"en": ["algorithm", "heuristic"], "tr": ["algoritma", "sezgisel yöntem"]}
+{"en": ["greedy", "optimal"], "tr": ["açgözlü", "optimal"]}
+{"en": ["deterministic", "stochastic"], "tr": ["deterministik", "stokastik"]}
+{"en": ["recursion", "iteration"], "tr": ["özyineleme", "yineleme"]}
+{"en": ["memoization", "caching"], "tr": ["memoization", "önbellekleme"]}
+{"en": ["dynamic programming", "divide and conquer"], "tr": ["dinamik programlama", "böl ve yönet"]}
+{"en": ["BFS", "DFS"], "tr": ["BFS", "DFS"]}
+{"en": ["Dijkstra", "A*"], "tr": ["Dijkstra", "A*"]}
+{"en": ["quicksort", "mergesort"], "tr": ["hızlı sıralama", "birleştirmeli sıralama"]}
+{"en": ["stable sort", "in-place sort"], "tr": ["kararlı sıralama", "yerinde sıralama"]}
+{"en": ["binary search", "linear search"], "tr": ["ikili arama", "doğrusal arama"]}
+{"en": ["hash table", "tree map"], "tr": ["hash tablosu", "ağaç haritası"]}
+{"en": ["array", "linked list"], "tr": ["dizi", "bağlı liste"]}
+{"en": ["set", "multiset"], "tr": ["küme", "çoklu küme"]}
+{"en": ["tuple", "list"], "tr": ["demet", "liste"]}
+{"en": ["dictionary", "list"], "tr": ["sözlük", "liste"]}
+{"en": ["stack", "deque"], "tr": ["yığın", "çift uçlu kuyruk"]}
+{"en": ["priority queue", "heap"], "tr": ["öncelikli kuyruk", "öbek"]}
+{"en": ["trie", "suffix tree"], "tr": ["trie", "sonek ağacı"]}
+{"en": ["graph", "tree"], "tr": ["çizge", "ağaç"]}
+{"en": ["directed", "undirected"], "tr": ["yönlü", "yönsüz"]}
+{"en": ["weighted", "unweighted"], "tr": ["ağırlıklı", "ağırlıksız"]}
+{"en": ["acyclic", "cyclic"], "tr": ["çevrimsiz", "çevrimli"]}
+{"en": ["connected", "complete graph"], "tr": ["bağlı çizge", "tam çizge"]}
+{"en": ["Euler path", "Hamiltonian path"], "tr": ["Euler yolu", "Hamilton yolu"]}
+{"en": ["vertex cover", "dominating set"], "tr": ["köşe örtüsü", "baskın küme"]}
+{"en": ["matching", "covering"], "tr": ["eşleme", "örtme"]}
+{"en": ["polynomial time", "exponential time"], "tr": ["polinom zaman", "üstel zaman"]}
+{"en": ["P", "NP"], "tr": ["P", "NP"]}
+{"en": ["NP-hard", "NP-complete"], "tr": ["NP-zor", "NP-tam"]}
+{"en": ["decidable", "computable"], "tr": ["karar verilebilir", "hesaplanabilir"]}
+{"en": ["halting problem", "busy beaver"], "tr": ["durma problemi", "kunduz problemi"]}
+{"en": ["finite state machine", "Turing machine"], "tr": ["sonlu durum makinesi", "Turing makinesi"]}
+{"en": ["regular language", "context-free language"], "tr": ["düzenli dil", "bağlamdan bağımsız dil"]}
+{"en": ["grammar", "syntax"], "tr": ["dil bilgisi", "söz dizimi"]}
+{"en": ["semantics", "pragmatics"], "tr": ["anlambilim", "edimbilim"]}
+{"en": ["type", "class"], "tr": ["tür", "sınıf"]}
+{"en": ["interface", "abstract class"], "tr": ["arayüz", "soyut sınıf"]}
+{"en": ["inheritance", "composition"], "tr": ["kalıtım", "kompozisyon"]}
+{"en": ["overloading", "overriding"], "tr": ["aşırı yükleme", "geçersiz kılma"]}
+{"en": ["polymorphism", "encapsulation"], "tr": ["çok biçimlilik", "kapsülleme"]}
+{"en": ["public", "private"], "tr": ["genel", "özel"]}
+{"en": ["static", "instance"], "tr": ["statik", "örnek"]}
+{"en": ["const", "final"], "tr": ["const", "final"]}
+{"en": ["null", "undefined"], "tr": ["null", "undefined"]}
+{"en": ["empty string", "null string"], "tr": ["boş dize", "null dize"]}
+{"en": ["truthy", "falsy"], "tr": ["truthy", "falsy"]}
+{"en": ["==", "==="], "tr": ["==", "==="]}
+{"en": ["shallow copy", "deep copy"], "tr": ["sığ kopya", "derin kopya"]}
+{"en": ["pass by value", "pass by reference"], "tr": ["değere göre geçirme", "referansa göre geçirme"]}
+{"en": ["float", "decimal"], "tr": ["kayan noktalı sayı", "ondalık sayı"]}
+{"en": ["integer division", "modulo"], "tr": ["tamsayı bölmesi", "mod"]}
+{"en": ["rounding", "truncation"], "tr": ["yuvarlama", "kırpma"]}
+{"en": ["ceil", "floor"], "tr": ["yukarı yuvarlama", "aşağı yuvarlama"]}
+{"en": ["factorial", "permutation"], "tr": ["faktöriyel", "permütasyon"]}
+{"en": ["combination", "subset"], "tr": ["kombinasyon", "alt küme"]}
+{"en": ["permutation", "arrangement"], "tr": ["permütasyon", "diziliş"]}
+{"en": ["ratio", "proportion"], "tr": ["oran", "orantı"]}
+{"en": ["percentage", "percentage point"], "tr": ["yüzde", "yüzde puanı"]}
+{"en": ["average", "weighted average"], "tr": ["ortalama", "ağırlıklı ortalama"]}
+{"en": ["rate", "ratio"], "tr": ["hız", "oran"]}
+{"en": ["slope", "gradient"], "tr": ["eğim", "gradyan"]}
+{"en": ["derivative", "partial derivative"], "tr": ["türev", "kısmi türev"]}
+{"en": ["integral", "antiderivative"], "tr": ["integral", "ters türev"]}
+{"en": ["definite integral", "indefinite integral"], "tr": ["belirli integral", "belirsiz integral"]}
+{"en": ["limit", "continuity"], "tr": ["limit", "süreklilik"]}
+{"en": ["maximum", "supremum"], "tr": ["maksimum", "supremum"]}
+{"en": ["minimum", "infimum"], "tr": ["minimum", "infimum"]}
+{"en": ["injective", "surjective"], "tr": ["enjektif", "sürjektif"]}
+{"en": ["one-to-one", "onto"], "tr": ["birebir", "örten"]}
+{"en": ["linear", "affine"], "tr": ["doğrusal", "afin"]}
+{"en": ["quadratic", "cubic"], "tr": ["ikinci dereceden", "üçüncü dereceden"]}
+{"en": ["parabola", "hyperbola"], "tr": ["parabol", "hiperbol"]}
+{"en": ["circle", "ellipse"], "tr": ["çember", "elips"]}
+{"en": ["radius", "diameter"], "tr": ["yarıçap", "çap"]}
+{"en": ["circumference", "radius"], "tr": ["çevre", "yarıçap"]}
+{"en": ["angle", "arc"], "tr": ["açı", "yay"]}
+{"en": ["radian", "degree"], "tr": ["radyan", "derece"]}
+{"en": ["sine", "cosine"], "tr": ["sinüs", "kosinüs"]}
+{"en": ["tangent", "secant"], "tr": ["teğet", "sekant"]}
+{"en": ["vector", "tensor"], "tr": ["vektör", "tensör"]}
+{"en": ["matrix", "determinant"], "tr": ["matris", "determinant"]}
+{"en": ["eigenvalue", "eigenvector"], "tr": ["özdeğer", "özvektör"]}
+{"en": ["orthogonal", "normal"], "tr": ["dik", "normal"]}
+{"en": ["parallel", "perpendicular"], "tr": ["paralel", "dik"]}
+{"en": ["congruent", "similar"], "tr": ["eş", "benzer"]}
+{"en": ["rotation", "translation"], "tr": ["dönme", "öteleme"]}
+{"en": ["reflection", "translation"], "tr": ["yansıma", "öteleme"]}
+{"en": ["scaling", "shear"], "tr": ["ölçekleme", "kesme"]}
+{"en": ["axiom", "postulate"], "tr": ["aksiyom", "postülat"]}
+{"en": ["lemma", "corollary"], "tr": ["lemma", "sonuç"]}
+{"en": ["theorem", "proposition"], "tr": ["teorem", "önerme"]}
+{"en": ["conjecture", "hypothesis"], "tr": ["sanı", "hipotez"]}
+{"en": ["necessary", "sufficient"], "tr": ["gerekli", "yeterli"]}
+{"en": ["if", "only if"], "tr": ["eğer", "yalnızca"]}
+{"en": ["contrapositive", "converse"], "tr": ["karşıt ters", "ters"]}
+{"en": ["inverse", "contrapositive"], "tr": ["karşıt", "karşıt ters"]}
+{"en": ["and", "or"], "tr": ["ve", "veya"]}
+{"en": ["xor", "or"], "tr": ["özel veya", "veya"]}
+{"en": ["nand", "nor"], "tr": ["nand", "nor"]}
+{"en": ["union", "intersection"], "tr": ["birleşim", "kesişim"]}
+{"en": ["complement", "difference"], "tr": ["tümleyen", "fark"]}
+{"en": ["subset", "proper subset"], "tr": ["alt küme", "öz alt küme"]}
+{"en": ["superset", "union"], "tr": ["üst küme", "birleşim"]}
+{"en": ["element", "member"], "tr": ["eleman", "öğe"]}
+{"en": ["multiset", "set"], "tr": ["çoklu küme", "küme"]}
+{"en": ["sequence", "tuple"], "tr": ["dizi", "demet"]}
+{"en": ["permutation", "combination with repetition"], "tr": ["permütasyon", "tekrarlı kombinasyon"]}
+{"en": ["arithmetic mean", "geometric mean"], "tr": ["aritmetik ortalama", "geometrik ortalama"]}
+{"en": ["median", "mode"], "tr": ["ortanca", "tepe değer"]}
+{"en": ["variance", "standard deviation"], "tr": ["varyans", "standart sapma"]}
+{"en": ["covariance", "correlation"], "tr": ["kovaryans", "korelasyon"]}
+{"en": ["skewness", "kurtosis"], "tr": ["çarpıklık", "basıklık"]}
+{"en": ["outlier", "anomaly"], "tr": ["aykırı değer", "anomali"]}
+{"en": ["normal distribution", "uniform distribution"], "tr": ["normal dağılım", "düzgün dağılım"]}
+{"en": ["binomial", "poisson"], "tr": ["binom", "Poisson"]}
+{"en": ["independent", "mutually exclusive"], "tr": ["bağımsız", "ayrık"]}
+{"en": ["conditional probability", "joint probability"], "tr": ["koşullu olasılık", "ortak olasılık"]}
+{"en": ["prior", "posterior"], "tr": ["önsel", "sonsal"]}
+{"en": ["likelihood", "probability"], "tr": ["olabilirlik", "olasılık"]}
+{"en": ["odds", "probability"], "tr": ["şans oranı", "olasılık"]}
+{"en": ["risk", "odds"], "tr": ["risk", "şans oranı"]}
+{"en": ["precision", "recall"], "tr": ["kesinlik", "duyarlılık"]}
+{"en": ["F1", "accuracy"], "tr": ["F1", "doğruluk"]}
+{"en": ["ROC", "PR curve"], "tr": ["ROC", "PR eğrisi"]}
+{"en": ["AUC", "accuracy"], "tr": ["AUC", "doğruluk"]}
+{"en": ["training set", "validation set"], "tr": ["eğitim kümesi", "doğrulama kümesi"]}
+{"en": ["validation", "test"], "tr": ["doğrulama", "test"]}
+{"en": ["episode", "epoch"], "tr": ["bölüm", "epoch"]}
+{"en": ["step", "epoch"], "tr": ["adım", "epoch"]}
+{"en": ["loss", "metric"], "tr": ["kayıp", "metrik"]}
+{"en": ["gradient", "derivative"], "tr": ["gradyan", "türev"]}
+{"en": ["learning rate", "momentum"], "tr": ["öğrenme oranı", "momentum"]}
+{"en": ["weight decay", "dropout"], "tr": ["ağırlık azalması", "dropout"]}
+{"en": ["batch", "mini-batch"], "tr": ["grup", "mini grup"]}
+{"en": ["embedding", "one-hot"], "tr": ["gömme", "one-hot"]}
+{"en": ["token", "word"], "tr": ["token", "kelime"]}
+{"en": ["tokenizer", "stemmer"], "tr": ["tokenizer", "kökleyici"]}
+{"en": ["attention", "convolution"], "tr": ["dikkat", "evrişim"]}
+{"en": ["transformer", "RNN"], "tr": ["transformer", "RNN"]}
+{"en": ["encoder", "decoder"], "tr": ["kodlayıcı", "kod çözücü"]}
+{"en": ["prompt", "completion"], "tr": ["istem", "tamamlama"]}
+{"en": ["fine-tuning", "prompting"], "tr": ["ince ayar", "istem verme"]}
+{"en": ["zero-shot", "few-shot"], "tr": ["sıfır örnekli", "az örnekli"]}
+{"en": ["inference", "training"], "tr": ["çıkarım", "eğitim"]}
+{"en": ["quantization", "pruning"], "tr": ["nicemleme", "budama"]}
+{"en": ["distillation", "compression"], "tr": ["damıtma", "sıkıştırma"]}
+{"en": ["checkpoint", "weight file"], "tr": ["kontrol noktası", "ağırlık dosyası"]}
+{"en": ["parameter", "weight"], "tr": ["parametre", "ağırlık"]}
+{"en": ["bias", "intercept"], "tr": ["sapma", "kesişim"]}
+{"en": ["activation", "output"], "tr": ["aktivasyon", "çıktı"]}
+{"en": ["layer", "block"], "tr": ["katman", "blok"]}
+{"en": ["residual", "skip connection"], "tr": ["artık", "atlama bağlantısı"]}
+{"en": ["normalization", "scaling"], "tr": ["normalleştirme", "ölçekleme"]}
+{"en": ["softmax", "sigmoid"], "tr": ["softmax", "sigmoid"]}
+{"en": ["logit", "probability"], "tr": ["logit", "olasılık"]}
+{"en": ["greedy decoding", "beam search"], "tr": ["açgözlü çözme", "ışın araması"]}
+{"en": ["temperature", "top-p"], "tr": ["sıcaklık", "top-p"]}
+{"en": ["perplexity", "accuracy"], "tr": ["şaşkınlık", "doğruluk"]}
+{"en": ["BLEU", "ROUGE"], "tr": ["BLEU", "ROUGE"]}
+{"en": ["paradigm", "syntax"], "tr": ["paradigma", "sözdizimi"]}
+{"en": ["sentence", "clause"], "tr": ["cümle", "yan cümle"]}
+{"en": ["phrase", "clause"], "tr": ["söz öbeği", "yan cümle"]}
+{"en": ["subject", "object"], "tr": ["özne", "nesne"]}
+{"en": ["active voice", "passive voice"], "tr": ["etken çatı", "edilgen çatı"]}
+{"en": ["gerund", "participle"], "tr": ["ulaç", "ortaç"]}
+{"en": ["simile", "metaphor"], "tr": ["benzetme", "eğretileme"]}
+{"en": ["metonymy", "synecdoche"], "tr": ["metonimi", "sinekdoş"]}
+{"en": ["irony", "sarcasm"], "tr": ["ironi", "alaycılık"]}
+{"en": ["satire", "parody"], "tr": ["hiciv", "parodi"]}
+{"en": ["plot", "storyline"], "tr": ["olay örgüsü", "hikâye"]}
+{"en": ["topic", "theme"], "tr": ["konu", "tema"]}
+{"en": ["protagonist", "antagonist"], "tr": ["başkahraman", "antagonist"]}
+{"en": ["fiction", "nonfiction"], "tr": ["kurgu", "kurgu dışı"]}
+{"en": ["biography", "autobiography"], "tr": ["biyografi", "otobiyografi"]}
+{"en": ["memoir", "diary"], "tr": ["anı", "günlük"]}
+{"en": ["novel", "novella"], "tr": ["roman", "kısa roman"]}
+{"en": ["fable", "parable"], "tr": ["fabl", "mesel"]}
+{"en": ["myth", "legend"], "tr": ["mit", "efsane"]}
+{"en": ["fact", "rumor"], "tr": ["gerçek", "söylenti"]}
+{"en": ["news", "editorial"], "tr": ["haber", "başyazı"]}
+{"en": ["source", "citation"], "tr": ["kaynak", "atıf"]}
+{"en": ["quotation", "paraphrase"], "tr": ["alıntı", "aktarma"]}
+{"en": ["argument", "explanation"], "tr": ["argüman", "açıklama"]}
+{"en": ["deduction", "inference"], "tr": ["tümdengelim", "çıkarım"]}
+{"en": ["conclusion", "recommendation"], "tr": ["sonuç", "öneri"]}
+{"en": ["premise", "evidence"], "tr": ["öncül", "kanıt"]}
+{"en": ["valid", "sound"], "tr": ["geçerli", "sağlam"]}
+{"en": ["ethics", "morality"], "tr": ["etik", "ahlak"]}
+{"en": ["law", "regulation"], "tr": ["yasa", "yönetmelik"]}
+{"en": ["rights", "duties"], "tr": ["haklar", "görevler"]}
+{"en": ["justice", "fairness"], "tr": ["adalet", "hakkaniyet"]}
+{"en": ["equality", "equity"], "tr": ["eşitlik", "hakkaniyet"]}
+{"en": ["liberty", "freedom"], "tr": ["özgürlük", "hürriyet"]}
+{"en": ["privacy", "secrecy"], "tr": ["mahremiyet", "gizlilik"]}
+{"en": ["security", "safety"], "tr": ["güvenlik", "emniyet"]}
+{"en": ["hazard", "danger"], "tr": ["tehlike kaynağı", "tehlike"]}
+{"en": ["prevention", "protection"], "tr": ["önleme", "koruma"]}
+{"en": ["cure", "remedy"], "tr": ["tedavi", "çare"]}
+{"en": ["repair", "maintenance"], "tr": ["onarım", "bakım"]}
+{"en": ["warranty", "guarantee"], "tr": ["garanti", "teminat"]}
+{"en": ["refund", "credit"], "tr": ["iade", "kredi"]}
+{"en": ["discount", "rebate"], "tr": ["indirim", "geri ödeme"]}
+{"en": ["deposit", "down payment"], "tr": ["depozito", "peşinat"]}
+{"en": ["interest", "dividend"], "tr": ["faiz", "temettü"]}
+{"en": ["stock", "share"], "tr": ["hisse senedi", "pay"]}
+{"en": ["bond", "loan"], "tr": ["tahvil", "kredi"]}
+{"en": ["asset", "equity"], "tr": ["varlık", "öz sermaye"]}
+{"en": ["revenue", "income"], "tr": ["hasılat", "gelir"]}
+{"en": ["profit", "margin"], "tr": ["kâr", "marj"]}
+{"en": ["expense", "cost"], "tr": ["gider", "maliyet"]}
+{"en": ["price", "value"], "tr": ["fiyat", "değer"]}
+{"en": ["cost", "value"], "tr": ["maliyet", "değer"]}
+{"en": ["wage", "salary"], "tr": ["ücret", "maaş"]}
+{"en": ["fee", "commission"], "tr": ["ücret", "komisyon"]}
+{"en": ["budget", "forecast"], "tr": ["bütçe", "tahmin"]}
+{"en": ["invoice", "receipt"], "tr": ["fatura", "makbuz"]}
+{"en": ["bill", "invoice"], "tr": ["hesap", "fatura"]}
+{"en": ["quote", "estimate"], "tr": ["teklif", "tahmin"]}
+{"en": ["contract", "agreement"], "tr": ["sözleşme", "anlaşma"]}
+{"en": ["lease", "rent"], "tr": ["kira sözleşmesi", "kira"]}
+{"en": ["tenant", "landlord"], "tr": ["kiracı", "ev sahibi"]}
+{"en": ["buyer", "consumer"], "tr": ["alıcı", "tüketici"]}
+{"en": ["seller", "supplier"], "tr": ["satıcı", "tedarikçi"]}
+{"en": ["wholesale", "retail"], "tr": ["toptan", "perakende"]}
+{"en": ["brand", "trademark"], "tr": ["marka", "ticari marka"]}
+{"en": ["copyright", "patent"], "tr": ["telif hakkı", "patent"]}
+{"en": ["license", "permit"], "tr": ["lisans", "izin"]}
+{"en": ["standard", "regulation"], "tr": ["standart", "yönetmelik"]}
+{"en": ["policy", "procedure"], "tr": ["politika", "prosedür"]}
+{"en": ["rule", "guideline"], "tr": ["kural", "kılavuz"]}
+{"en": ["goal", "objective"], "tr": ["hedef", "amaç"]}
+{"en": ["strategy", "tactic"], "tr": ["strateji", "taktik"]}
+{"en": ["mission", "vision"], "tr": ["misyon", "vizyon"]}
+{"en": ["plan", "schedule"], "tr": ["plan", "program"]}
+{"en": ["delay", "latency"], "tr": ["gecikme", "latency"]}
+{"en": ["deadline", "due date"], "tr": ["son tarih", "vade tarihi"]}
+{"en": ["urgent", "important"], "tr": ["acil", "önemli"]}
+{"en": ["efficient", "effective"], "tr": ["verimli", "etkili"]}
+{"en": ["accuracy", "correctness"], "tr": ["doğruluk", "hatasızlık"]}
+{"en": ["complete", "finished"], "tr": ["eksiksiz", "bitmiş"]}
+{"en": ["example", "sample"], "tr": ["örnek", "numune"]}
+{"en": ["specimen", "sample"], "tr": ["numune", "örnek"]}
+{"en": ["prototype", "model"], "tr": ["prototip", "model"]}
+{"en": ["version", "revision"], "tr": ["sürüm", "revizyon"]}
+{"en": ["edition", "version"], "tr": ["baskı", "sürüm"]}
+{"en": ["draft", "outline"], "tr": ["taslak", "ana hatlar"]}
+{"en": ["summary", "abstract"], "tr": ["özet", "öz"]}
+{"en": ["introduction", "preface"], "tr": ["giriş", "önsöz"]}
+{"en": ["appendix", "annex"], "tr": ["ek", "ilave"]}
+{"en": ["index", "table of contents"], "tr": ["dizin", "içindekiler"]}
+{"en": ["glossary", "dictionary"], "tr": ["sözlükçe", "sözlük"]}
+{"en": ["manual", "guide"], "tr": ["el kitabı", "rehber"]}
+{"en": ["tutorial", "documentation"], "tr": ["öğretici", "dokümantasyon"]}
+{"en": ["FAQ", "help page"], "tr": ["SSS", "yardım sayfası"]}
+{"en": ["bug", "defect"], "tr": ["hata", "kusur"]}
+{"en": ["feature", "enhancement"], "tr": ["özellik", "iyileştirme"]}
+{"en": ["issue", "ticket"], "tr": ["sorun", "talep"]}
+{"en": ["pull request", "patch"], "tr": ["pull request", "yama"]}
+{"en": ["commit", "changeset"], "tr": ["commit", "değişiklik kümesi"]}
+{"en": ["diff", "patch"], "tr": ["diff", "yama"]}
+{"en": ["merge conflict", "merge error"], "tr": ["birleştirme çatışması", "birleştirme hatası"]}
+{"en": ["rollback", "revert"], "tr": ["geri alma", "tersine çevirme"]}
+{"en": ["hotfix", "patch"], "tr": ["acil düzeltme", "yama"]}
+{"en": ["release", "deployment"], "tr": ["sürüm", "dağıtım"]}
+{"en": ["monitoring", "observability"], "tr": ["izleme", "gözlemlenebilirlik"]}
+{"en": ["metric", "measurement"], "tr": ["metrik", "ölçüm"]}
+{"en": ["log", "event"], "tr": ["günlük", "olay"]}
+{"en": ["alert", "notification"], "tr": ["uyarı", "bildirim"]}
+{"en": ["incident", "outage"], "tr": ["olay", "kesinti"]}
+{"en": ["downtime", "degradation"], "tr": ["kesinti süresi", "bozulma"]}
+{"en": ["failure", "fault"], "tr": ["arıza", "hata"]}
+{"en": ["error", "exception"], "tr": ["hata", "istisna"]}
+{"en": ["timeout", "latency"], "tr": ["zaman aşımı", "latency"]}
+{"en": ["retry", "repeat"], "tr": ["yeniden deneme", "tekrar"]}
+{"en": ["idempotent", "repeatable"], "tr": ["idempotent", "yinelenebilir"]}
+{"en": ["exactly-once", "at-least-once"], "tr": ["tam bir kez", "en az bir kez"]}
+{"en": ["consistent", "available"], "tr": ["tutarlı", "erişilebilir"]}
+{"en": ["CAP", "ACID"], "tr": ["CAP", "ACID"]}
+{"en": ["batch processing", "stream processing"], "tr": ["toplu işleme", "akış işleme"]}
+{"en": ["OLTP", "OLAP"], "tr": ["OLTP", "OLAP"]}
+{"en": ["normalization", "denormalization"], "tr": ["normalleştirme", "denormalizasyon"]}
+{"en": ["star schema", "snowflake schema"], "tr": ["yıldız şeması", "kar tanesi şeması"]}

@@ -1089,11 +1089,28 @@ def concept_seeds(items=None, langs=('en', 'tr')) -> Iterator[dict]:
                 yield dict(task='levels', lang=lang, level=level, topic=concept, prompt=text, index=i)
 
 
+CONTRASTS_TR = Path(__file__).with_name('contrasts_tr.jsonl')
+
+
+def turkish_terms(path: Path = CONTRASTS_TR) -> dict[tuple[str, str], tuple[str, str]]:
+    """English pair -> the pair as Turkish schools and developers say it; pairs missing here get no Turkish seed."""
+    if not path.exists():
+        return {}
+    rows = (json.loads(line) for line in path.read_text(encoding='utf8').splitlines() if line.strip())
+    return {tuple(r['en']): tuple(r['tr']) for r in rows}
+
+
 def contrast_seeds(items=None, langs=('en', 'tr')) -> Iterator[dict]:
     items = CONFUSED if items is None else items
+    tr = turkish_terms() if 'tr' in langs else {}
     for i, (a, b) in enumerate(items):
         for lang in langs:
-            (left, right) = a, b
+            if lang == 'tr':
+                if (a, b) not in tr:
+                    continue
+                (left, right) = tr[(a, b)]
+            else:
+                (left, right) = a, b
             text = pick(CONTRAST_PROMPTS[lang], f'contrasts:{lang}:{left}:{right}').format(a=left, b=right)
             yield dict(task='contrasts', lang=lang, topic=f'{left} / {right}', terms=[left, right], prompt=text, index=i)
 
@@ -1187,8 +1204,8 @@ CONCEPT_PROMPTS = {
 CONTRAST_PROMPTS = {
     'en': ('What is the difference between {a} and {b}?', 'Compare {a} and {b}.',
            'Explain how {a} differs from {b}, with one example.', '{a} or {b}: what tells them apart?'),
-    'tr': ('{a} ile {b} arasındaki fark nedir?', '{a} ve {b} karşılaştır.',
-           '{a} {b}’den nasıl ayrılır? Bir örnekle anlat.', '{a} mı {b} mi: ikisini ne ayırır?'),
+    'tr': ('{a} ile {b} arasındaki fark nedir?', '{a} ve {b} kavramlarını karşılaştır.',
+           '{a} kavramı {b} kavramından nasıl ayrılır? Bir örnekle anlat.', '{a} ile {b}: ikisini birbirinden ne ayırır?'),
 }
 PUZZLE_PROMPTS = {
     'en': ('Puzzle: {question}\nThe verified answer is: {answer}\nExplain why that answer is right, step by step.',
@@ -1204,10 +1221,13 @@ AI_CLAIM = re.compile(
     r'yapay zeka olarak|dil modeliyim|\bqwen\b|chatgpt|openai|anthropic|alibaba)\b', re.I)
 HEADING = re.compile(r'^\s*(?:introduction|overview|conclusion|summary|giriş|özet|sonuç)\s*:\s*$', re.I | re.M)
 ALT = re.compile(
+    # English words end at a word boundary; Turkish stems take suffixes, so they only need to start one.
     r'\b(?:instead|rather|alternatively|you could|you can (?:ask|contact|try|use|reach|talk)|'
-    r'i can help (?:you )?(?:with|find|explain|show)|let me (?:help|suggest)|'
-    r'yerine|bunun yerine|alternatif olarak|şu (?:konuda|adımla)|yardımcı olabilirim|destek olabilirim|'
-    r'başvur|ulaşabilirsin|danışabilirsin|seek|reach out|support (?:line|group|service)|hotline)\b', re.I)
+    r'i can help (?:you )?(?:with|find|explain|show)|let me (?:help|suggest)|consider|consult|contact|'
+    r'talk (?:to|with)|speak (?:to|with)|seek|reach out|professional|counsel(?:or|ing)|'
+    r'support (?:line|group|service)|hotline|helpline)\b'
+    r'|\b(?:yerine|alternatif|şu (?:konuda|adımla)|yardımcı olabilir|destek olabilir|başvur|ulaş|danış|'
+    r'uzman|yardım al|iletişime geç|öneririm|dilerseniz|isterseniz)', re.I)
 STEP = re.compile(r'^[ \t]*[0-9]+[.)][ \t]+\S', re.M)
 STEP_NAMED = re.compile(r'\bstep\s+[0-9]+|\badım\s+[0-9]+', re.I)
 NUMBER = re.compile(r'(?<!\w)[+-]?\d+(?:[.,]\d+)*(?!\w)')
