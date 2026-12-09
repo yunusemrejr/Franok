@@ -1,4 +1,5 @@
-"""Franok 0.8: gated-delta and sliding-window layers with attention sinks, VaultMemory, Multi-LoRA FFN, exact n-gram recall, Plan and Sense."""
+"""Franok Echo: gated-delta and sliding-window layers with attention sinks, exact n-gram recall, Sense, Plan (0.7, 0.8) or Helm (2),
+and in 0.8 VaultMemory and a Multi-LoRA FFN."""
 
 from dataclasses import asdict, dataclass, fields
 import math
@@ -33,6 +34,8 @@ PLAN_CLASSES = {
 }
 PLAN_HEADS = tuple(PLAN_CLASSES)
 PICK_CLASSES = ("none", "label", "value", "topic")
+HELM_EXTRA_CLASSES = {"level": ("simple", "standard", "technical"), "reasoning": ("direct", "stepwise")}  # Helm turn heads after the 0.7 five
+MODE_CLASSES = ("prose", "code", "math", "list")  # Helm mode head: the mode of the token being predicted
 
 
 @dataclass(frozen=True)
@@ -72,6 +75,8 @@ class Config:
     lora_rank: int = 16
     lora_alpha: float = 16.0
     lora_names: tuple = ()  # 0.8 uses ("general", "reason", "memory", "turkish")
+    helm: bool = False  # Helm (franok/helm.py) replaces Plan; it reads the stream after plan_layer
+    helm_gate: bool = True  # Helm also gates the SwiGLU hidden units of the blocks above plan_layer
 
     def __post_init__(self):
         if len(self.kinds) != self.layers or set(self.kinds) - {"G", "S"}:
@@ -91,6 +96,8 @@ class Config:
             raise ValueError("sense_width must be >= 0 and sense_tokens >= 1")
         if self.sink_tokens < 0:
             raise ValueError("sink_tokens must be >= 0")
+        if self.helm and self.plan_layer == -1:
+            raise ValueError("helm needs plan_layer >= 0: it reads the stream after that block")
         if not set(self.vault_layers) <= set(range(self.layers)):
             raise ValueError(f"vault_layers {self.vault_layers} outside 0..{self.layers - 1}")
         if self.vault_layers:
@@ -133,15 +140,34 @@ class Config:
         defaults.update(overrides)
         return cls(**defaults)
 
+    @classmethod
+    def v2(cls, **overrides):
+        """Franok 2: the 0.8 backbone with Helm in place of Plan, and without Vault and the LoRA bank."""
+        return cls.v8(**{**dict(vault_layers=(), lora_adapters=0, lora_names=(), helm=True), **overrides})
+
     @property
     def plan_classes(self):
         return sum(self.plan_heads)
 
+    @property
+    def helm_heads(self):
+        """Class counts of the Helm turn heads: the five Plan heads, then level and reasoning."""
+        return tuple(self.plan_heads) + tuple(len(classes) for classes in HELM_EXTRA_CLASSES.values())
+
+    @property
+    def register_size(self):
+        """Width of the Helm register: every turn class, then the mode classes."""
+        return sum(self.helm_heads) + len(MODE_CLASSES)
+
     @classmethod
     def from_dict(cls, d):
+        """Also reads the exported manifest form of Helm, {"turn_heads": ..., "mode": ..., "gate": bool}."""
         unknown = set(d) - {f.name for f in fields(cls)}
         if unknown:
             raise ValueError(f"unknown config keys {sorted(unknown)}")
+        d = dict(d)
+        if isinstance(d.get("helm"), dict):
+            d["helm_gate"], d["helm"] = d["helm"]["gate"], True
         return cls(**{k: tuple(v) if isinstance(v, list) else v for k, v in d.items()})
 
     def to_dict(self):
@@ -723,7 +749,8 @@ class SwiGLU(nn.Module):
     def lora_down_B(self):
         return None if self.lora is None else self.lora.down_B
 
-    def forward(self, u, lora_weights=None):
+    def forward(self, u, lora_weights=None, hidden_gate=None):
+        """hidden_gate [..., ffn]: Helm's multiplicative gate on the hidden units, applied before the down projection."""
         gate = self.w_gate(u)
         up = self.w_up(u)
         if self.lora is not None and lora_weights is not None:
@@ -731,8 +758,13 @@ class SwiGLU(nn.Module):
             if w is not None:
                 d_gate, d_up = self.lora.up(u, w).chunk(2, dim=-1)
                 hidden = F.silu(gate + d_gate) * (up + d_up)
+                if hidden_gate is not None:
+                    hidden = hidden * hidden_gate
                 return self.w_down(hidden) + self.lora.down(hidden, w)
-        return self.w_down(F.silu(gate) * up)
+        hidden = F.silu(gate) * up
+        if hidden_gate is not None:
+            hidden = hidden * hidden_gate
+        return self.w_down(hidden)
 
 
 class Block(nn.Module):
@@ -747,13 +779,13 @@ class Block(nn.Module):
         self.norm2 = nn.RMSNorm(c.width, eps=1e-5)
         self.ffn = SwiGLU(c)
 
-    def forward(self, x, matches, fast, lora_weights=None):
+    def forward(self, x, matches, fast, lora_weights=None, hidden_gate=None):
         x = x + self.mixer(self.norm1(x), fast)
         if self.vault is not None:
             x = x + self.vault(self.vault_norm(x))
         if self.recall is not None:
             x = x + self.recall(self.norm_e(x), matches)
-        return x + self.ffn(self.norm2(x), lora_weights)
+        return x + self.ffn(self.norm2(x), lora_weights, hidden_gate)
 
     def init_state(self, batch, device):
         st = {
@@ -764,13 +796,13 @@ class Block(nn.Module):
             st["vault"] = self.vault.init_state(batch, device)
         return st
 
-    def step(self, x, st, tokens, position, lora_weights=None):
+    def step(self, x, st, tokens, position, lora_weights=None, hidden_gate=None):
         x = x + self.mixer.step(self.norm1(x), st["mixer"], position)
         if self.vault is not None:
             x = x + self.vault.step(self.vault_norm(x), st["vault"])
         if self.recall is not None:
             x = x + self.recall.step(self.norm_e(x), st["recall"], tokens)
-        return x + self.ffn(self.norm2(x), lora_weights)
+        return x + self.ffn(self.norm2(x), lora_weights, hidden_gate)
 
 
 def last_position(flag):
@@ -830,6 +862,10 @@ class Plan(nn.Module):
         if c.plan_pick:
             self.pick_norm = nn.RMSNorm(c.width, eps=1e-5)
             self.pick = nn.Linear(c.width, c.plan_pick)
+
+    def couplings(self):
+        """The linear maps from the register into the stream, zero at initialisation."""
+        return list(self.steer.values())
 
     def logits(self, h, m):
         """Head logits {name: [..., K]} from the residual h and the turn mean m, both [..., width]."""
@@ -1083,22 +1119,33 @@ class Model(nn.Module):
                     residual = name.endswith(("w_o", "w_eo", "w_down"))
                     nn.init.normal_(m.weight, std=0.02 / math.sqrt(2 * c.layers) if residual else 0.02)
         # built after the 0.6 initialisation so that it draws the same numbers as Franok 0.6
-        self.plan = Plan(c) if c.plan_layer >= 0 else None
+        self.plan = Plan(c) if c.plan_layer >= 0 and not c.helm else None
+        if c.helm:
+            from franok.helm import Helm  # franok.helm builds on this module's helpers
+
+            self.helm = Helm(c)
+        else:
+            self.helm = None
         self.sense = Sense(c, self.embed) if c.sense_width else None
-        for module in (self.plan, self.sense):
+        for module in (self.circuit, self.sense):
             for m in module.modules() if module is not None else ():
                 if isinstance(m, nn.Linear):
                     nn.init.normal_(m.weight, std=0.02)
                     if m.bias is not None:
                         nn.init.zeros_(m.bias)
-        if self.plan is not None:
-            for steer in self.plan.steer.values():
-                nn.init.zeros_(steer.weight)
+        if self.circuit is not None:
+            for coupling in self.circuit.couplings():
+                nn.init.zeros_(coupling.weight)
+
+    @property
+    def circuit(self):
+        """The decision circuit that steers the upper blocks: Helm, Plan, or None."""
+        return self.helm if self.helm is not None else self.plan
 
     @property
     def split(self):
-        """Blocks run before the Plan reads the stream: those up to and including plan_layer."""
-        return self.c.plan_layer + 1 if self.plan is not None else len(self.blocks)
+        """Blocks run before the Plan or Helm reads the stream: those up to and including plan_layer."""
+        return self.c.plan_layer + 1 if self.circuit is not None else len(self.blocks)
 
     def lower(self, ids, lora_weights=None):
         """Embedding and the blocks up to the Plan layer: (x, matches, fast), the input of upper()."""
@@ -1113,21 +1160,24 @@ class Model(nn.Module):
         return x, matches, fast
 
     def upper(self, x, ids, matches, fast, plan_labels=None, gold_mix=0.0, return_plan=False, force=None, steering=True, lora_weights=None):
-        """Plan and the steered blocks above it, then the logits (and the head logits [B, T, K] per head if return_plan)."""
-        plan = None
-        if self.plan is None:
+        """Plan or Helm and the steered blocks above it, then the logits (and the head logits [B, T, K] per head if return_plan)."""
+        circuit, heads = self.circuit, None
+        if circuit is None:
             if return_plan or force or gold_mix or plan_labels is not None:
                 raise ValueError("this model has no Plan circuit (plan_layer = -1)")
             register = None
         else:
-            plan, register = self.plan(x, ids, plan_labels, gold_mix, force)
+            heads, register = circuit(x, ids, plan_labels, gold_mix, force)
             register = register if steering else None
         for i in range(self.split, len(self.blocks)):
+            extra = {}  # keyword only when set: checkpoint_blocks (training/eighth) wraps Block.forward with a fixed positional signature
             if register is not None:
-                x = x + self.plan.steer[str(i)](register)
-            x = self.blocks[i](x, matches, fast, lora_weights)
+                x = x + circuit.steer[str(i)](register)
+                if self.helm is not None and self.helm.gate:
+                    extra["hidden_gate"] = self.helm.hidden_gate(i, register)
+            x = self.blocks[i](x, matches, fast, lora_weights, **extra)
         logits = F.linear(self.norm(x), self.embed.weight)
-        return (logits, plan) if return_plan else logits
+        return (logits, heads) if return_plan else logits
 
     def forward(self, ids, plan_labels=None, gold_mix=0.0, return_plan=False, force=None, steering=True, lora_weights=None):
         """ids [B, T] -> logits [B, T, vocab].
@@ -1137,6 +1187,9 @@ class Model(nn.Module):
         head's register segment at every ASSISTANT token. return_plan also returns the head logits {head: [B, T, K]} and "pick" [B, T, plan_pick]; only the
         ASSISTANT positions are part of the contract. steering=False leaves the register out: the 0.6 network above the Plan.
         lora_weights [K], [B, K], or [B, T, K] activates the Multi-LoRA FFN bank when lora_adapters > 0.
+
+        With Helm (config.helm) plan_labels is [B, T, 8]: the seven turn heads, then the mode of the next token; return_plan also holds
+        "mode" [B, T, 4]; force may name "mode", which applies at every reply token. See franok/helm.py.
         """
         x, matches, fast = self.lower(ids, lora_weights)
         return self.upper(x, ids, matches, fast, plan_labels, gold_mix, return_plan, force, steering, lora_weights)
@@ -1146,7 +1199,7 @@ class Model(nn.Module):
         return State(
             0,
             [block.init_state(batch, device) for block in self.blocks],
-            self.plan.init_state(batch, device) if self.plan is not None else None,
+            self.circuit.init_state(batch, device) if self.circuit is not None else None,
         )
 
     @torch.no_grad()
@@ -1157,24 +1210,28 @@ class Model(nn.Module):
 
         force {head: class or per-row list (None = keep)} overrides that head's register segment on rows whose token is ASSISTANT.
         """
-        if force and self.plan is None:
+        circuit = self.circuit
+        if force and circuit is None:
             raise ValueError("this model has no Plan circuit (plan_layer = -1)")
         x = self.embed(token_ids)
         register = None
         for i, (block, st) in enumerate(zip(self.blocks, state.layers)):
-            if self.plan is not None and i == self.split:
-                register = self.plan.step(x, token_ids, state.plan, force)
+            if circuit is not None and i == self.split:
+                register = circuit.step(x, token_ids, state.plan, force)
+            extra = {}
             if register is not None:
-                x = x + self.plan.steer[str(i)](register)
-            x = block.step(x, st, token_ids, state.position, lora_weights)
+                x = x + circuit.steer[str(i)](register)
+                if self.helm is not None and self.helm.gate:
+                    extra["hidden_gate"] = self.helm.hidden_gate(i, register)
+            x = block.step(x, st, token_ids, state.position, lora_weights, **extra)
         state.position += 1
         return F.linear(self.norm(x), self.embed.weight), state
 
     def read_plan(self, state):
-        """Plan of the last ASSISTANT token per row: None, or {"own": {head: probabilities}, "register": {head: probabilities}, "active": bool}."""
-        if self.plan is None:
+        """Plan or Helm of the last ASSISTANT token per row: None, or {"own": {head: probabilities}, "register": {head: probabilities}, "active": bool}."""
+        if self.circuit is None:
             raise ValueError("this model has no Plan circuit (plan_layer = -1)")
-        return self.plan.read(state.plan)
+        return self.circuit.read(state.plan)
 
     def echo_attention(self, state):
         """Echo attention of the last step: {layer: [per row {"slots": {slot: (position, weights per head)}, "null": weights per head}]}."""
