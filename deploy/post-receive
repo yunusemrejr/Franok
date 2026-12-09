@@ -9,7 +9,13 @@ while read -r _ rev ref; do
   trap 'rm -rf -- "$stage"' EXIT
   git archive "$rev" web | tar -x -C "$stage" --strip-components=1
   for file in index.html franok.wasm tokenizer.json release.json; do test -s "$stage/$file"; done
-  if [[ -e $stage/model-q4.json ]]; then
+  if [[ -d $stage/v2 && -d $stage/v2-logic ]]; then
+    for file in franok-relaxed.wasm franok-threads.wasm franok-relaxed-threads.wasm threads.mjs installer.json \
+      v2/model-q4.json v2/model-q8.json v2/model-f16.json v2/tokenizer.json \
+      v2-logic/model-q4.json v2-logic/model-q8.json v2-logic/model-f16.json v2-logic/tokenizer.json; do
+      test -s "$stage/$file"
+    done
+  elif [[ -e $stage/model-q4.json ]]; then
     for file in franok-relaxed.wasm franok-threads.wasm franok-relaxed-threads.wasm threads.mjs model-q4.json model-q8.json model-f32.json installer.json; do
       test -s "$stage/$file"
     done

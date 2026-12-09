@@ -194,14 +194,15 @@ check_post_receive_v2() {
   local hook=$root/deploy/post-receive active
   [[ -f $hook ]] || { printf 'NOTE: missing %s\n' "$hook"; return 1; }
   active=$(sed -E 's/[[:space:]]*#.*$//' "$hook" | grep -Ev '^[[:space:]]*$' || true)
-  if grep -Eq '(^|[^!])model-f32\.json' <<<"$active" && ! grep -Eq '![[:space:]]*-[ef][[:space:]].*model-f32\.json' <<<"$active"; then
-    printf 'NOTE: deploy/post-receive still hard-requires 0.8 model-f32.json; update it for 2.0.0 (v2/v2-logic or release.json-driven verification) before running --publish site.\n'
-    return 1
-  fi
   if grep -Eq '(^|[^[:alnum:]_-])v2/' <<<"$active" && grep -Eq '(^|[^[:alnum:]_-])v2-logic([^[:alnum:]_]|$)' <<<"$active"; then
+    # Allow legacy 0.8 model-f32.json only inside a separate fallback elif branch, never required for 2.0.0.
+    if grep -Eq 'model-f32\.json' <<<"$active" && ! grep -Eq '^[[:space:]]*elif\b' <<<"$active"; then
+      printf 'NOTE: deploy/post-receive still hard-requires 0.8 model-f32.json alongside v2; isolate 0.8 checks in an elif fallback before --publish site.\n'
+      return 1
+    fi
     return 0
   fi
-  if grep -Eq 'release\.json' <<<"$active" && grep -Eq '\b(python3?|jq|node|php)\b' <<<"$active"; then
+  if grep -Eq 'release\.json' <<<"$active" && grep -Eq '\b(python3?|jq|node|php)\b' <<<"$active" && ! grep -Eq '(^|[^!])model-f32\.json' <<<"$active"; then
     return 0
   fi
   printf 'NOTE: deploy/post-receive does not verify 2.0.0 model paths (v2/ and v2-logic) or release.json-driven manifests; update it before running --publish site.\n'
