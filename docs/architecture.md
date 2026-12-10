@@ -109,6 +109,18 @@ The [training guide](training.md) gives the objectives, sampling and commands, a
 
 A control run uses the same rows and the same schedule with the register kept out of the network. Helm stays in a model only if it beats this control on the evaluation suite. The control scores 53 of 200 on the evaluation suite against 61 for Franok 2 Q4; for that evaluation its steering and gate tensors are zeroed.
 
+## Around the network
+
+A 49-million-parameter model knows less than a reference book and slips on arithmetic it was never drilled on. Franok 2.1 puts a deterministic layer around the network, in `web/mind/`, that the browser app and the Ubuntu app share. It runs in JavaScript in the page and decides, for each message, what the network should do and what it should not be trusted with.
+
+1. **Read the message.** Words such as "step by step", "in one sentence", "simpler" or "as a list" set the matching Helm heads directly, so the plan follows what you asked for rather than what the heads guess.
+2. **Answer exactly where it can.** Solvers for arithmetic, fractions, percentages, units, equations, derivatives and limits, sequences, probability, dates and common word problems, plus a small evaluator for Python snippets, answer before the weights are even loaded. They return a worked answer only when they read the whole question; anything uncertain goes to the model.
+3. **Look facts up.** Tables of countries, elements, the Solar System, books and works, history, science and computer-science facts, and corrections for well-known false premises answer direct questions, in English and Turkish, including follow-ups such as "And its atomic number?". Questions about you that you never answered, and outcomes that have not happened yet, get a plain "I can't know that".
+4. **Ground the model.** When a question needs an explanation, matching notes from a 150-note table go in front of the question. While the model writes, the decoder nudges it to copy whole sentences from those notes from their start, and to stop once it has, so it does not splice its own words onto half a fact.
+5. **Check the reply.** Repetition loops are cut where they begin, unfinished sentences and unclosed code are tidied, and a reply that restates the question or drops the grounding fact is retried or replaced by the fact itself. A reply the checks still doubt carries an "Unsure, check this" line.
+
+The margin beside each reply says which path answered: solved exactly, built-in facts, built-in notes, or the model alone.
+
 ## What is different about Franok
 
 - **Built from zero, then grown.** Its own tokenizer, trainer and WebAssembly runtime. The 0.6 weights started random, and every later version continues from them; no pretrained model from elsewhere sits underneath. Franok 2 learns from text that a larger open model (Qwen3-4B-Instruct-2507, Apache 2.0) wrote for it, and from nothing of that model's weights.

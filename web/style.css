@@ -94,6 +94,8 @@ body.menu #sidebar { visibility: visible; transform: translateX(0); }
 #starts .mini { display: none; }
 .message { display: grid; grid-template-columns: 10.5rem minmax(0,44rem); gap: 1.5rem; padding: 12px 0; scroll-margin-top: 12px; }
 .message .margin { min-width: 0; color: var(--ink-soft); font-size: 13px; }
+.message .grounds { margin: 6px 0 0; line-height: 1.35; overflow-wrap: anywhere; }
+.message .grounds b { font-weight: 600; color: var(--danger); }
 .message.user { padding-top: 28px; }
 .message.user .body { font: 600 1.2rem/1.38 var(--ui); white-space: pre-wrap; overflow-wrap: anywhere; }
 .message.assistant .body { max-width: 62ch; font: 400 1.16rem/1.62 var(--read); overflow-wrap: anywhere; }

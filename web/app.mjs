@@ -1,12 +1,14 @@
 import { blot } from './blot.mjs';
 import { signature } from './signature.mjs';
-import { languageNotice, pointsAtOtherLanguage } from './language.mjs';
-import { calculate } from './calculator.mjs';
+import { pointsAtOtherLanguage } from './language.mjs';
 import { bindDiagram } from './diagram.mjs';
 import { buildPrompt, retrieve, recallMessage, excerpt } from './session.mjs';
 import { renderReply } from './reply.mjs';
 import { readPlan, planBars, bars, picked, note, keys, icon } from './planview.mjs';
-import { MAKERS, build, render as renderMade, describe, wholeWords } from './make.mjs';
+import { render as renderMade, wholeWords } from './make.mjs';
+import { respond, consult, loadKnowledge } from './mind/mind.mjs';
+import { guessLanguage } from './mind/text.mjs';
+import { act, holdable } from './mind/tools.mjs';
 import { createMeaningSearch, senseIds } from './semantic.mjs';
 import { Tokenizer } from './tokenizer.mjs';
 import { defaults, settings, releaseModels, resolveModel, availableFormats, weightFormat } from './config.mjs';
@@ -187,6 +189,13 @@ function tokenizer() {
   }).catch((error) => { tokenizerPromise = null; throw error; });
   return tokenizerPromise;
 }
+// The built-in facts and notes, fetched once, the first time a reply needs them.
+let knowledgePromise;
+const knowledge = () => knowledgePromise ??= loadKnowledge(async (name) => {
+  const r = await fetch('./mind/knowledge/' + name + '.json');
+  if (!r.ok) throw Error('Missing knowledge table ' + name + '.');
+  return r.json();
+}).catch((error) => { knowledgePromise = null; throw error; });
 function status(session, text) {
   if (job?.session === session) job.status = text;
   if (session === current && text) $('status').textContent = text;
@@ -244,7 +253,7 @@ function highlight(i) {
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'start' });
 }
-const labels = { calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
+const labels = { solve: 'Solved exactly', know: 'Built-in facts', calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
 const author = (turn) => (Object.hasOwn(labels, turn.tool) ? labels[turn.tool] : labels[turn.role]) || 'Franok';
 // The message as the tokens the model read, so the Pick tags can be laid over its words.
 function split(text) {
@@ -256,10 +265,24 @@ function showTelemetry(box, plan) {
   const parts = [];
   if (plan.lora?.length) parts.push('LoRA ' + plan.lora.map((a) => a.name + ' ' + a.weight.toFixed(2)).join(', '));
   if (plan.vault?.chunks) parts.push('Vault ' + plan.vault.chunks + ' chunks');
+  const checked = (plan.checks || []).map(checkWord).filter(Boolean);
+  if (checked.length) parts.push('Checked: ' + [...new Set(checked)].join(', '));
   let line = box.querySelector('[data-telemetry]');
   if (!parts.length) { line?.remove(); return; }
   if (!line) { line = document.createElement('p'); line.dataset.telemetry = ''; box.append(line); }
   line.textContent = parts.join(' · ');
+}
+// What the reply check did, as the margin says it.
+const CHECK_WORDS = { 'removed repetition': 'removed a repeated sentence', 'removed unfinished sentence': 'cut an unfinished sentence',
+  'used the built-in fact': 'replaced the reply with the built-in fact', 'closed code': 'closed the code block',
+  'flagged: off topic': 'may not answer the question', 'flagged: tautology': 'repeats the question', 'flagged: language': 'wrong language',
+  'flagged: empty': 'empty reply', 'flagged: dropped fact': 'left out the fact it read' };
+const checkWord = (c) => CHECK_WORDS[c] ?? null;
+function groundLine(t) {
+  const line = document.createElement('p'); line.className = 'grounds';
+  if (t.grounds?.length) line.textContent = (t.route === 'ground-fact' ? 'Read a built-in fact: ' : 'Read built-in notes: ') + t.grounds.join(', ');
+  if (t.unsure) { const mark = document.createElement('b'); mark.textContent = 'Unsure, check this.'; line.append(t.grounds?.length ? ' ' : '', mark); }
+  return line;
 }
 function planNote(plan) {
   const box = note(plan, planNames, current.lang);
@@ -267,7 +290,7 @@ function planNote(plan) {
   return box;
 }
 function writeBody(body, turn, live) {
-  const short = turn.tool === 'calculator' || (turn.plan?.format === 'value' && !live);
+  const short = turn.tool === 'calculator' || (turn.tool === 'solve' && !turn.text.includes('\n')) || (turn.plan?.format === 'value' && !live);
   renderReply(body, turn.text, { echoes: (turn.echoes || []).filter((e) => current.turns[e.turn]), freshFrom: live ? turn.fresh : undefined,
     live, figure: short, source: turn.source, onEcho: highlight });
 }
@@ -288,6 +311,7 @@ function message(t, index) {
   } else {
     if (t.plan) margin.append(planNote(t.plan));
     else if (t.tool) margin.append(labels[t.tool]);
+    if (t.grounds?.length || t.unsure) margin.append(groundLine(t));
     if (!t.made) writeBody(body, t, false);
   }
   item.append(margin, body);
@@ -403,16 +427,6 @@ function promptMap(ids, turns) {
   }
   return positions;
 }
-// What the app does when the model decides not to write: the exact calculator, the language notice, or a maker.
-function act(plan, text, lang) {
-  if (plan?.lowConfidence) return null;
-  if (plan?.decision === 'compute') { const result = calculate(text, lang); return result && { text: result.text, source: result.expression, tool: 'calculator' }; }
-  if (plan?.decision === 'language') return { text: languageNotice[lang], tool: 'language' };
-  if (!MAKERS.includes(plan?.decision)) return null;
-  const { pieces } = split(text);
-  const made = build(plan.decision, { text, lang, pieces, pick: tags(plan, pieces) || pieces.map(() => 'none'), tone: plan.tone });
-  return made && { made, text: describe(made, lang), tool: plan.decision };
-}
 const classIndex = (head, name) => planNames?.[head]?.indexOf(name) ?? -1;
 // A design gets one line written by the language model itself, streamed onto the sheet.
 async function writeLine(session, answer, config) {
@@ -432,15 +446,24 @@ async function generate(session, answer, config) {
   const run = job = { session, status: 'Preparing your message…' };
   flags(); status(session, run.status);
   try {
-    await tokenizer();
     const transcript = session.turns.slice(0, -1), asked = transcript.at(-1).text;
+    const firstTurn = transcript.length === 1;
+    if (!session.languageChosen && firstTurn) session.lang = guessLanguage(asked) || session.lang;
+    // Exact solvers and sure facts answer before the weights are loaded.
+    const kb = config.calculator ? await knowledge().catch(() => null) : null;
+    const found = consult({ text: asked, lang: session.lang, state: session.mind || {}, config, kb, force: session.force || {}, turns: transcript });
+    if (found.direct) {
+      Object.assign(answer, { text: found.direct.text, tool: found.direct.tool, source: found.direct.source, route: found.direct.route });
+      session.mind = found.direct.state || {};
+      status(session, found.direct.route === 'solve' ? 'Solved exactly.' : 'Answered from built-in facts.');
+      return;
+    }
+    await tokenizer();
     await load((value) => status(session, value));
-    if (!session.languageChosen && transcript.length === 1 && meaning) {
+    if (!session.languageChosen && firstTurn && meaning) {
       try { session.lang = await meaning.language(asked) || session.lang; } catch { /* The session keeps its language. */ }
       if (session === current) strip();
     }
-    const { ids } = buildPrompt(tok, transcript, session.lang, config);
-    if (!Array.isArray(ids) || ids.at(-1) !== 4 || ids.some((id) => !Number.isInteger(id))) throw Error('Could not prepare the conversation.');
     const id = session.id;
     if (!sessionState.has(id)) {
       try {
@@ -455,7 +478,7 @@ async function generate(session, answer, config) {
       }
     }
     if (run.stopped) { status(session, 'Generation stopped.'); return; }
-    const positions = promptMap(ids, transcript.flatMap((turn, i) => turn.text ? [i] : []));
+    let positions = new Map(), promptLength = 0;
     let count = 0, began = 0, nextReadout = 0, frame = 0, painted = 0;
     answer.ids = []; answer.echoes = [];
     const update = () => {
@@ -467,21 +490,18 @@ async function generate(session, answer, config) {
       if (body) writeBody(body, answer, true);
       if (follow) stream.scrollTop = stream.scrollHeight; readout(session);
     };
-    const force = {};
-    for (const head of ['format', 'length', 'level', 'reasoning', 'mode']) { const index = classIndex(head, session.force?.[head]); if (index >= 0) force[head] = index; }
-    const held = config.calculator ? ['compute', ...(pointsAtOtherLanguage(asked) ? ['language'] : []), ...MAKERS].map((name) => classIndex('decision', name)).filter((i) => i >= 0) : [];
-    const ask = { type: 'generate', session: id, ids, maxTokens: config.maxNew, temperature: config.temperature, topP: config.topP, force };
-    const progress = (kind, d) => {
+    const onEvent = (kind, d) => {
+      if (kind === 'prompt') { promptLength = d.ids.length; positions = promptMap(d.ids, transcript.flatMap((turn, i) => turn.text ? [i] : [])); return; }
       if (kind === 'prefill' && !run.stopped) status(session, 'Reading new tokens · ' + d.done + ' / ' + d.total);
-      if (kind !== 'plan' && answer.plan && (d.lora || d.vault)) {
-        if (d.lora) answer.plan.lora = d.lora;
-        if (d.vault) answer.plan.vault = d.vault;
-        const inspector = session === current && $('messages').lastElementChild?.querySelector('.margin .plan');
-        if (inspector?.open) showTelemetry(inspector, answer.plan);
+      if (kind === 'restart') {
+        answer.text = ''; answer.ids = []; answer.echoes = []; painted = 0;
+        if (!run.stopped) status(session, 'Checking the reply and writing it again…');
+        if (!frame) frame = requestAnimationFrame(update);
+        return;
       }
       if (kind === 'plan') {
         answer.plan = readPlan(d, planNames);
-        if (answer.plan) Object.assign(answer.plan, { ...(d.lowConfidence ? { lowConfidence: true } : {}), ...(d.lora ? { lora: d.lora } : {}), ...(d.vault ? { vault: d.vault } : {}) });
+        if (answer.plan && d.lowConfidence) answer.plan.lowConfidence = true;
         if (session !== current || !answer.plan) return;
         const inspector = planNote(answer.plan);
         inspector.blot.live(true); run.blot = inspector.blot;
@@ -500,20 +520,33 @@ async function generate(session, answer, config) {
       if (source !== undefined && d.text.trim()) answer.echoes.push({ start, end: answer.text.length, turn: source });
       count++;
       if (now >= nextReadout) {
-        session.memory = { model: modelKey, position: ids.length + count, speed: count > 1 && now > began ? (count - 1) * 1000 / (now - began) : undefined };
+        session.memory = { model: modelKey, position: promptLength + count, speed: count > 1 && now > began ? (count - 1) * 1000 / (now - began) : undefined };
         nextReadout = now + 120;
       }
       if (!frame) frame = requestAnimationFrame(update);
     };
-    let done, made;
+    let result, done, made;
     try {
       run.generating = true; flags();
-      done = await request(held.length ? { ...ask, hold: { decision: held, min: release.plan?.hold ?? 0.6 } } : ask, 'done', progress);
-      progress('done', done);
-      if (done.reason === 'held') {
-        made = act(answer.plan, asked, session.lang);
-        if (made) Object.assign(answer, made);
-        else { done = await request(ask, 'done', progress); progress('done', done); }
+      result = await respond({
+        text: asked, turns: transcript, lang: session.lang, state: session.mind || {}, force: session.force || {}, config, kb,
+        tok, model: { request }, planNames, session: id, onEvent, holdMin: release.plan?.hold ?? 0.6,
+        holdTools: config.calculator ? holdable(planNames, { language: pointsAtOtherLanguage(asked) }) : [],
+        act: (event, text, lang) => act(event, text, lang, { tok, names: planNames }),
+      });
+      done = result.done || {};
+      session.mind = result.state || {};
+      if (result.route === 'tool') { made = result; Object.assign(answer, { text: result.text, tool: result.tool, source: result.source, ...(result.made ? { made: result.made } : {}) }); }
+      else {
+        // The checked reply replaces the streamed one; echo marks survive only where the text did not change.
+        if (result.text !== answer.text) answer.echoes = answer.echoes.filter((e) => e.end <= result.text.length && result.text.slice(e.start, e.end) === answer.text.slice(e.start, e.end));
+        answer.text = result.text;
+        if (result.route === 'know') answer.tool = 'know';
+        answer.route = result.route;
+        if (result.grounds?.length) answer.grounds = result.grounds;
+        if (result.checks?.length) answer.checks = result.checks;
+        if (result.uncertain) answer.unsure = true;
+        if (answer.plan && answer.checks) answer.plan.checks = answer.checks;
       }
     } finally { if (frame) cancelAnimationFrame(frame); delete answer.fresh; if (!made) update(); }
     sessionState.add(id); run.finishing = true; flags();
@@ -525,7 +558,8 @@ async function generate(session, answer, config) {
       run.finishing = true; flags();
     }
     status(session, made ? (made.tool === 'calculator' ? 'Calculated exactly.' : made.tool === 'language' ? 'Franok writes English and Turkish.' : 'Made locally.')
-      : done.reason === 'stop' ? 'Generation stopped.' : answer.text ? 'Ready.' : 'Franok ended its reply without text.');
+      : done.reason === 'stop' ? 'Generation stopped.' : !answer.text ? 'Franok ended its reply without text.'
+      : answer.route?.startsWith('ground') ? 'Written from built-in notes.' : answer.checks?.length ? 'Ready · checked.' : 'Ready.');
     try {
       const snap = await request({ type: 'snapshot', session: id }, 'snapshot');
       if (snap.session !== id) throw Error('Snapshot session did not match.');

@@ -440,12 +440,12 @@ def stage_v2(args):
     )
 
 
-def seal_v2(web, deb):
+def seal_v2(web, deb, version=VERSION):
     web = Path(web)
     deb = Path(deb)
     release_file = web / "release.json"
     release = read_json(release_file)
-    require(release.get("version") == VERSION, f"Expected release version {VERSION}, got {release.get('version')!r}")
+    require(release.get("version") == version, f"Expected release version {version}, got {release.get('version')!r}")
     require(deb.is_file(), f"Installer package not found: {deb}")
     require(
         deb.name == release["installer"]["file"],
@@ -463,9 +463,54 @@ def seal_v2(web, deb):
     print(f"{receipt['sha256']}  {deb.name}")
 
 
-def publish_installer_v2(deb, *, dry_run=False):
+def stage_app(web, version, weights_revision):
+    """Prepare an app-layer release of the published 2.0.0 weights: check every weight pin in the staged web tree
+    and point release.json at the new installer. The weights stay on Hugging Face under HF_FOLDER at weights_revision."""
+    web = Path(web).resolve(strict=True)
+    release_file = web / "release.json"
+    release = read_json(release_file)
+    require(REV_RE.fullmatch(weights_revision) is not None, "Expected a 40-character lowercase hex weights revision")
+    require(release.get("version") == version, f"Expected release version {version}, got {release.get('version')!r}")
+    require(
+        release.get("revision") == weights_revision,
+        f"release.json revision {release.get('revision')!r} is not the published weights revision {weights_revision}",
+    )
+    models = release.get("models")
+    require(
+        isinstance(models, dict) and set(models) == {spec[0] for spec in MODEL_SPECS},
+        "release.json must list exactly the v2 and v2-logic models",
+    )
+    # Tokenizer ids, manifest schema and Helm tensors, without the weight files, which stay on Hugging Face.
+    validate_both_exports(web / "v2", web / "v2-logic", verify_weights=False)
+    for model_id, spec in models.items():
+        require(set(spec["formats"]) == set(FORMATS), f"{model_id}: wrong formats")
+        for kind, asset in spec["formats"].items():
+            manifest_path = (web / asset["manifest"]).resolve()
+            require(manifest_path.is_relative_to(web) and manifest_path.is_file(), f"{model_id}/{kind}: missing manifest")
+            manifest = read_json(manifest_path)
+            require(
+                (asset["bytes"], asset["sha256"]) == (manifest["bytes"], manifest["sha256"]),
+                f"{model_id}/{kind}: release.json differs from {asset['manifest']}",
+            )
+            require(asset["url"] == model_url(weights_revision, model_id, kind), f"{model_id}/{kind}: unexpected url {asset['url']}")
+    require(release.get("formats") == models["v2"]["formats"], "top-level formats must alias models.v2.formats")
+    for name in ("tokenizer.json", *(f"model-{kind}.json" for kind in FORMATS)):
+        require((web / name).read_bytes() == (web / "v2" / name).read_bytes(), f"web/{name} differs from web/v2/{name}")
+    deb_name = f"franok_{version}_amd64.deb"
+    release["installer"] = {
+        "file": deb_name,
+        "version": version,
+        "url": f"https://franok.yunusemrevurgun.com/downloads/{deb_name}",
+    }
+    release_file.write_text(json.dumps(release, indent=2) + "\n", encoding="utf-8")
+    # The receipt of the previous release must not travel with this one; seal-v2 writes the new receipt.
+    (web / "installer.json").unlink(missing_ok=True)
+    print(f"Staged {web}: Franok {version} on the published weights {HF_FOLDER}@{weights_revision[:12]}")
+
+
+def publish_installer_v2(deb, *, dry_run=False, version=VERSION):
     deb = Path(deb)
-    expected = f"franok_{VERSION}_amd64.deb"
+    expected = f"franok_{version}_amd64.deb"
     require(deb.is_file(), f"Installer package not found: {deb}")
     require(deb.name == expected, f"Expected installer {expected!r}, got {deb.name!r}")
     if dry_run:
@@ -478,12 +523,12 @@ def publish_installer_v2(deb, *, dry_run=False):
         repo_id=REPO,
         path_or_fileobj=deb,
         path_in_repo=f"desktop/{deb.name}",
-        commit_message=f"Mirror the verified Franok {VERSION} Ubuntu installer",
+        commit_message=f"Mirror the verified Franok {version} Ubuntu installer",
     )
     print(info.oid, flush=True)
 
 
-def publish_source_v2(*, dry_run=False):
+def publish_source_v2(*, dry_run=False, version=VERSION):
     rev = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
     paths = [
         p
@@ -494,7 +539,7 @@ def publish_source_v2(*, dry_run=False):
         .split("\0")
         if p
     ]
-    prefix = f"{HF_FOLDER}/source"
+    prefix = f"releases/v{version}/source"
     if dry_run:
         print(f"DRY RUN: {REPO} <- {prefix}/ ({len(paths)} tracked files from {rev[:12]})")
         print(DRY_RUN_REVISION, flush=True)
@@ -508,7 +553,7 @@ def publish_source_v2(*, dry_run=False):
     info = HfApi().create_commit(
         repo_id=REPO,
         operations=ops,
-        commit_message=f"Publish Franok {VERSION} source tree from {rev[:12]}",
+        commit_message=f"Publish Franok {version} source tree from {rev[:12]}",
     )
     print(info.oid, flush=True)
 
@@ -537,16 +582,24 @@ def build_parser():
     stage.add_argument("--evaluation-url", required=True)
     stage.add_argument("--hold", type=float, default=DEFAULT_HOLD)
 
+    app = commands.add_parser("stage-app", help="Check the pinned weights and set the installer in a staged web tree")
+    app.add_argument("web", type=Path)
+    app.add_argument("--version", required=True)
+    app.add_argument("--weights-revision", required=True)
+
     seal = commands.add_parser("seal-v2", help="Seal installer bytes & SHA-256 into release.json and installer.json")
     seal.add_argument("web", type=Path)
     seal.add_argument("deb", type=Path)
+    seal.add_argument("--version", default=VERSION)
 
-    installer = commands.add_parser("installer-v2", help="Mirror franok_2.0.0_amd64.deb to HF")
+    installer = commands.add_parser("installer-v2", help="Mirror franok_VERSION_amd64.deb to HF")
     installer.add_argument("deb", type=Path)
     installer.add_argument("--dry-run", action="store_true")
+    installer.add_argument("--version", default=VERSION)
 
-    source = commands.add_parser("source-v2", help="Mirror committed Git source tree under releases/v2.0.0/source")
+    source = commands.add_parser("source-v2", help="Mirror committed Git source tree under releases/vVERSION/source")
     source.add_argument("--dry-run", action="store_true")
+    source.add_argument("--version", default=VERSION)
 
     return p
 
@@ -559,14 +612,16 @@ def main(argv=None):
             weights_v2(args)
         elif args.command == "stage-v2":
             stage_v2(args)
+        elif args.command == "stage-app":
+            stage_app(args.web, args.version, args.weights_revision)
         elif args.command == "seal-v2":
-            seal_v2(args.web, args.deb)
+            seal_v2(args.web, args.deb, args.version)
         elif args.command == "installer-v2":
-            publish_installer_v2(args.deb, dry_run=args.dry_run)
+            publish_installer_v2(args.deb, dry_run=args.dry_run, version=args.version)
         elif args.command == "source-v2":
-            publish_source_v2(dry_run=args.dry_run)
+            publish_source_v2(dry_run=args.dry_run, version=args.version)
     except (OSError, ValueError, KeyError, TypeError, subprocess.CalledProcessError) as exc:
-        parser.exit(1, f"Release 2.0.0 operation failed: {exc}\n")
+        parser.exit(1, f"Release operation failed: {exc}\n")
 
 
 if __name__ == "__main__":

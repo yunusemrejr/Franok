@@ -1,5 +1,5 @@
 {
-  "version": "2.0.0",
+  "version": "2.1.0",
   "defaultModel": "v2",
   "default": "q4",
   "revision": "fd3239199d81997c10beca8ba054db4c9b9ab14a",
@@ -11,7 +11,7 @@
   },
   "evaluation": {
     "summary": "eval/v2, 200 held-out prompts: Franok 2 Q4 61 (30.5%), Franok 2 Logic Q4 67 (33.5%); Franok 0.8 Q4 47 (23.5%)",
-    "url": "https://github.com/yunusemrejr/Franok/blob/v2.0.0/docs/releases/2.0.0.md"
+    "url": "https://github.com/yunusemrejr/Franok/blob/v2.1.0/docs/releases/2.1.0.md"
   },
   "models": {
     "v2": {

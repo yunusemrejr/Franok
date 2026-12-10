@@ -1,0 +1,4007 @@
+[
+  {
+    "type": "book",
+    "title": {
+      "en": "My Name Is Red",
+      "tr": "Benim Adım Kırmızı"
+    },
+    "by": {
+      "en": "Orhan Pamuk",
+      "tr": "Orhan Pamuk"
+    },
+    "year": 1998,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Snow",
+      "tr": "Kar"
+    },
+    "by": {
+      "en": "Orhan Pamuk",
+      "tr": "Orhan Pamuk"
+    },
+    "year": 2002,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Black Book",
+      "tr": "Kara Kitap"
+    },
+    "by": {
+      "en": "Orhan Pamuk",
+      "tr": "Orhan Pamuk"
+    },
+    "year": 1990,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The White Castle",
+      "tr": "Beyaz Kale"
+    },
+    "by": {
+      "en": "Orhan Pamuk",
+      "tr": "Orhan Pamuk"
+    },
+    "year": 1985,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Museum of Innocence",
+      "tr": "Masumiyet Müzesi"
+    },
+    "by": {
+      "en": "Orhan Pamuk",
+      "tr": "Orhan Pamuk"
+    },
+    "year": 2008,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Silent House",
+      "tr": "Sessiz Ev"
+    },
+    "by": {
+      "en": "Orhan Pamuk",
+      "tr": "Orhan Pamuk"
+    },
+    "year": 1983,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Cevdet Bey and Sons",
+      "tr": "Cevdet Bey ve Oğulları"
+    },
+    "by": {
+      "en": "Orhan Pamuk",
+      "tr": "Orhan Pamuk"
+    },
+    "year": 1982,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Nights of Plague",
+      "tr": "Veba Geceleri"
+    },
+    "by": {
+      "en": "Orhan Pamuk",
+      "tr": "Orhan Pamuk"
+    },
+    "year": 2021,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Memed, My Hawk",
+      "tr": "İnce Memed"
+    },
+    "aliases": [
+      "Ince Memed"
+    ],
+    "by": {
+      "en": "Yaşar Kemal",
+      "tr": "Yaşar Kemal"
+    },
+    "year": 1955
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Iron Earth, Copper Sky",
+      "tr": "Yer Demir Gök Bakır"
+    },
+    "by": {
+      "en": "Yaşar Kemal",
+      "tr": "Yaşar Kemal"
+    },
+    "year": 1963,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Ağrı Dağı Efsanesi",
+      "tr": "Ağrı Dağı Efsanesi"
+    },
+    "by": {
+      "en": "Yaşar Kemal",
+      "tr": "Yaşar Kemal"
+    },
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Kuyucaklı Yusuf",
+      "tr": "Kuyucaklı Yusuf"
+    },
+    "by": {
+      "en": "Sabahattin Ali",
+      "tr": "Sabahattin Ali"
+    },
+    "year": 1937,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Devil Within Us",
+      "tr": "İçimizdeki Şeytan"
+    },
+    "by": {
+      "en": "Sabahattin Ali",
+      "tr": "Sabahattin Ali"
+    },
+    "year": 1940,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Madonna in a Fur Coat",
+      "tr": "Kürk Mantolu Madonna"
+    },
+    "aliases": [
+      "Kurk Mantolu Madonna"
+    ],
+    "by": {
+      "en": "Sabahattin Ali",
+      "tr": "Sabahattin Ali"
+    },
+    "year": 1943
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Human Landscapes from My Country",
+      "tr": "Memleketimden İnsan Manzaraları"
+    },
+    "by": {
+      "en": "Nazım Hikmet",
+      "tr": "Nazım Hikmet"
+    },
+    "year": 1966,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Ferhat and Shirin",
+      "tr": "Ferhat ile Şirin"
+    },
+    "aliases": [
+      "Ferhad ile Şirin"
+    ],
+    "by": {
+      "en": "Nazım Hikmet",
+      "tr": "Nazım Hikmet"
+    }
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Sinekli Bakkal",
+      "tr": "Sinekli Bakkal"
+    },
+    "by": {
+      "en": "Halide Edib Adıvar",
+      "tr": "Halide Edib Adıvar"
+    },
+    "year": 1936,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Shirt of Fire",
+      "tr": "Ateşten Gömlek"
+    },
+    "by": {
+      "en": "Halide Edib Adıvar",
+      "tr": "Halide Edib Adıvar"
+    },
+    "year": 1922,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "A Mind at Peace",
+      "tr": "Huzur"
+    },
+    "by": {
+      "en": "Ahmet Hamdi Tanpınar",
+      "tr": "Ahmet Hamdi Tanpınar"
+    },
+    "year": 1949,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Time Regulation Institute",
+      "tr": "Saatleri Ayarlama Enstitüsü"
+    },
+    "by": {
+      "en": "Ahmet Hamdi Tanpınar",
+      "tr": "Ahmet Hamdi Tanpınar"
+    },
+    "year": 1961,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Çalıkuşu",
+      "tr": "Çalıkuşu"
+    },
+    "aliases": [
+      "Calikusu"
+    ],
+    "by": {
+      "en": "Reşat Nuri Güntekin",
+      "tr": "Reşat Nuri Güntekin"
+    },
+    "year": 1922
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Disconnected",
+      "tr": "Tutunamayanlar"
+    },
+    "by": {
+      "en": "Oğuz Atay",
+      "tr": "Oğuz Atay"
+    },
+    "year": 1972,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Yaban",
+      "tr": "Yaban"
+    },
+    "by": {
+      "en": "Yakup Kadri Karaosmanoğlu",
+      "tr": "Yakup Kadri Karaosmanoğlu"
+    },
+    "year": 1932,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Aşk-ı Memnu",
+      "tr": "Aşk-ı Memnu"
+    },
+    "aliases": [
+      "Ask-i Memnu"
+    ],
+    "by": {
+      "en": "Halit Ziya Uşaklıgil",
+      "tr": "Halit Ziya Uşaklıgil"
+    },
+    "year": 1900
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Nutuk",
+      "tr": "Nutuk"
+    },
+    "aliases": [
+      "Büyük Nutuk"
+    ],
+    "by": {
+      "en": "Mustafa Kemal Atatürk",
+      "tr": "Mustafa Kemal Atatürk"
+    },
+    "year": 1927
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Principles of Turkism",
+      "tr": "Türkçülüğün Esasları"
+    },
+    "by": {
+      "en": "Ziya Gökalp",
+      "tr": "Ziya Gökalp"
+    },
+    "year": 1923,
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Garip",
+      "tr": "Garip"
+    },
+    "by": {
+      "en": "Orhan Veli Kanık, Oktay Rifat, Melih Cevdet Anday",
+      "tr": "Orhan Veli Kanık, Oktay Rifat, Melih Cevdet Anday"
+    },
+    "year": 1941,
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "The National Anthem of Turkey",
+      "tr": "İstiklal Marşı"
+    },
+    "aliases": [
+      "Istiklal Marsi"
+    ],
+    "by": {
+      "en": "Mehmet Akif Ersoy",
+      "tr": "Mehmet Akif Ersoy"
+    },
+    "year": 1921
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Fatherland or Silistria",
+      "tr": "Vatan yahut Silistre"
+    },
+    "by": {
+      "en": "Namık Kemal",
+      "tr": "Namık Kemal"
+    },
+    "year": 1873,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Tortoise Trainer",
+      "tr": "Kaplumbağa Terbiyecisi"
+    },
+    "by": {
+      "en": "Osman Hamdi Bey",
+      "tr": "Osman Hamdi Bey"
+    },
+    "year": 1906,
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Divan of Yunus Emre",
+      "tr": "Yunus Emre Divanı"
+    },
+    "aliases": [
+      "Divan"
+    ],
+    "by": {
+      "en": "Yunus Emre",
+      "tr": "Yunus Emre"
+    }
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Layla and Majnun",
+      "tr": "Leyla ile Mecnun"
+    },
+    "aliases": [
+      "Leyla vü Mecnun"
+    ],
+    "by": {
+      "en": "Fuzuli",
+      "tr": "Fuzuli"
+    }
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Don Quixote",
+      "tr": "Don Kişot"
+    },
+    "aliases": [
+      "Don Quijote"
+    ],
+    "by": {
+      "en": "Miguel de Cervantes",
+      "tr": "Miguel de Cervantes"
+    },
+    "year": 1605
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Crime and Punishment",
+      "tr": "Suç ve Ceza"
+    },
+    "by": {
+      "en": "Fyodor Dostoevsky",
+      "tr": "Fyodor Dostoyevski"
+    },
+    "year": 1866,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Brothers Karamazov",
+      "tr": "Karamazov Kardeşler"
+    },
+    "by": {
+      "en": "Fyodor Dostoevsky",
+      "tr": "Fyodor Dostoyevski"
+    },
+    "year": 1880,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "War and Peace",
+      "tr": "Savaş ve Barış"
+    },
+    "by": {
+      "en": "Leo Tolstoy",
+      "tr": "Lev Tolstoy"
+    },
+    "year": 1869,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Anna Karenina",
+      "tr": "Anna Karenina"
+    },
+    "by": {
+      "en": "Leo Tolstoy",
+      "tr": "Lev Tolstoy"
+    },
+    "year": 1877,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Madame Bovary",
+      "tr": "Madame Bovary"
+    },
+    "by": {
+      "en": "Gustave Flaubert",
+      "tr": "Gustave Flaubert"
+    },
+    "year": 1857,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Les Misérables",
+      "tr": "Sefiller"
+    },
+    "aliases": [
+      "Les Miserables"
+    ],
+    "by": {
+      "en": "Victor Hugo",
+      "tr": "Victor Hugo"
+    },
+    "year": 1862
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Count of Monte Cristo",
+      "tr": "Monte Kristo Kontu"
+    },
+    "aliases": [
+      "Monte Cristo"
+    ],
+    "by": {
+      "en": "Alexandre Dumas",
+      "tr": "Alexandre Dumas"
+    },
+    "year": 1844
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Three Musketeers",
+      "tr": "Üç Silahşör"
+    },
+    "by": {
+      "en": "Alexandre Dumas",
+      "tr": "Alexandre Dumas"
+    },
+    "year": 1844,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Great Expectations",
+      "tr": "Büyük Umutlar"
+    },
+    "by": {
+      "en": "Charles Dickens",
+      "tr": "Charles Dickens"
+    },
+    "year": 1861,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Oliver Twist",
+      "tr": "Oliver Twist"
+    },
+    "by": {
+      "en": "Charles Dickens",
+      "tr": "Charles Dickens"
+    },
+    "year": 1838,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "A Tale of Two Cities",
+      "tr": "İki Şehrin Hikayesi"
+    },
+    "by": {
+      "en": "Charles Dickens",
+      "tr": "Charles Dickens"
+    },
+    "year": 1859,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Pride and Prejudice",
+      "tr": "Aşk ve Gurur"
+    },
+    "by": {
+      "en": "Jane Austen",
+      "tr": "Jane Austen"
+    },
+    "year": 1813,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Wuthering Heights",
+      "tr": "Uğultulu Tepeler"
+    },
+    "by": {
+      "en": "Emily Brontë",
+      "tr": "Emily Brontë"
+    },
+    "year": 1847,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Jane Eyre",
+      "tr": "Jane Eyre"
+    },
+    "by": {
+      "en": "Charlotte Brontë",
+      "tr": "Charlotte Brontë"
+    },
+    "year": 1847,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Moby-Dick",
+      "tr": "Moby Dick"
+    },
+    "by": {
+      "en": "Herman Melville",
+      "tr": "Herman Melville"
+    },
+    "year": 1851,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Scarlet Letter",
+      "tr": "Kızıl Harf"
+    },
+    "by": {
+      "en": "Nathaniel Hawthorne",
+      "tr": "Nathaniel Hawthorne"
+    },
+    "year": 1850,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Adventures of Huckleberry Finn",
+      "tr": "Huckleberry Finn'in Maceraları"
+    },
+    "aliases": [
+      "Huckleberry Finn"
+    ],
+    "by": {
+      "en": "Mark Twain",
+      "tr": "Mark Twain"
+    },
+    "year": 1884
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Little Women",
+      "tr": "Küçük Kadınlar"
+    },
+    "by": {
+      "en": "Louisa May Alcott",
+      "tr": "Louisa May Alcott"
+    },
+    "year": 1868,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Frankenstein",
+      "tr": "Frankenstein"
+    },
+    "by": {
+      "en": "Mary Shelley",
+      "tr": "Mary Shelley"
+    },
+    "year": 1818,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Dracula",
+      "tr": "Drakula"
+    },
+    "by": {
+      "en": "Bram Stoker",
+      "tr": "Bram Stoker"
+    },
+    "year": 1897,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Strange Case of Dr Jekyll and Mr Hyde",
+      "tr": "Dr. Jekyll ile Mr. Hyde"
+    },
+    "aliases": [
+      "Dr Jekyll and Mr Hyde"
+    ],
+    "by": {
+      "en": "Robert Louis Stevenson",
+      "tr": "Robert Louis Stevenson"
+    },
+    "year": 1886
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Treasure Island",
+      "tr": "Define Adası"
+    },
+    "by": {
+      "en": "Robert Louis Stevenson",
+      "tr": "Robert Louis Stevenson"
+    },
+    "year": 1883,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Robinson Crusoe",
+      "tr": "Robinson Crusoe"
+    },
+    "by": {
+      "en": "Daniel Defoe",
+      "tr": "Daniel Defoe"
+    },
+    "year": 1719,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Gulliver's Travels",
+      "tr": "Gulliver'in Gezileri"
+    },
+    "by": {
+      "en": "Jonathan Swift",
+      "tr": "Jonathan Swift"
+    },
+    "year": 1726,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Candide",
+      "tr": "Candide"
+    },
+    "by": {
+      "en": "Voltaire",
+      "tr": "Voltaire"
+    },
+    "year": 1759,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Little Prince",
+      "tr": "Küçük Prens"
+    },
+    "aliases": [
+      "Le Petit Prince"
+    ],
+    "by": {
+      "en": "Antoine de Saint-Exupéry",
+      "tr": "Antoine de Saint-Exupéry"
+    },
+    "year": 1943
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Stranger",
+      "tr": "Yabancı"
+    },
+    "aliases": [
+      "L'Etranger"
+    ],
+    "by": {
+      "en": "Albert Camus",
+      "tr": "Albert Camus"
+    },
+    "year": 1942
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Trial",
+      "tr": "Dava"
+    },
+    "by": {
+      "en": "Franz Kafka",
+      "tr": "Franz Kafka"
+    },
+    "year": 1925,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Metamorphosis",
+      "tr": "Dönüşüm"
+    },
+    "by": {
+      "en": "Franz Kafka",
+      "tr": "Franz Kafka"
+    },
+    "year": 1915,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "One Hundred Years of Solitude",
+      "tr": "Yüz Yıllık Yalnızlık"
+    },
+    "by": {
+      "en": "Gabriel García Márquez",
+      "tr": "Gabriel García Márquez"
+    },
+    "year": 1967,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Love in the Time of Cholera",
+      "tr": "Kolera Günlerinde Aşk"
+    },
+    "by": {
+      "en": "Gabriel García Márquez",
+      "tr": "Gabriel García Márquez"
+    },
+    "year": 1985,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Old Man and the Sea",
+      "tr": "Yaşlı Adam ve Deniz"
+    },
+    "by": {
+      "en": "Ernest Hemingway",
+      "tr": "Ernest Hemingway"
+    },
+    "year": 1952,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "For Whom the Bell Tolls",
+      "tr": "Kimin İçin Çanlar Çalıyor"
+    },
+    "by": {
+      "en": "Ernest Hemingway",
+      "tr": "Ernest Hemingway"
+    },
+    "year": 1940,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Great Gatsby",
+      "tr": "Büyük Gatsby"
+    },
+    "by": {
+      "en": "F. Scott Fitzgerald",
+      "tr": "F. Scott Fitzgerald"
+    },
+    "year": 1925,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "To Kill a Mockingbird",
+      "tr": "Bülbülü Öldürmek"
+    },
+    "by": {
+      "en": "Harper Lee",
+      "tr": "Harper Lee"
+    },
+    "year": 1960,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Nineteen Eighty-Four",
+      "tr": "1984"
+    },
+    "by": {
+      "en": "George Orwell",
+      "tr": "George Orwell"
+    },
+    "year": 1949,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Animal Farm",
+      "tr": "Hayvan Çiftliği"
+    },
+    "by": {
+      "en": "George Orwell",
+      "tr": "George Orwell"
+    },
+    "year": 1945,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Brave New World",
+      "tr": "Cesur Yeni Dünya"
+    },
+    "by": {
+      "en": "Aldous Huxley",
+      "tr": "Aldous Huxley"
+    },
+    "year": 1932,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Fahrenheit 451",
+      "tr": "Fahrenheit 451"
+    },
+    "by": {
+      "en": "Ray Bradbury",
+      "tr": "Ray Bradbury"
+    },
+    "year": 1953,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Lord of the Flies",
+      "tr": "Sineklerin Tanrısı"
+    },
+    "by": {
+      "en": "William Golding",
+      "tr": "William Golding"
+    },
+    "year": 1954,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Catcher in the Rye",
+      "tr": "Çavdar Tarlasında Çocuklar"
+    },
+    "by": {
+      "en": "J. D. Salinger",
+      "tr": "J. D. Salinger"
+    },
+    "year": 1951,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Hobbit",
+      "tr": "Hobbit"
+    },
+    "by": {
+      "en": "J. R. R. Tolkien",
+      "tr": "J. R. R. Tolkien"
+    },
+    "year": 1937,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Lord of the Rings",
+      "tr": "Yüzüklerin Efendisi"
+    },
+    "by": {
+      "en": "J. R. R. Tolkien",
+      "tr": "J. R. R. Tolkien"
+    },
+    "year": 1954,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Harry Potter and the Philosopher's Stone",
+      "tr": "Harry Potter ve Felsefe Taşı"
+    },
+    "aliases": [
+      "Harry Potter and the Sorcerer's Stone"
+    ],
+    "by": {
+      "en": "J. K. Rowling",
+      "tr": "J. K. Rowling"
+    },
+    "year": 1997
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Ulysses",
+      "tr": "Ulysses"
+    },
+    "by": {
+      "en": "James Joyce",
+      "tr": "James Joyce"
+    },
+    "year": 1922,
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "The Divine Comedy",
+      "tr": "İlahi Komedya"
+    },
+    "aliases": [
+      "Divina Commedia"
+    ],
+    "by": {
+      "en": "Dante Alighieri",
+      "tr": "Dante Alighieri"
+    }
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "The Iliad",
+      "tr": "İlyada"
+    },
+    "aliases": [
+      "Iliad"
+    ],
+    "by": {
+      "en": "Homer",
+      "tr": "Homeros"
+    }
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "The Odyssey",
+      "tr": "Odysseia"
+    },
+    "aliases": [
+      "Odyssey"
+    ],
+    "by": {
+      "en": "Homer",
+      "tr": "Homeros"
+    }
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Journey to the Center of the Earth",
+      "tr": "Yerin Merkezine Yolculuk"
+    },
+    "by": {
+      "en": "Jules Verne",
+      "tr": "Jules Verne"
+    },
+    "year": 1864,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Twenty Thousand Leagues Under the Sea",
+      "tr": "Denizler Altında Yirmi Bin Fersah"
+    },
+    "by": {
+      "en": "Jules Verne",
+      "tr": "Jules Verne"
+    },
+    "year": 1870,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Around the World in Eighty Days",
+      "tr": "Seksen Günde Devrialem"
+    },
+    "aliases": [
+      "Around the World in 80 Days"
+    ],
+    "by": {
+      "en": "Jules Verne",
+      "tr": "Jules Verne"
+    },
+    "year": 1873
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Adventures of Pinocchio",
+      "tr": "Pinokyo"
+    },
+    "aliases": [
+      "Pinocchio"
+    ],
+    "by": {
+      "en": "Carlo Collodi",
+      "tr": "Carlo Collodi"
+    },
+    "year": 1883
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Alice's Adventures in Wonderland",
+      "tr": "Alice Harikalar Diyarında"
+    },
+    "aliases": [
+      "Alice in Wonderland"
+    ],
+    "by": {
+      "en": "Lewis Carroll",
+      "tr": "Lewis Carroll"
+    },
+    "year": 1865
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Peter Pan",
+      "tr": "Peter Pan"
+    },
+    "by": {
+      "en": "J. M. Barrie",
+      "tr": "J. M. Barrie"
+    },
+    "year": 1911,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Sorrows of Young Werther",
+      "tr": "Genç Werther'in Acıları"
+    },
+    "by": {
+      "en": "Johann Wolfgang von Goethe",
+      "tr": "Johann Wolfgang von Goethe"
+    },
+    "year": 1774,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Faust",
+      "tr": "Faust"
+    },
+    "by": {
+      "en": "Johann Wolfgang von Goethe",
+      "tr": "Johann Wolfgang von Goethe"
+    },
+    "year": 1808,
+    "aliases": []
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "The Adventures of Tom Sawyer",
+      "tr": "Tom Sawyer'ın Maceraları"
+    },
+    "aliases": [
+      "Tom Sawyer"
+    ],
+    "by": {
+      "en": "Mark Twain",
+      "tr": "Mark Twain"
+    },
+    "year": 1876
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "Murder on the Orient Express",
+      "tr": "Doğu Ekspresinde Cinayet"
+    },
+    "by": {
+      "en": "Agatha Christie",
+      "tr": "Agatha Christie"
+    },
+    "year": 1934,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Hamlet",
+      "tr": "Hamlet"
+    },
+    "aliases": [
+      "The Tragedy of Hamlet"
+    ],
+    "by": {
+      "en": "William Shakespeare",
+      "tr": "William Shakespeare"
+    },
+    "year": 1600
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Romeo and Juliet",
+      "tr": "Romeo ve Juliet"
+    },
+    "by": {
+      "en": "William Shakespeare",
+      "tr": "William Shakespeare"
+    },
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Macbeth",
+      "tr": "Macbeth"
+    },
+    "by": {
+      "en": "William Shakespeare",
+      "tr": "William Shakespeare"
+    },
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "King Lear",
+      "tr": "Kral Lear"
+    },
+    "by": {
+      "en": "William Shakespeare",
+      "tr": "William Shakespeare"
+    },
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Othello",
+      "tr": "Othello"
+    },
+    "by": {
+      "en": "William Shakespeare",
+      "tr": "William Shakespeare"
+    },
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "A Midsummer Night's Dream",
+      "tr": "Bir Yaz Gecesi Rüyası"
+    },
+    "by": {
+      "en": "William Shakespeare",
+      "tr": "William Shakespeare"
+    },
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "The Tempest",
+      "tr": "Fırtına"
+    },
+    "by": {
+      "en": "William Shakespeare",
+      "tr": "William Shakespeare"
+    },
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Sonnets",
+      "tr": "Soneler"
+    },
+    "by": {
+      "en": "William Shakespeare",
+      "tr": "William Shakespeare"
+    },
+    "year": 1609,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Waiting for Godot",
+      "tr": "Godot'yu Beklerken"
+    },
+    "aliases": [
+      "En attendant Godot"
+    ],
+    "by": {
+      "en": "Samuel Beckett",
+      "tr": "Samuel Beckett"
+    },
+    "year": 1953
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Death of a Salesman",
+      "tr": "Satıcının Ölümü"
+    },
+    "by": {
+      "en": "Arthur Miller",
+      "tr": "Arthur Miller"
+    },
+    "year": 1949,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "A Doll's House",
+      "tr": "Bir Bebek Evi"
+    },
+    "by": {
+      "en": "Henrik Ibsen",
+      "tr": "Henrik İbsen"
+    },
+    "year": 1879,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "The Cherry Orchard",
+      "tr": "Vişne Bahçesi"
+    },
+    "by": {
+      "en": "Anton Chekhov",
+      "tr": "Anton Çehov"
+    },
+    "year": 1904,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Oedipus Rex",
+      "tr": "Kral Oidipus"
+    },
+    "aliases": [
+      "Oedipus the King"
+    ],
+    "by": {
+      "en": "Sophocles",
+      "tr": "Sophokles"
+    }
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Antigone",
+      "tr": "Antigone"
+    },
+    "by": {
+      "en": "Sophocles",
+      "tr": "Sophokles"
+    },
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Medea",
+      "tr": "Medeia"
+    },
+    "by": {
+      "en": "Euripides",
+      "tr": "Euripides"
+    },
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Cyrano de Bergerac",
+      "tr": "Cyrano de Bergerac"
+    },
+    "by": {
+      "en": "Edmond Rostand",
+      "tr": "Edmond Rostand"
+    },
+    "year": 1897,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Tartuffe",
+      "tr": "Tartuffe"
+    },
+    "by": {
+      "en": "Molière",
+      "tr": "Molière"
+    },
+    "year": 1664,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Pygmalion",
+      "tr": "Pygmalion"
+    },
+    "by": {
+      "en": "George Bernard Shaw",
+      "tr": "George Bernard Shaw"
+    },
+    "year": 1913,
+    "aliases": []
+  },
+  {
+    "type": "play",
+    "title": {
+      "en": "Lysistrata",
+      "tr": "Lysistrata"
+    },
+    "by": {
+      "en": "Aristophanes",
+      "tr": "Aristophanes"
+    },
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Paradise Lost",
+      "tr": "Kayıp Cennet"
+    },
+    "by": {
+      "en": "John Milton",
+      "tr": "John Milton"
+    },
+    "year": 1667,
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Leaves of Grass",
+      "tr": "Otların Yaprakları"
+    },
+    "by": {
+      "en": "Walt Whitman",
+      "tr": "Walt Whitman"
+    },
+    "year": 1855,
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "The Raven",
+      "tr": "Karga"
+    },
+    "by": {
+      "en": "Edgar Allan Poe",
+      "tr": "Edgar Allan Poe"
+    },
+    "year": 1845,
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "The Waste Land",
+      "tr": "Çorak Topraklar"
+    },
+    "by": {
+      "en": "T. S. Eliot",
+      "tr": "T. S. Eliot"
+    },
+    "year": 1922,
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Masnavi",
+      "tr": "Mesnevi"
+    },
+    "aliases": [
+      "Mathnawi"
+    ],
+    "by": {
+      "en": "Mevlana Celaleddin Rumi",
+      "tr": "Mevlânâ Celâleddin-i Rûmî"
+    }
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "The Canterbury Tales",
+      "tr": "Canterbury Masalları"
+    },
+    "by": {
+      "en": "Geoffrey Chaucer",
+      "tr": "Geoffrey Chaucer"
+    },
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Beowulf",
+      "tr": "Beowulf"
+    },
+    "by": {
+      "en": "Anonymous",
+      "tr": "Anonim"
+    },
+    "aliases": []
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Shahnameh",
+      "tr": "Şehname"
+    },
+    "aliases": [
+      "Shahnama"
+    ],
+    "by": {
+      "en": "Ferdowsi",
+      "tr": "Firdevsî"
+    }
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Rubaiyat",
+      "tr": "Rubailer"
+    },
+    "aliases": [
+      "Rubaiyat of Omar Khayyam"
+    ],
+    "by": {
+      "en": "Omar Khayyam",
+      "tr": "Ömer Hayyam"
+    }
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Gitanjali",
+      "tr": "Gitanjali"
+    },
+    "aliases": [
+      "Song Offerings"
+    ],
+    "by": {
+      "en": "Rabindranath Tagore",
+      "tr": "Rabindranath Tagore"
+    },
+    "year": 1910
+  },
+  {
+    "type": "poem",
+    "title": {
+      "en": "Stopping by Woods on a Snowy Evening",
+      "tr": "Stopping by Woods on a Snowy Evening"
+    },
+    "by": {
+      "en": "Robert Frost",
+      "tr": "Robert Frost"
+    },
+    "year": 1923,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "Mona Lisa",
+      "tr": "Mona Lisa"
+    },
+    "aliases": [
+      "La Gioconda",
+      "La Joconde"
+    ],
+    "by": {
+      "en": "Leonardo da Vinci",
+      "tr": "Leonardo da Vinci"
+    }
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Starry Night",
+      "tr": "Yıldızlı Gece"
+    },
+    "by": {
+      "en": "Vincent van Gogh",
+      "tr": "Vincent van Gogh"
+    },
+    "year": 1889,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Last Supper",
+      "tr": "Son Akşam Yemeği"
+    },
+    "aliases": [
+      "Il Cenacolo"
+    ],
+    "by": {
+      "en": "Leonardo da Vinci",
+      "tr": "Leonardo da Vinci"
+    }
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Birth of Venus",
+      "tr": "Venüs'ün Doğuşu"
+    },
+    "by": {
+      "en": "Sandro Botticelli",
+      "tr": "Sandro Botticelli"
+    },
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Scream",
+      "tr": "Çığlık"
+    },
+    "by": {
+      "en": "Edvard Munch",
+      "tr": "Edvard Munch"
+    },
+    "year": 1893,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "Girl with a Pearl Earring",
+      "tr": "İnci Küpeli Kız"
+    },
+    "by": {
+      "en": "Johannes Vermeer",
+      "tr": "Johannes Vermeer"
+    },
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Night Watch",
+      "tr": "Gece Devriyesi"
+    },
+    "by": {
+      "en": "Rembrandt",
+      "tr": "Rembrandt"
+    },
+    "year": 1642,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "Guernica",
+      "tr": "Guernica"
+    },
+    "by": {
+      "en": "Pablo Picasso",
+      "tr": "Pablo Picasso"
+    },
+    "year": 1937,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "Les Demoiselles d'Avignon",
+      "tr": "Avignon'lu Kızlar"
+    },
+    "by": {
+      "en": "Pablo Picasso",
+      "tr": "Pablo Picasso"
+    },
+    "year": 1907,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Persistence of Memory",
+      "tr": "Belleğin Azmi"
+    },
+    "by": {
+      "en": "Salvador Dalí",
+      "tr": "Salvador Dalí"
+    },
+    "year": 1931,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Kiss",
+      "tr": "Öpücük"
+    },
+    "by": {
+      "en": "Gustav Klimt",
+      "tr": "Gustav Klimt"
+    },
+    "year": 1908,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "Water Lilies",
+      "tr": "Nilüferler"
+    },
+    "by": {
+      "en": "Claude Monet",
+      "tr": "Claude Monet"
+    },
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "Impression, Sunrise",
+      "tr": "İzlenim: Gündoğumu"
+    },
+    "aliases": [
+      "Impression, Soleil Levant"
+    ],
+    "by": {
+      "en": "Claude Monet",
+      "tr": "Claude Monet"
+    },
+    "year": 1872
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "American Gothic",
+      "tr": "Amerikan Gotiği"
+    },
+    "by": {
+      "en": "Grant Wood",
+      "tr": "Grant Wood"
+    },
+    "year": 1930,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Creation of Adam",
+      "tr": "Adem'in Yaratılışı"
+    },
+    "by": {
+      "en": "Michelangelo",
+      "tr": "Michelangelo"
+    },
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "Sunflowers",
+      "tr": "Ayçiçekleri"
+    },
+    "by": {
+      "en": "Vincent van Gogh",
+      "tr": "Vincent van Gogh"
+    },
+    "year": 1888,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Garden of Earthly Delights",
+      "tr": "Dünyevi Zevklerin Bahçesi"
+    },
+    "by": {
+      "en": "Hieronymus Bosch",
+      "tr": "Hieronymus Bosch"
+    },
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Great Wave off Kanagawa",
+      "tr": "Kanagawa Açıklarındaki Büyük Dalga"
+    },
+    "by": {
+      "en": "Katsushika Hokusai",
+      "tr": "Katsushika Hokusai"
+    },
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "Nighthawks",
+      "tr": "Gece Kuşları"
+    },
+    "by": {
+      "en": "Edward Hopper",
+      "tr": "Edward Hopper"
+    },
+    "year": 1942,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "The Third of May 1808",
+      "tr": "3 Mayıs 1808"
+    },
+    "by": {
+      "en": "Francisco Goya",
+      "tr": "Francisco Goya"
+    },
+    "year": 1814,
+    "aliases": []
+  },
+  {
+    "type": "painting",
+    "title": {
+      "en": "Liberty Leading the People",
+      "tr": "Halkı Yöneten Özgürlük"
+    },
+    "by": {
+      "en": "Eugène Delacroix",
+      "tr": "Eugène Delacroix"
+    },
+    "year": 1830,
+    "aliases": []
+  },
+  {
+    "type": "sculpture",
+    "title": {
+      "en": "Pietà",
+      "tr": "Pietà"
+    },
+    "by": {
+      "en": "Michelangelo",
+      "tr": "Michelangelo"
+    },
+    "year": 1499,
+    "aliases": []
+  },
+  {
+    "type": "sculpture",
+    "title": {
+      "en": "David",
+      "tr": "David"
+    },
+    "aliases": [
+      "Michelangelo's David"
+    ],
+    "by": {
+      "en": "Michelangelo",
+      "tr": "Michelangelo"
+    },
+    "year": 1504
+  },
+  {
+    "type": "sculpture",
+    "title": {
+      "en": "The Thinker",
+      "tr": "Düşünen Adam"
+    },
+    "aliases": [
+      "Le Penseur"
+    ],
+    "by": {
+      "en": "Auguste Rodin",
+      "tr": "Auguste Rodin"
+    },
+    "year": 1904
+  },
+  {
+    "type": "sculpture",
+    "title": {
+      "en": "Statue of Liberty",
+      "tr": "Özgürlük Heykeli"
+    },
+    "aliases": [
+      "Liberty Enlightening the World"
+    ],
+    "by": {
+      "en": "Frédéric Auguste Bartholdi",
+      "tr": "Frédéric Auguste Bartholdi"
+    },
+    "year": 1886
+  },
+  {
+    "type": "sculpture",
+    "title": {
+      "en": "Christ the Redeemer",
+      "tr": "Kurtarıcı İsa"
+    },
+    "aliases": [
+      "Cristo Redentor"
+    ],
+    "by": {
+      "en": "Paul Landowski",
+      "tr": "Paul Landowski"
+    },
+    "year": 1931
+  },
+  {
+    "type": "sculpture",
+    "title": {
+      "en": "The Little Mermaid",
+      "tr": "Küçük Deniz Kızı"
+    },
+    "by": {
+      "en": "Edvard Eriksen",
+      "tr": "Edvard Eriksen"
+    },
+    "year": 1913,
+    "aliases": []
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Symphony No. 9",
+      "tr": "9. Senfoni"
+    },
+    "aliases": [
+      "Choral Symphony",
+      "Ode to Joy"
+    ],
+    "by": {
+      "en": "Ludwig van Beethoven",
+      "tr": "Ludwig van Beethoven"
+    },
+    "year": 1824
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Symphony No. 5",
+      "tr": "5. Senfoni"
+    },
+    "by": {
+      "en": "Ludwig van Beethoven",
+      "tr": "Ludwig van Beethoven"
+    },
+    "year": 1808,
+    "aliases": []
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Moonlight Sonata",
+      "tr": "Ay Işığı Sonatı"
+    },
+    "aliases": [
+      "Piano Sonata No. 14"
+    ],
+    "by": {
+      "en": "Ludwig van Beethoven",
+      "tr": "Ludwig van Beethoven"
+    },
+    "year": 1801
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Eine kleine Nachtmusik",
+      "tr": "Küçük Gece Müziği"
+    },
+    "aliases": [
+      "A Little Night Music"
+    ],
+    "by": {
+      "en": "Wolfgang Amadeus Mozart",
+      "tr": "Wolfgang Amadeus Mozart"
+    },
+    "year": 1787
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "The Magic Flute",
+      "tr": "Sihirli Flüt"
+    },
+    "aliases": [
+      "Die Zauberflöte"
+    ],
+    "by": {
+      "en": "Wolfgang Amadeus Mozart",
+      "tr": "Wolfgang Amadeus Mozart"
+    },
+    "year": 1791
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "The Marriage of Figaro",
+      "tr": "Figaro'nun Evliliği"
+    },
+    "aliases": [
+      "Le nozze di Figaro"
+    ],
+    "by": {
+      "en": "Wolfgang Amadeus Mozart",
+      "tr": "Wolfgang Amadeus Mozart"
+    },
+    "year": 1786
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "Don Giovanni",
+      "tr": "Don Giovanni"
+    },
+    "by": {
+      "en": "Wolfgang Amadeus Mozart",
+      "tr": "Wolfgang Amadeus Mozart"
+    },
+    "year": 1787,
+    "aliases": []
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Requiem",
+      "tr": "Requiem"
+    },
+    "aliases": [
+      "Requiem in D minor"
+    ],
+    "by": {
+      "en": "Wolfgang Amadeus Mozart",
+      "tr": "Wolfgang Amadeus Mozart"
+    },
+    "year": 1791
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "The Four Seasons",
+      "tr": "Dört Mevsim"
+    },
+    "aliases": [
+      "Le quattro stagioni"
+    ],
+    "by": {
+      "en": "Antonio Vivaldi",
+      "tr": "Antonio Vivaldi"
+    },
+    "year": 1725
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Messiah",
+      "tr": "Mesih"
+    },
+    "by": {
+      "en": "George Frideric Handel",
+      "tr": "George Frideric Handel"
+    },
+    "year": 1742,
+    "aliases": []
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Brandenburg Concertos",
+      "tr": "Brandenburg Konçertoları"
+    },
+    "by": {
+      "en": "Johann Sebastian Bach",
+      "tr": "Johann Sebastian Bach"
+    },
+    "year": 1721,
+    "aliases": []
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Boléro",
+      "tr": "Bolero"
+    },
+    "by": {
+      "en": "Maurice Ravel",
+      "tr": "Maurice Ravel"
+    },
+    "year": 1928,
+    "aliases": []
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "The Rite of Spring",
+      "tr": "Bahar Ayini"
+    },
+    "aliases": [
+      "Le Sacre du printemps"
+    ],
+    "by": {
+      "en": "Igor Stravinsky",
+      "tr": "Igor Stravinsky"
+    },
+    "year": 1913
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "The Nutcracker",
+      "tr": "Fındıkkıran"
+    },
+    "by": {
+      "en": "Pyotr Ilyich Tchaikovsky",
+      "tr": "Pyotr İlyiç Çaykovski"
+    },
+    "year": 1892,
+    "aliases": []
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Swan Lake",
+      "tr": "Kuğu Gölü"
+    },
+    "by": {
+      "en": "Pyotr Ilyich Tchaikovsky",
+      "tr": "Pyotr İlyiç Çaykovski"
+    },
+    "year": 1877,
+    "aliases": []
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "Carmen",
+      "tr": "Carmen"
+    },
+    "by": {
+      "en": "Georges Bizet",
+      "tr": "Georges Bizet"
+    },
+    "year": 1875,
+    "aliases": []
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "La Traviata",
+      "tr": "La Traviata"
+    },
+    "by": {
+      "en": "Giuseppe Verdi",
+      "tr": "Giuseppe Verdi"
+    },
+    "year": 1853,
+    "aliases": []
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "Aida",
+      "tr": "Aida"
+    },
+    "by": {
+      "en": "Giuseppe Verdi",
+      "tr": "Giuseppe Verdi"
+    },
+    "year": 1871,
+    "aliases": []
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "Rigoletto",
+      "tr": "Rigoletto"
+    },
+    "by": {
+      "en": "Giuseppe Verdi",
+      "tr": "Giuseppe Verdi"
+    },
+    "year": 1851,
+    "aliases": []
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "Madama Butterfly",
+      "tr": "Madama Butterfly"
+    },
+    "aliases": [
+      "Madame Butterfly"
+    ],
+    "by": {
+      "en": "Giacomo Puccini",
+      "tr": "Giacomo Puccini"
+    },
+    "year": 1904
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "La Bohème",
+      "tr": "La Bohème"
+    },
+    "aliases": [
+      "La Boheme"
+    ],
+    "by": {
+      "en": "Giacomo Puccini",
+      "tr": "Giacomo Puccini"
+    },
+    "year": 1896
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "Turandot",
+      "tr": "Turandot"
+    },
+    "by": {
+      "en": "Giacomo Puccini",
+      "tr": "Giacomo Puccini"
+    },
+    "year": 1926,
+    "aliases": []
+  },
+  {
+    "type": "opera",
+    "title": {
+      "en": "The Barber of Seville",
+      "tr": "Sevil Berberi"
+    },
+    "aliases": [
+      "Il barbiere di Siviglia"
+    ],
+    "by": {
+      "en": "Gioachino Rossini",
+      "tr": "Gioachino Rossini"
+    },
+    "year": 1816
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "Rhapsody in Blue",
+      "tr": "Mavi Rapsodi"
+    },
+    "by": {
+      "en": "George Gershwin",
+      "tr": "George Gershwin"
+    },
+    "year": 1924,
+    "aliases": []
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "West Side Story",
+      "tr": "West Side Story"
+    },
+    "by": {
+      "en": "Leonard Bernstein",
+      "tr": "Leonard Bernstein"
+    },
+    "year": 1957,
+    "aliases": []
+  },
+  {
+    "type": "music",
+    "title": {
+      "en": "The Planets",
+      "tr": "Gezegenler"
+    },
+    "by": {
+      "en": "Gustav Holst",
+      "tr": "Gustav Holst"
+    },
+    "year": 1917,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Hagia Sophia",
+      "tr": "Ayasofya"
+    },
+    "aliases": [
+      "Aya Sofya"
+    ],
+    "by": {
+      "en": "Anthemius of Tralles and Isidore of Miletus",
+      "tr": "Tralleisli Anthemius ve Miletoslu Isidoros"
+    },
+    "year": 537
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Sultan Ahmed Mosque",
+      "tr": "Sultanahmet Camii"
+    },
+    "aliases": [
+      "Blue Mosque"
+    ],
+    "by": {
+      "en": "Sedefkar Mehmed Agha",
+      "tr": "Sedefkâr Mehmed Ağa"
+    },
+    "year": 1616
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Süleymaniye Mosque",
+      "tr": "Süleymaniye Camii"
+    },
+    "aliases": [
+      "Suleymaniye Mosque"
+    ],
+    "by": {
+      "en": "Mimar Sinan",
+      "tr": "Mimar Sinan"
+    },
+    "year": 1557
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Selimiye Mosque",
+      "tr": "Selimiye Camii"
+    },
+    "aliases": [
+      "Edirne Selimiye Mosque"
+    ],
+    "by": {
+      "en": "Mimar Sinan",
+      "tr": "Mimar Sinan"
+    },
+    "year": 1575
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Eiffel Tower",
+      "tr": "Eyfel Kulesi"
+    },
+    "aliases": [
+      "Tour Eiffel"
+    ],
+    "by": {
+      "en": "Gustave Eiffel",
+      "tr": "Gustave Eiffel"
+    },
+    "year": 1889
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Taj Mahal",
+      "tr": "Tac Mahal"
+    },
+    "by": {
+      "en": "Ustad Ahmad Lahauri",
+      "tr": "Üstad Ahmed Lahori"
+    },
+    "year": 1653,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Sagrada Família",
+      "tr": "Sagrada Familia"
+    },
+    "by": {
+      "en": "Antoni Gaudí",
+      "tr": "Antoni Gaudí"
+    },
+    "year": 1882,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Parthenon",
+      "tr": "Partenon"
+    },
+    "by": {
+      "en": "Ictinus and Callicrates",
+      "tr": "İktinos ve Kallikrates"
+    },
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Guggenheim Museum Bilbao",
+      "tr": "Guggenheim Bilbao Müzesi"
+    },
+    "by": {
+      "en": "Frank Gehry",
+      "tr": "Frank Gehry"
+    },
+    "year": 1997,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Sydney Opera House",
+      "tr": "Sydney Opera Binası"
+    },
+    "by": {
+      "en": "Jørn Utzon",
+      "tr": "Jørn Utzon"
+    },
+    "year": 1973,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Fallingwater",
+      "tr": "Fallingwater"
+    },
+    "aliases": [
+      "Kaufmann House"
+    ],
+    "by": {
+      "en": "Frank Lloyd Wright",
+      "tr": "Frank Lloyd Wright"
+    },
+    "year": 1939
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Burj Khalifa",
+      "tr": "Burj Khalifa"
+    },
+    "by": {
+      "en": "Adrian Smith",
+      "tr": "Adrian Smith"
+    },
+    "year": 2010,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Empire State Building",
+      "tr": "Empire State Binası"
+    },
+    "by": {
+      "en": "Shreve, Lamb & Harmon",
+      "tr": "Shreve, Lamb & Harmon"
+    },
+    "year": 1931,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Brooklyn Bridge",
+      "tr": "Brooklyn Köprüsü"
+    },
+    "by": {
+      "en": "John Augustus Roebling and Washington Roebling",
+      "tr": "John Augustus Roebling ve Washington Roebling"
+    },
+    "year": 1883,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Golden Gate Bridge",
+      "tr": "Golden Gate Köprüsü"
+    },
+    "by": {
+      "en": "Joseph Strauss",
+      "tr": "Joseph Strauss"
+    },
+    "year": 1937,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Dolmabahçe Palace",
+      "tr": "Dolmabahçe Sarayı"
+    },
+    "by": {
+      "en": "Karabet Balyan and Nigoğos Balyan",
+      "tr": "Karabet Balyan ve Nigoğos Balyan"
+    },
+    "year": 1856,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Anıtkabir",
+      "tr": "Anıtkabir"
+    },
+    "aliases": [
+      "Atatürk Mausoleum"
+    ],
+    "by": {
+      "en": "Emin Onat and Orhan Arda",
+      "tr": "Emin Onat ve Orhan Arda"
+    },
+    "year": 1953
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Chrysler Building",
+      "tr": "Chrysler Binası"
+    },
+    "by": {
+      "en": "William Van Alen",
+      "tr": "William Van Alen"
+    },
+    "year": 1930,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Louvre Pyramid",
+      "tr": "Louvre Piramidi"
+    },
+    "aliases": [
+      "Pyramide du Louvre"
+    ],
+    "by": {
+      "en": "I. M. Pei",
+      "tr": "I. M. Pei"
+    },
+    "year": 1989
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Villa Savoye",
+      "tr": "Villa Savoye"
+    },
+    "by": {
+      "en": "Le Corbusier",
+      "tr": "Le Corbusier"
+    },
+    "year": 1931,
+    "aliases": []
+  },
+  {
+    "type": "building",
+    "title": {
+      "en": "Petronas Towers",
+      "tr": "Petronas İkiz Kuleleri"
+    },
+    "by": {
+      "en": "César Pelli",
+      "tr": "César Pelli"
+    },
+    "year": 1998,
+    "aliases": []
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Penicillin",
+      "tr": "Penisilin"
+    },
+    "aliases": [
+      "First antibiotic"
+    ],
+    "by": {
+      "en": "Alexander Fleming",
+      "tr": "Alexander Fleming"
+    },
+    "year": 1928
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Radioactivity",
+      "tr": "Radyoaktivite"
+    },
+    "by": {
+      "en": "Henri Becquerel",
+      "tr": "Henri Becquerel"
+    },
+    "year": 1896,
+    "aliases": []
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "X-rays",
+      "tr": "X ışınları"
+    },
+    "aliases": [
+      "Röntgen rays"
+    ],
+    "by": {
+      "en": "Wilhelm Conrad Röntgen",
+      "tr": "Wilhelm Conrad Röntgen"
+    },
+    "year": 1895
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Electron",
+      "tr": "Elektron"
+    },
+    "by": {
+      "en": "J. J. Thomson",
+      "tr": "J. J. Thomson"
+    },
+    "year": 1897,
+    "aliases": []
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Proton",
+      "tr": "Proton"
+    },
+    "by": {
+      "en": "Ernest Rutherford",
+      "tr": "Ernest Rutherford"
+    },
+    "year": 1919,
+    "aliases": []
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Neutron",
+      "tr": "Nötron"
+    },
+    "by": {
+      "en": "James Chadwick",
+      "tr": "James Chadwick"
+    },
+    "year": 1932,
+    "aliases": []
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Higgs boson",
+      "tr": "Higgs bozonu"
+    },
+    "aliases": [
+      "Higgs particle"
+    ],
+    "by": {
+      "en": "Peter Higgs and François Englert (theory); ATLAS and CMS experiments at CERN (detection)",
+      "tr": "Peter Higgs ve François Englert (kuram); CERN'deki ATLAS ve CMS deneyleri (gözlem)"
+    },
+    "year": 2012
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Structure of DNA",
+      "tr": "DNA'nın çift sarmal yapısı"
+    },
+    "aliases": [
+      "Double helix",
+      "DNA double helix"
+    ],
+    "by": {
+      "en": "James Watson and Francis Crick",
+      "tr": "James Watson ve Francis Crick"
+    },
+    "year": 1953
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Insulin",
+      "tr": "İnsülin"
+    },
+    "by": {
+      "en": "Frederick Banting and Charles Best",
+      "tr": "Frederick Banting ve Charles Best"
+    },
+    "year": 1921,
+    "aliases": []
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Radium",
+      "tr": "Radyum"
+    },
+    "by": {
+      "en": "Marie Curie and Pierre Curie",
+      "tr": "Marie Curie ve Pierre Curie"
+    },
+    "year": 1898,
+    "aliases": []
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Hydrogen",
+      "tr": "Hidrojen"
+    },
+    "by": {
+      "en": "Henry Cavendish",
+      "tr": "Henry Cavendish"
+    },
+    "year": 1766,
+    "aliases": []
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Argon",
+      "tr": "Argon"
+    },
+    "by": {
+      "en": "Lord Rayleigh and William Ramsay",
+      "tr": "Lord Rayleigh ve William Ramsay"
+    },
+    "year": 1894,
+    "aliases": []
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Cell",
+      "tr": "Hücre"
+    },
+    "aliases": [
+      "Cells in cork"
+    ],
+    "by": {
+      "en": "Robert Hooke",
+      "tr": "Robert Hooke"
+    },
+    "year": 1665
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Blood circulation",
+      "tr": "Kanın dolaşımı"
+    },
+    "aliases": [
+      "Circulation of blood"
+    ],
+    "by": {
+      "en": "William Harvey",
+      "tr": "William Harvey"
+    },
+    "year": 1628
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Tuberculosis bacterium",
+      "tr": "Verem basili"
+    },
+    "aliases": [
+      "Mycobacterium tuberculosis"
+    ],
+    "by": {
+      "en": "Robert Koch",
+      "tr": "Robert Koch"
+    },
+    "year": 1882
+  },
+  {
+    "type": "discovery",
+    "title": {
+      "en": "Streptomycin",
+      "tr": "Streptomisin"
+    },
+    "by": {
+      "en": "Selman Waksman",
+      "tr": "Selman Waksman"
+    },
+    "year": 1943,
+    "aliases": []
+  },
+  {
+    "type": "theory",
+    "title": {
+      "en": "Theory of evolution by natural selection",
+      "tr": "Doğal seçilim yoluyla evrim kuramı"
+    },
+    "aliases": [
+      "Evolution"
+    ],
+    "by": {
+      "en": "Charles Darwin and Alfred Russel Wallace",
+      "tr": "Charles Darwin ve Alfred Russel Wallace"
+    },
+    "year": 1859
+  },
+  {
+    "type": "book",
+    "title": {
+      "en": "On the Origin of Species",
+      "tr": "Türlerin Kökeni"
+    },
+    "aliases": [
+      "Origin of Species"
+    ],
+    "by": {
+      "en": "Charles Darwin",
+      "tr": "Charles Darwin"
+    },
+    "year": 1859
+  },
+  {
+    "type": "theory",
+    "title": {
+      "en": "Cell theory",
+      "tr": "Hücre kuramı"
+    },
+    "by": {
+      "en": "Matthias Schleiden and Theodor Schwann",
+      "tr": "Matthias Schleiden ve Theodor Schwann"
+    },
+    "year": 1839,
+    "aliases": []
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Laws of inheritance",
+      "tr": "Kalıtım yasaları"
+    },
+    "aliases": [
+      "Mendel's laws",
+      "Mendelian inheritance"
+    ],
+    "by": {
+      "en": "Gregor Mendel",
+      "tr": "Gregor Mendel"
+    },
+    "year": 1866
+  },
+  {
+    "type": "theory",
+    "title": {
+      "en": "Quantum theory",
+      "tr": "Kuantum kuramı"
+    },
+    "aliases": [
+      "Quantum mechanics"
+    ],
+    "by": {
+      "en": "Max Planck",
+      "tr": "Max Planck"
+    },
+    "year": 1900
+  },
+  {
+    "type": "theory",
+    "title": {
+      "en": "Special relativity",
+      "tr": "Özel görelilik kuramı"
+    },
+    "aliases": [
+      "Theory of special relativity"
+    ],
+    "by": {
+      "en": "Albert Einstein",
+      "tr": "Albert Einstein"
+    },
+    "year": 1905
+  },
+  {
+    "type": "theory",
+    "title": {
+      "en": "General relativity",
+      "tr": "Genel görelilik kuramı"
+    },
+    "aliases": [
+      "Theory of general relativity"
+    ],
+    "by": {
+      "en": "Albert Einstein",
+      "tr": "Albert Einstein"
+    },
+    "year": 1915
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Newton's laws of motion",
+      "tr": "Newton'un hareket yasaları"
+    },
+    "aliases": [
+      "Laws of motion"
+    ],
+    "by": {
+      "en": "Isaac Newton",
+      "tr": "Isaac Newton"
+    },
+    "year": 1687
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Law of universal gravitation",
+      "tr": "Evrensel çekim yasası"
+    },
+    "aliases": [
+      "Newton's law of gravitation"
+    ],
+    "by": {
+      "en": "Isaac Newton",
+      "tr": "Isaac Newton"
+    },
+    "year": 1687
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Ohm's law",
+      "tr": "Ohm yasası"
+    },
+    "by": {
+      "en": "Georg Simon Ohm",
+      "tr": "Georg Simon Ohm"
+    },
+    "year": 1827,
+    "aliases": []
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Boyle's law",
+      "tr": "Boyle yasası"
+    },
+    "by": {
+      "en": "Robert Boyle",
+      "tr": "Robert Boyle"
+    },
+    "year": 1662,
+    "aliases": []
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Hooke's law",
+      "tr": "Hooke yasası"
+    },
+    "by": {
+      "en": "Robert Hooke",
+      "tr": "Robert Hooke"
+    },
+    "year": 1660,
+    "aliases": []
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Coulomb's law",
+      "tr": "Coulomb yasası"
+    },
+    "by": {
+      "en": "Charles-Augustin de Coulomb",
+      "tr": "Charles-Augustin de Coulomb"
+    },
+    "year": 1785,
+    "aliases": []
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Faraday's law of induction",
+      "tr": "Faraday'ın indüksiyon yasası"
+    },
+    "aliases": [
+      "Electromagnetic induction"
+    ],
+    "by": {
+      "en": "Michael Faraday",
+      "tr": "Michael Faraday"
+    },
+    "year": 1831
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Kepler's laws of planetary motion",
+      "tr": "Kepler'in gezegen hareketi yasaları"
+    },
+    "aliases": [
+      "Kepler's laws"
+    ],
+    "by": {
+      "en": "Johannes Kepler",
+      "tr": "Johannes Kepler"
+    },
+    "year": 1609
+  },
+  {
+    "type": "law",
+    "title": {
+      "en": "Hubble's law",
+      "tr": "Hubble yasası"
+    },
+    "by": {
+      "en": "Edwin Hubble",
+      "tr": "Edwin Hubble"
+    },
+    "year": 1929,
+    "aliases": []
+  },
+  {
+    "type": "theory",
+    "title": {
+      "en": "Big Bang theory",
+      "tr": "Büyük Patlama kuramı"
+    },
+    "aliases": [
+      "Big Bang"
+    ],
+    "by": {
+      "en": "Georges Lemaître",
+      "tr": "Georges Lemaître"
+    },
+    "year": 1927
+  },
+  {
+    "type": "theory",
+    "title": {
+      "en": "Heisenberg uncertainty principle",
+      "tr": "Heisenberg belirsizlik ilkesi"
+    },
+    "aliases": [
+      "Uncertainty principle"
+    ],
+    "by": {
+      "en": "Werner Heisenberg",
+      "tr": "Werner Heisenberg"
+    },
+    "year": 1927
+  },
+  {
+    "type": "theory",
+    "title": {
+      "en": "Continental drift",
+      "tr": "Kıta kayması kuramı"
+    },
+    "aliases": [
+      "Continental drift theory"
+    ],
+    "by": {
+      "en": "Alfred Wegener",
+      "tr": "Alfred Wegener"
+    },
+    "year": 1912
+  },
+  {
+    "type": "theory",
+    "title": {
+      "en": "Periodic table",
+      "tr": "Periyodik tablo"
+    },
+    "aliases": [
+      "Periodic law"
+    ],
+    "by": {
+      "en": "Dmitri Mendeleev",
+      "tr": "Dmitri Mendeleyev"
+    },
+    "year": 1869
+  },
+  {
+    "type": "vaccine",
+    "title": {
+      "en": "Smallpox vaccine",
+      "tr": "Çiçek aşısı"
+    },
+    "aliases": [
+      "Smallpox vaccination"
+    ],
+    "by": {
+      "en": "Edward Jenner",
+      "tr": "Edward Jenner"
+    },
+    "year": 1796
+  },
+  {
+    "type": "vaccine",
+    "title": {
+      "en": "Rabies vaccine",
+      "tr": "Kuduz aşısı"
+    },
+    "by": {
+      "en": "Louis Pasteur",
+      "tr": "Louis Pasteur"
+    },
+    "year": 1885,
+    "aliases": []
+  },
+  {
+    "type": "vaccine",
+    "title": {
+      "en": "Polio vaccine (inactivated)",
+      "tr": "Polio aşısı (inaktive)"
+    },
+    "aliases": [
+      "Salk vaccine"
+    ],
+    "by": {
+      "en": "Jonas Salk",
+      "tr": "Jonas Salk"
+    },
+    "year": 1955
+  },
+  {
+    "type": "vaccine",
+    "title": {
+      "en": "Polio vaccine (oral)",
+      "tr": "Polio aşısı (ağızdan)"
+    },
+    "aliases": [
+      "Sabin vaccine"
+    ],
+    "by": {
+      "en": "Albert Sabin",
+      "tr": "Albert Sabin"
+    },
+    "year": 1961
+  },
+  {
+    "type": "vaccine",
+    "title": {
+      "en": "BCG vaccine",
+      "tr": "BCG aşısı"
+    },
+    "aliases": [
+      "Bacillus Calmette-Guérin"
+    ],
+    "by": {
+      "en": "Albert Calmette and Camille Guérin",
+      "tr": "Albert Calmette ve Camille Guérin"
+    },
+    "year": 1921
+  },
+  {
+    "type": "vaccine",
+    "title": {
+      "en": "Yellow fever vaccine",
+      "tr": "Sarıhumma aşısı"
+    },
+    "by": {
+      "en": "Max Theiler",
+      "tr": "Max Theiler"
+    },
+    "year": 1937,
+    "aliases": []
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Telephone",
+      "tr": "Telefon"
+    },
+    "by": {
+      "en": "Alexander Graham Bell",
+      "tr": "Alexander Graham Bell"
+    },
+    "year": 1876,
+    "aliases": []
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Light bulb",
+      "tr": "Ampul"
+    },
+    "aliases": [
+      "Incandescent light bulb"
+    ],
+    "by": {
+      "en": "Thomas Edison",
+      "tr": "Thomas Edison"
+    },
+    "year": 1879
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Printing press",
+      "tr": "Matbaa"
+    },
+    "aliases": [
+      "Movable type printing press"
+    ],
+    "by": {
+      "en": "Johannes Gutenberg",
+      "tr": "Johannes Gutenberg"
+    }
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "World Wide Web",
+      "tr": "World Wide Web"
+    },
+    "aliases": [
+      "WWW",
+      "Web"
+    ],
+    "by": {
+      "en": "Tim Berners-Lee",
+      "tr": "Tim Berners-Lee"
+    },
+    "year": 1989
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Telegraph",
+      "tr": "Telgraf"
+    },
+    "aliases": [
+      "Morse telegraph"
+    ],
+    "by": {
+      "en": "Samuel Morse",
+      "tr": "Samuel Morse"
+    },
+    "year": 1837
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Dynamite",
+      "tr": "Dinamit"
+    },
+    "by": {
+      "en": "Alfred Nobel",
+      "tr": "Alfred Nobel"
+    },
+    "year": 1867,
+    "aliases": []
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Airplane",
+      "tr": "Uçak"
+    },
+    "aliases": [
+      "Powered airplane"
+    ],
+    "by": {
+      "en": "Orville Wright and Wilbur Wright",
+      "tr": "Orville Wright ve Wilbur Wright"
+    },
+    "year": 1903
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Automobile (Benz Patent-Motorwagen)",
+      "tr": "Otomobil (Benz Patent-Motorwagen)"
+    },
+    "aliases": [
+      "Benz Patent-Motorwagen"
+    ],
+    "by": {
+      "en": "Karl Benz",
+      "tr": "Karl Benz"
+    },
+    "year": 1886
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Phonograph",
+      "tr": "Fonograf"
+    },
+    "by": {
+      "en": "Thomas Edison",
+      "tr": "Thomas Edison"
+    },
+    "year": 1877,
+    "aliases": []
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Transistor",
+      "tr": "Transistör"
+    },
+    "by": {
+      "en": "John Bardeen, Walter Brattain and William Shockley",
+      "tr": "John Bardeen, Walter Brattain ve William Shockley"
+    },
+    "year": 1947,
+    "aliases": []
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Integrated circuit",
+      "tr": "Entegre devre"
+    },
+    "aliases": [
+      "Microchip",
+      "Chip"
+    ],
+    "by": {
+      "en": "Jack Kilby and Robert Noyce",
+      "tr": "Jack Kilby ve Robert Noyce"
+    },
+    "year": 1958
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "ENIAC",
+      "tr": "ENIAC"
+    },
+    "aliases": [
+      "Electronic Numerical Integrator and Computer"
+    ],
+    "by": {
+      "en": "J. Presper Eckert and John Mauchly",
+      "tr": "J. Presper Eckert ve John Mauchly"
+    },
+    "year": 1945
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Electric battery",
+      "tr": "Elektrik pili"
+    },
+    "aliases": [
+      "Voltaic pile"
+    ],
+    "by": {
+      "en": "Alessandro Volta",
+      "tr": "Alessandro Volta"
+    },
+    "year": 1800
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Email",
+      "tr": "E-posta"
+    },
+    "aliases": [
+      "Electronic mail"
+    ],
+    "by": {
+      "en": "Ray Tomlinson",
+      "tr": "Ray Tomlinson"
+    },
+    "year": 1971
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Cotton gin",
+      "tr": "Pamuk çırçır makinesi"
+    },
+    "by": {
+      "en": "Eli Whitney",
+      "tr": "Eli Whitney"
+    },
+    "year": 1793,
+    "aliases": []
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Hot air balloon",
+      "tr": "Sıcak hava balonu"
+    },
+    "aliases": [
+      "Montgolfier balloon"
+    ],
+    "by": {
+      "en": "Joseph-Michel and Jacques-Étienne Montgolfier",
+      "tr": "Joseph-Michel ve Jacques-Étienne Montgolfier"
+    },
+    "year": 1783
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Daguerreotype",
+      "tr": "Daguerreotip"
+    },
+    "aliases": [
+      "Early photography process"
+    ],
+    "by": {
+      "en": "Louis Daguerre",
+      "tr": "Louis Daguerre"
+    },
+    "year": 1839
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Laser",
+      "tr": "Lazer"
+    },
+    "by": {
+      "en": "Theodore Maiman",
+      "tr": "Theodore Maiman"
+    },
+    "year": 1960,
+    "aliases": []
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Nuclear reactor (Chicago Pile-1)",
+      "tr": "Nükleer reaktör (Chicago Pile-1)"
+    },
+    "aliases": [
+      "Chicago Pile-1"
+    ],
+    "by": {
+      "en": "Enrico Fermi",
+      "tr": "Enrico Fermi"
+    },
+    "year": 1942
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Ballpoint pen",
+      "tr": "Tükenmez kalem"
+    },
+    "by": {
+      "en": "László Bíró",
+      "tr": "László Bíró"
+    },
+    "year": 1938,
+    "aliases": []
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Diesel engine",
+      "tr": "Dizel motor"
+    },
+    "aliases": [
+      "Diesel"
+    ],
+    "by": {
+      "en": "Rudolf Diesel",
+      "tr": "Rudolf Diesel"
+    },
+    "year": 1897
+  },
+  {
+    "type": "invention",
+    "title": {
+      "en": "Zipper",
+      "tr": "Fermuar"
+    },
+    "aliases": [
+      "Zip fastener"
+    ],
+    "by": {
+      "en": "Gideon Sundback",
+      "tr": "Gideon Sundback"
+    },
+    "year": 1913
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Apple",
+      "tr": "Apple"
+    },
+    "aliases": [
+      "Apple Inc."
+    ],
+    "by": {
+      "en": "Steve Jobs, Steve Wozniak and Ronald Wayne",
+      "tr": "Steve Jobs, Steve Wozniak ve Ronald Wayne"
+    },
+    "year": 1976
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Microsoft",
+      "tr": "Microsoft"
+    },
+    "by": {
+      "en": "Bill Gates and Paul Allen",
+      "tr": "Bill Gates ve Paul Allen"
+    },
+    "year": 1975,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Google",
+      "tr": "Google"
+    },
+    "aliases": [
+      "Alphabet"
+    ],
+    "by": {
+      "en": "Larry Page and Sergey Brin",
+      "tr": "Larry Page ve Sergey Brin"
+    },
+    "year": 1998
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Amazon",
+      "tr": "Amazon"
+    },
+    "by": {
+      "en": "Jeff Bezos",
+      "tr": "Jeff Bezos"
+    },
+    "year": 1994,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Meta",
+      "tr": "Meta"
+    },
+    "aliases": [
+      "Facebook"
+    ],
+    "by": {
+      "en": "Mark Zuckerberg and co-founders",
+      "tr": "Mark Zuckerberg ve kurucu ortakları"
+    },
+    "year": 2004
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Tesla",
+      "tr": "Tesla"
+    },
+    "aliases": [
+      "Tesla Motors"
+    ],
+    "by": {
+      "en": "Martin Eberhard and Marc Tarpenning",
+      "tr": "Martin Eberhard ve Marc Tarpenning"
+    },
+    "year": 2003
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "SpaceX",
+      "tr": "SpaceX"
+    },
+    "aliases": [
+      "Space Exploration Technologies"
+    ],
+    "by": {
+      "en": "Elon Musk",
+      "tr": "Elon Musk"
+    },
+    "year": 2002
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "IKEA",
+      "tr": "IKEA"
+    },
+    "by": {
+      "en": "Ingvar Kamprad",
+      "tr": "Ingvar Kamprad"
+    },
+    "year": 1943,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Coca-Cola",
+      "tr": "Coca-Cola"
+    },
+    "aliases": [
+      "Coke"
+    ],
+    "by": {
+      "en": "John Pemberton",
+      "tr": "John Pemberton"
+    },
+    "year": 1886
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Ford Motor Company",
+      "tr": "Ford Motor Company"
+    },
+    "aliases": [
+      "Ford"
+    ],
+    "by": {
+      "en": "Henry Ford",
+      "tr": "Henry Ford"
+    },
+    "year": 1903
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Toyota",
+      "tr": "Toyota"
+    },
+    "aliases": [
+      "Toyota Motor Corporation"
+    ],
+    "by": {
+      "en": "Kiichiro Toyoda",
+      "tr": "Kiichiro Toyoda"
+    },
+    "year": 1937
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Sony",
+      "tr": "Sony"
+    },
+    "by": {
+      "en": "Masaru Ibuka and Akio Morita",
+      "tr": "Masaru Ibuka ve Akio Morita"
+    },
+    "year": 1946,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Samsung",
+      "tr": "Samsung"
+    },
+    "by": {
+      "en": "Lee Byung-chul",
+      "tr": "Lee Byung-chul"
+    },
+    "year": 1938,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Netflix",
+      "tr": "Netflix"
+    },
+    "by": {
+      "en": "Reed Hastings and Marc Randolph",
+      "tr": "Reed Hastings ve Marc Randolph"
+    },
+    "year": 1997,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Spotify",
+      "tr": "Spotify"
+    },
+    "by": {
+      "en": "Daniel Ek and Martin Lorentzon",
+      "tr": "Daniel Ek ve Martin Lorentzon"
+    },
+    "year": 2006,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Uber",
+      "tr": "Uber"
+    },
+    "by": {
+      "en": "Travis Kalanick and Garrett Camp",
+      "tr": "Travis Kalanick ve Garrett Camp"
+    },
+    "year": 2009,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Airbnb",
+      "tr": "Airbnb"
+    },
+    "by": {
+      "en": "Brian Chesky, Joe Gebbia and Nathan Blecharczyk",
+      "tr": "Brian Chesky, Joe Gebbia ve Nathan Blecharczyk"
+    },
+    "year": 2008,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Twitter",
+      "tr": "Twitter"
+    },
+    "aliases": [
+      "X"
+    ],
+    "by": {
+      "en": "Jack Dorsey, Biz Stone, Evan Williams and Noah Glass",
+      "tr": "Jack Dorsey, Biz Stone, Evan Williams ve Noah Glass"
+    },
+    "year": 2006
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Starbucks",
+      "tr": "Starbucks"
+    },
+    "by": {
+      "en": "Jerry Baldwin, Zev Siegl and Gordon Bowker",
+      "tr": "Jerry Baldwin, Zev Siegl ve Gordon Bowker"
+    },
+    "year": 1971,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "McDonald's",
+      "tr": "McDonald's"
+    },
+    "by": {
+      "en": "Richard and Maurice McDonald",
+      "tr": "Richard ve Maurice McDonald"
+    },
+    "year": 1940,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Nike",
+      "tr": "Nike"
+    },
+    "by": {
+      "en": "Phil Knight and Bill Bowerman",
+      "tr": "Phil Knight ve Bill Bowerman"
+    },
+    "year": 1964,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Adidas",
+      "tr": "Adidas"
+    },
+    "by": {
+      "en": "Adolf Dassler",
+      "tr": "Adolf Dassler"
+    },
+    "year": 1949,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Puma",
+      "tr": "Puma"
+    },
+    "by": {
+      "en": "Rudolf Dassler",
+      "tr": "Rudolf Dassler"
+    },
+    "year": 1948,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Oracle",
+      "tr": "Oracle"
+    },
+    "aliases": [
+      "Oracle Corporation"
+    ],
+    "by": {
+      "en": "Larry Ellison, Bob Miner and Ed Oates",
+      "tr": "Larry Ellison, Bob Miner ve Ed Oates"
+    },
+    "year": 1977
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Intel",
+      "tr": "Intel"
+    },
+    "by": {
+      "en": "Gordon Moore and Robert Noyce",
+      "tr": "Gordon Moore ve Robert Noyce"
+    },
+    "year": 1968,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Hewlett-Packard",
+      "tr": "Hewlett-Packard"
+    },
+    "aliases": [
+      "HP"
+    ],
+    "by": {
+      "en": "William Hewlett and David Packard",
+      "tr": "William Hewlett ve David Packard"
+    },
+    "year": 1939
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Boeing",
+      "tr": "Boeing"
+    },
+    "by": {
+      "en": "William Boeing",
+      "tr": "William Boeing"
+    },
+    "year": 1916,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Ferrari",
+      "tr": "Ferrari"
+    },
+    "by": {
+      "en": "Enzo Ferrari",
+      "tr": "Enzo Ferrari"
+    },
+    "year": 1939,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Porsche",
+      "tr": "Porsche"
+    },
+    "by": {
+      "en": "Ferdinand Porsche",
+      "tr": "Ferdinand Porsche"
+    },
+    "year": 1931,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Dell",
+      "tr": "Dell"
+    },
+    "aliases": [
+      "Dell Technologies"
+    ],
+    "by": {
+      "en": "Michael Dell",
+      "tr": "Michael Dell"
+    },
+    "year": 1984
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Alibaba",
+      "tr": "Alibaba"
+    },
+    "by": {
+      "en": "Jack Ma and 17 co-founders",
+      "tr": "Jack Ma ve 17 kurucu ortağı"
+    },
+    "year": 1999,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Walt Disney Company",
+      "tr": "Walt Disney Company"
+    },
+    "aliases": [
+      "Disney"
+    ],
+    "by": {
+      "en": "Walt Disney and Roy O. Disney",
+      "tr": "Walt Disney ve Roy O. Disney"
+    },
+    "year": 1923
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Nintendo",
+      "tr": "Nintendo"
+    },
+    "by": {
+      "en": "Fusajiro Yamauchi",
+      "tr": "Fusajiro Yamauchi"
+    },
+    "year": 1889,
+    "aliases": []
+  },
+  {
+    "type": "company",
+    "title": {
+      "en": "Koç Holding",
+      "tr": "Koç Holding"
+    },
+    "aliases": [
+      "Koç"
+    ],
+    "by": {
+      "en": "Vehbi Koç",
+      "tr": "Vehbi Koç"
+    },
+    "year": 1926
+  }
+]

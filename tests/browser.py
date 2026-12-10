@@ -229,7 +229,7 @@ def verify(page, url, output, prefix, real, theme):
         capture('streaming')
     wait()
     expect(last().locator('.body')).not_to_be_empty()
-    expect(page.locator('#snapshot-status')).to_have_text('State saved on this device')
+    expect(page.locator('#snapshot-status')).to_have_text('State cached')
     assert page.evaluate("modelEvents.some(e => e.type === 'plan' && e.decision && Array.isArray(e.pick))")
     expect(page.locator('#keys-format [data-state=model]')).to_have_count(1)
     last().locator('details.plan summary').click()
@@ -325,7 +325,7 @@ def verify(page, url, output, prefix, real, theme):
     capture('inside-trace')
     capture('inside-full', full=True)
     page.locator('.rail [data-view=get]').click()
-    expect(page.locator('#weightfiles > *')).to_have_count(2)
+    expect(page.locator('#weightfiles > *')).to_have_count(6)
     capture('get')
     assert not errors, errors
 
