@@ -1,0 +1,3547 @@
+{
+  "model": "../../../../tmp/ctrl-zeroed",
+  "weights": "q4",
+  "sha256": "35f4eab88e89f4ee419fa59215998127beb652bee0aa744769d074b303cd93c5",
+  "parameters": 49179685,
+  "threads": 2,
+  "tokenizer": "../../../../tmp/ctrl-zeroed/tokenizer.json",
+  "wasm": "web/franok.wasm",
+  "benchmark_prompts_checked": "eval/v2/prompts.jsonl",
+  "max_tokens": 300,
+  "temperature": 0,
+  "classes": {
+    "level": [
+      "simple",
+      "standard",
+      "technical"
+    ],
+    "length": [
+      "brief",
+      "short",
+      "medium",
+      "long"
+    ]
+  },
+  "forced_classes": {
+    "level_simple": {
+      "head": "level",
+      "class": "simple",
+      "index": 0
+    },
+    "level_technical": {
+      "head": "level",
+      "class": "technical",
+      "index": 2
+    },
+    "length_brief": {
+      "head": "length",
+      "class": "brief",
+      "index": 0
+    },
+    "length_long": {
+      "head": "length",
+      "class": "long",
+      "index": 3
+    }
+  },
+  "total_tokens": 19855,
+  "total_ms": 230803,
+  "summary": {
+    "level": {
+      "forced_direction": "technical mean word length > simple mean word length",
+      "metric": "mean_word_len",
+      "prompts": 64,
+      "moved": 0,
+      "reversed": 0,
+      "ties": 64,
+      "undefined_pairs": 0,
+      "share_moved": 0,
+      "share_moved_wilson95": [
+        0,
+        0.0566
+      ],
+      "sign_test_p_one_sided": null,
+      "by_language": {
+        "en": {
+          "prompts": 48,
+          "moved": 0,
+          "reversed": 0,
+          "ties": 48
+        },
+        "tr": {
+          "prompts": 16,
+          "moved": 0,
+          "reversed": 0,
+          "ties": 16
+        }
+      },
+      "unforced_between_inclusive": 64,
+      "unforced_between_strict": 0,
+      "class_means": {
+        "unforced": {
+          "words": 40.14,
+          "mean_word_len": 4.856,
+          "tokens": 62,
+          "hit_token_limit": 0
+        },
+        "level_simple": {
+          "words": 40.14,
+          "mean_word_len": 4.856,
+          "tokens": 62,
+          "hit_token_limit": 0
+        },
+        "level_technical": {
+          "words": 40.14,
+          "mean_word_len": 4.856,
+          "tokens": 62,
+          "hit_token_limit": 0
+        }
+      }
+    },
+    "length": {
+      "forced_direction": "long word count > brief word count",
+      "metric": "words",
+      "prompts": 64,
+      "moved": 0,
+      "reversed": 0,
+      "ties": 64,
+      "undefined_pairs": 0,
+      "share_moved": 0,
+      "share_moved_wilson95": [
+        0,
+        0.0566
+      ],
+      "sign_test_p_one_sided": null,
+      "by_language": {
+        "en": {
+          "prompts": 48,
+          "moved": 0,
+          "reversed": 0,
+          "ties": 48
+        },
+        "tr": {
+          "prompts": 16,
+          "moved": 0,
+          "reversed": 0,
+          "ties": 16
+        }
+      },
+      "unforced_between_inclusive": 64,
+      "unforced_between_strict": 0,
+      "class_means": {
+        "unforced": {
+          "words": 40.14,
+          "mean_word_len": 4.856,
+          "tokens": 62,
+          "hit_token_limit": 0
+        },
+        "length_brief": {
+          "words": 40.14,
+          "mean_word_len": 4.856,
+          "tokens": 62,
+          "hit_token_limit": 0
+        },
+        "length_long": {
+          "words": 40.14,
+          "mean_word_len": 4.856,
+          "tokens": 62,
+          "hit_token_limit": 0
+        }
+      }
+    }
+  },
+  "items": [
+    {
+      "n": 1,
+      "lang": "en",
+      "prompt": "Tell me about magnets.",
+      "concept": "magnet",
+      "runs": {
+        "unforced": {
+          "reply": "A magnet is a substance that attracts other particles of the same magnetism. It has a magnetic field that is strong enough to attract electrons in the same direction.",
+          "tokens": 36,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.689655172413793,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "A magnet is a substance that attracts other particles of the same magnetism. It has a magnetic field that is strong enough to attract electrons in the same direction.",
+          "tokens": 36,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.689655172413793,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "A magnet is a substance that attracts other particles of the same magnetism. It has a magnetic field that is strong enough to attract electrons in the same direction.",
+          "tokens": 36,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.689655172413793,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "A magnet is a substance that attracts other particles of the same magnetism. It has a magnetic field that is strong enough to attract electrons in the same direction.",
+          "tokens": 36,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.689655172413793,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "A magnet is a substance that attracts other particles of the same magnetism. It has a magnetic field that is strong enough to attract electrons in the same direction.",
+          "tokens": 36,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.689655172413793,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 2,
+      "lang": "en",
+      "prompt": "Tell me about volcanoes.",
+      "concept": "volcano",
+      "runs": {
+        "unforced": {
+          "reply": "Volcanoes are the places where magma in the mantle is found. They are made of molten rock, which is made mostly of carbon and hydrogen. The most common type of volcanic eruption is the Maui eruption, which began in the 1950s and is the deadliest volcanic in the world.",
+          "tokens": 76,
+          "stop": "end",
+          "words": 49,
+          "mean_word_len": 4.3061224489795915,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Volcanoes are the places where magma in the mantle is found. They are made of molten rock, which is made mostly of carbon and hydrogen. The most common type of volcanic eruption is the Maui eruption, which began in the 1950s and is the deadliest volcanic in the world.",
+          "tokens": 76,
+          "stop": "end",
+          "words": 49,
+          "mean_word_len": 4.3061224489795915,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Volcanoes are the places where magma in the mantle is found. They are made of molten rock, which is made mostly of carbon and hydrogen. The most common type of volcanic eruption is the Maui eruption, which began in the 1950s and is the deadliest volcanic in the world.",
+          "tokens": 76,
+          "stop": "end",
+          "words": 49,
+          "mean_word_len": 4.3061224489795915,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Volcanoes are the places where magma in the mantle is found. They are made of molten rock, which is made mostly of carbon and hydrogen. The most common type of volcanic eruption is the Maui eruption, which began in the 1950s and is the deadliest volcanic in the world.",
+          "tokens": 76,
+          "stop": "end",
+          "words": 49,
+          "mean_word_len": 4.3061224489795915,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Volcanoes are the places where magma in the mantle is found. They are made of molten rock, which is made mostly of carbon and hydrogen. The most common type of volcanic eruption is the Maui eruption, which began in the 1950s and is the deadliest volcanic in the world.",
+          "tokens": 76,
+          "stop": "end",
+          "words": 49,
+          "mean_word_len": 4.3061224489795915,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 3,
+      "lang": "en",
+      "prompt": "Tell me about the printing press.",
+      "concept": "printing press",
+      "runs": {
+        "unforced": {
+          "reply": "The printing press is a device used to print text. It is designed to be used in printing, but it is also used in printmaking. The printing press is used to print out the lines of text.",
+          "tokens": 45,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 3.891891891891892,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "The printing press is a device used to print text. It is designed to be used in printing, but it is also used in printmaking. The printing press is used to print out the lines of text.",
+          "tokens": 45,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 3.891891891891892,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "The printing press is a device used to print text. It is designed to be used in printing, but it is also used in printmaking. The printing press is used to print out the lines of text.",
+          "tokens": 45,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 3.891891891891892,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "The printing press is a device used to print text. It is designed to be used in printing, but it is also used in printmaking. The printing press is used to print out the lines of text.",
+          "tokens": 45,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 3.891891891891892,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "The printing press is a device used to print text. It is designed to be used in printing, but it is also used in printmaking. The printing press is used to print out the lines of text.",
+          "tokens": 45,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 3.891891891891892,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 4,
+      "lang": "en",
+      "prompt": "Tell me about GPS.",
+      "concept": "gps",
+      "runs": {
+        "unforced": {
+          "reply": "GPS is a device that can track and receive the distance from Earth to destinations on Earth. It is designed to provide real-time data on distance and time. GPS devices use a combination of satellite imagery, weather, and satellite imagery to create detailed timing and date data. For example, when you walk into a city, you'll see GPS stations that send you the most accurate time.",
+          "tokens": 87,
+          "stop": "end",
+          "words": 66,
+          "mean_word_len": 4.636363636363637,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "GPS is a device that can track and receive the distance from Earth to destinations on Earth. It is designed to provide real-time data on distance and time. GPS devices use a combination of satellite imagery, weather, and satellite imagery to create detailed timing and date data. For example, when you walk into a city, you'll see GPS stations that send you the most accurate time.",
+          "tokens": 87,
+          "stop": "end",
+          "words": 66,
+          "mean_word_len": 4.636363636363637,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "GPS is a device that can track and receive the distance from Earth to destinations on Earth. It is designed to provide real-time data on distance and time. GPS devices use a combination of satellite imagery, weather, and satellite imagery to create detailed timing and date data. For example, when you walk into a city, you'll see GPS stations that send you the most accurate time.",
+          "tokens": 87,
+          "stop": "end",
+          "words": 66,
+          "mean_word_len": 4.636363636363637,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "GPS is a device that can track and receive the distance from Earth to destinations on Earth. It is designed to provide real-time data on distance and time. GPS devices use a combination of satellite imagery, weather, and satellite imagery to create detailed timing and date data. For example, when you walk into a city, you'll see GPS stations that send you the most accurate time.",
+          "tokens": 87,
+          "stop": "end",
+          "words": 66,
+          "mean_word_len": 4.636363636363637,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "GPS is a device that can track and receive the distance from Earth to destinations on Earth. It is designed to provide real-time data on distance and time. GPS devices use a combination of satellite imagery, weather, and satellite imagery to create detailed timing and date data. For example, when you walk into a city, you'll see GPS stations that send you the most accurate time.",
+          "tokens": 87,
+          "stop": "end",
+          "words": 66,
+          "mean_word_len": 4.636363636363637,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 5,
+      "lang": "en",
+      "prompt": "Tell me about ocean tides.",
+      "concept": "tide",
+      "runs": {
+        "unforced": {
+          "reply": "Tell me about ocean tides.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 4.2,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Tell me about ocean tides.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 4.2,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Tell me about ocean tides.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 4.2,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Tell me about ocean tides.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 4.2,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Tell me about ocean tides.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 4.2,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 6,
+      "lang": "en",
+      "prompt": "Tell me about glaciers.",
+      "concept": "glacier",
+      "runs": {
+        "unforced": {
+          "reply": "Glaciers are the weathered parts of the Earth's crust that form when glaciers fall through the ice sheets. The glaciers are formed by glaciers that are relatively thin and often form over millions of years. Glaciers can be found in the Arctic, Atlantic, and Indian Oceans.",
+          "tokens": 75,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 4.804347826086956,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Glaciers are the weathered parts of the Earth's crust that form when glaciers fall through the ice sheets. The glaciers are formed by glaciers that are relatively thin and often form over millions of years. Glaciers can be found in the Arctic, Atlantic, and Indian Oceans.",
+          "tokens": 75,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 4.804347826086956,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Glaciers are the weathered parts of the Earth's crust that form when glaciers fall through the ice sheets. The glaciers are formed by glaciers that are relatively thin and often form over millions of years. Glaciers can be found in the Arctic, Atlantic, and Indian Oceans.",
+          "tokens": 75,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 4.804347826086956,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Glaciers are the weathered parts of the Earth's crust that form when glaciers fall through the ice sheets. The glaciers are formed by glaciers that are relatively thin and often form over millions of years. Glaciers can be found in the Arctic, Atlantic, and Indian Oceans.",
+          "tokens": 75,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 4.804347826086956,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Glaciers are the weathered parts of the Earth's crust that form when glaciers fall through the ice sheets. The glaciers are formed by glaciers that are relatively thin and often form over millions of years. Glaciers can be found in the Arctic, Atlantic, and Indian Oceans.",
+          "tokens": 75,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 4.804347826086956,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 7,
+      "lang": "en",
+      "prompt": "Tell me about refrigerators.",
+      "concept": "refrigerator",
+      "runs": {
+        "unforced": {
+          "reply": "A refrigerator is a type of refrigerator that is designed to be cold and not hot. It is designed to be comfortable and not too hot.",
+          "tokens": 32,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 4,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "A refrigerator is a type of refrigerator that is designed to be cold and not hot. It is designed to be comfortable and not too hot.",
+          "tokens": 32,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 4,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "A refrigerator is a type of refrigerator that is designed to be cold and not hot. It is designed to be comfortable and not too hot.",
+          "tokens": 32,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 4,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "A refrigerator is a type of refrigerator that is designed to be cold and not hot. It is designed to be comfortable and not too hot.",
+          "tokens": 32,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 4,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "A refrigerator is a type of refrigerator that is designed to be cold and not hot. It is designed to be comfortable and not too hot.",
+          "tokens": 32,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 4,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 8,
+      "lang": "en",
+      "prompt": "Tell me about microwave ovens.",
+      "concept": "microwave",
+      "runs": {
+        "unforced": {
+          "reply": "microwave ovens are used in the kitchen to reduce heat transfer. They are designed to be placed in a microwave oven to reduce heat transfer. Microwave ovens also have a thermal insulator that is placed in the microwave oven.",
+          "tokens": 57,
+          "stop": "end",
+          "words": 39,
+          "mean_word_len": 4.6923076923076925,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "level_simple": {
+          "reply": "microwave ovens are used in the kitchen to reduce heat transfer. They are designed to be placed in a microwave oven to reduce heat transfer. Microwave ovens also have a thermal insulator that is placed in the microwave oven.",
+          "tokens": 57,
+          "stop": "end",
+          "words": 39,
+          "mean_word_len": 4.6923076923076925,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "level_technical": {
+          "reply": "microwave ovens are used in the kitchen to reduce heat transfer. They are designed to be placed in a microwave oven to reduce heat transfer. Microwave ovens also have a thermal insulator that is placed in the microwave oven.",
+          "tokens": 57,
+          "stop": "end",
+          "words": 39,
+          "mean_word_len": 4.6923076923076925,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "length_brief": {
+          "reply": "microwave ovens are used in the kitchen to reduce heat transfer. They are designed to be placed in a microwave oven to reduce heat transfer. Microwave ovens also have a thermal insulator that is placed in the microwave oven.",
+          "tokens": 57,
+          "stop": "end",
+          "words": 39,
+          "mean_word_len": 4.6923076923076925,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "length_long": {
+          "reply": "microwave ovens are used in the kitchen to reduce heat transfer. They are designed to be placed in a microwave oven to reduce heat transfer. Microwave ovens also have a thermal insulator that is placed in the microwave oven.",
+          "tokens": 57,
+          "stop": "end",
+          "words": 39,
+          "mean_word_len": 4.6923076923076925,
+          "model_level": "standard",
+          "model_length": "medium"
+        }
+      }
+    },
+    {
+      "n": 9,
+      "lang": "en",
+      "prompt": "Tell me about bridges.",
+      "concept": "bridge",
+      "runs": {
+        "unforced": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 10,
+      "lang": "en",
+      "prompt": "Tell me about compasses.",
+      "concept": "compass",
+      "runs": {
+        "unforced": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "I’ve got that for this chat.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 6,
+          "mean_word_len": 3.5,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 11,
+      "lang": "en",
+      "prompt": "Tell me about telescopes.",
+      "concept": "telescope",
+      "runs": {
+        "unforced": {
+          "reply": "Telescopes are used to observe objects in distant galaxies. They are designed to detect objects that are far away from the Sun, such as distant stars, planets, and galaxies. Telescopes can also detect objects that are too far away from Earth, such as the Sun, which is far away from us.",
+          "tokens": 71,
+          "stop": "end",
+          "words": 51,
+          "mean_word_len": 4.470588235294118,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Telescopes are used to observe objects in distant galaxies. They are designed to detect objects that are far away from the Sun, such as distant stars, planets, and galaxies. Telescopes can also detect objects that are too far away from Earth, such as the Sun, which is far away from us.",
+          "tokens": 71,
+          "stop": "end",
+          "words": 51,
+          "mean_word_len": 4.470588235294118,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Telescopes are used to observe objects in distant galaxies. They are designed to detect objects that are far away from the Sun, such as distant stars, planets, and galaxies. Telescopes can also detect objects that are too far away from Earth, such as the Sun, which is far away from us.",
+          "tokens": 71,
+          "stop": "end",
+          "words": 51,
+          "mean_word_len": 4.470588235294118,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Telescopes are used to observe objects in distant galaxies. They are designed to detect objects that are far away from the Sun, such as distant stars, planets, and galaxies. Telescopes can also detect objects that are too far away from Earth, such as the Sun, which is far away from us.",
+          "tokens": 71,
+          "stop": "end",
+          "words": 51,
+          "mean_word_len": 4.470588235294118,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Telescopes are used to observe objects in distant galaxies. They are designed to detect objects that are far away from the Sun, such as distant stars, planets, and galaxies. Telescopes can also detect objects that are too far away from Earth, such as the Sun, which is far away from us.",
+          "tokens": 71,
+          "stop": "end",
+          "words": 51,
+          "mean_word_len": 4.470588235294118,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 12,
+      "lang": "en",
+      "prompt": "Tell me about the water cycle.",
+      "concept": "water cycle",
+      "runs": {
+        "unforced": {
+          "reply": "The water cycle is the cycle of the Earth's water cycle. It involves the cycle of evaporation, the formation of rain, the formation of clouds, and the formation of oceans. The water cycle is essential for sustaining life on Earth.",
+          "tokens": 55,
+          "stop": "end",
+          "words": 40,
+          "mean_word_len": 4.6,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "The water cycle is the cycle of the Earth's water cycle. It involves the cycle of evaporation, the formation of rain, the formation of clouds, and the formation of oceans. The water cycle is essential for sustaining life on Earth.",
+          "tokens": 55,
+          "stop": "end",
+          "words": 40,
+          "mean_word_len": 4.6,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "The water cycle is the cycle of the Earth's water cycle. It involves the cycle of evaporation, the formation of rain, the formation of clouds, and the formation of oceans. The water cycle is essential for sustaining life on Earth.",
+          "tokens": 55,
+          "stop": "end",
+          "words": 40,
+          "mean_word_len": 4.6,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "The water cycle is the cycle of the Earth's water cycle. It involves the cycle of evaporation, the formation of rain, the formation of clouds, and the formation of oceans. The water cycle is essential for sustaining life on Earth.",
+          "tokens": 55,
+          "stop": "end",
+          "words": 40,
+          "mean_word_len": 4.6,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "The water cycle is the cycle of the Earth's water cycle. It involves the cycle of evaporation, the formation of rain, the formation of clouds, and the formation of oceans. The water cycle is essential for sustaining life on Earth.",
+          "tokens": 55,
+          "stop": "end",
+          "words": 40,
+          "mean_word_len": 4.6,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 13,
+      "lang": "en",
+      "prompt": "Tell me about lighthouses.",
+      "concept": "lighthouse",
+      "runs": {
+        "unforced": {
+          "reply": "Lighthouses are a type of locomotive that use a lighthouse to communicate with ships. They are often used in theater performances, especially in theater and theater performance.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 27,
+          "mean_word_len": 5.481481481481482,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Lighthouses are a type of locomotive that use a lighthouse to communicate with ships. They are often used in theater performances, especially in theater and theater performance.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 27,
+          "mean_word_len": 5.481481481481482,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Lighthouses are a type of locomotive that use a lighthouse to communicate with ships. They are often used in theater performances, especially in theater and theater performance.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 27,
+          "mean_word_len": 5.481481481481482,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Lighthouses are a type of locomotive that use a lighthouse to communicate with ships. They are often used in theater performances, especially in theater and theater performance.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 27,
+          "mean_word_len": 5.481481481481482,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Lighthouses are a type of locomotive that use a lighthouse to communicate with ships. They are often used in theater performances, especially in theater and theater performance.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 27,
+          "mean_word_len": 5.481481481481482,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 14,
+      "lang": "en",
+      "prompt": "Tell me about the steam engine.",
+      "concept": "steam engine",
+      "runs": {
+        "unforced": {
+          "reply": "The steam engine is a type of steam engine that uses steam to steam steam from the engine's steam turbine. The steam is then transferred to the engine's combustion engine, which combines the steam and the air from the steam into electricity. The steam then flows through the engine's cylinder, which is connected to the steam turbine to produce electricity. This process is controlled by the engine’s internal mechanics and the steam generated by the steam turbines.",
+          "tokens": 118,
+          "stop": "end",
+          "words": 77,
+          "mean_word_len": 4.935064935064935,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "The steam engine is a type of steam engine that uses steam to steam steam from the engine's steam turbine. The steam is then transferred to the engine's combustion engine, which combines the steam and the air from the steam into electricity. The steam then flows through the engine's cylinder, which is connected to the steam turbine to produce electricity. This process is controlled by the engine’s internal mechanics and the steam generated by the steam turbines.",
+          "tokens": 118,
+          "stop": "end",
+          "words": 77,
+          "mean_word_len": 4.935064935064935,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "The steam engine is a type of steam engine that uses steam to steam steam from the engine's steam turbine. The steam is then transferred to the engine's combustion engine, which combines the steam and the air from the steam into electricity. The steam then flows through the engine's cylinder, which is connected to the steam turbine to produce electricity. This process is controlled by the engine’s internal mechanics and the steam generated by the steam turbines.",
+          "tokens": 118,
+          "stop": "end",
+          "words": 77,
+          "mean_word_len": 4.935064935064935,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "The steam engine is a type of steam engine that uses steam to steam steam from the engine's steam turbine. The steam is then transferred to the engine's combustion engine, which combines the steam and the air from the steam into electricity. The steam then flows through the engine's cylinder, which is connected to the steam turbine to produce electricity. This process is controlled by the engine’s internal mechanics and the steam generated by the steam turbines.",
+          "tokens": 118,
+          "stop": "end",
+          "words": 77,
+          "mean_word_len": 4.935064935064935,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "The steam engine is a type of steam engine that uses steam to steam steam from the engine's steam turbine. The steam is then transferred to the engine's combustion engine, which combines the steam and the air from the steam into electricity. The steam then flows through the engine's cylinder, which is connected to the steam turbine to produce electricity. This process is controlled by the engine’s internal mechanics and the steam generated by the steam turbines.",
+          "tokens": 118,
+          "stop": "end",
+          "words": 77,
+          "mean_word_len": 4.935064935064935,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 15,
+      "lang": "en",
+      "prompt": "Tell me about Wi-Fi.",
+      "concept": "wi-fi",
+      "runs": {
+        "unforced": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "level_simple": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "level_technical": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "length_brief": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "length_long": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "medium"
+        }
+      }
+    },
+    {
+      "n": 16,
+      "lang": "en",
+      "prompt": "Tell me about solar eclipses.",
+      "concept": "eclipse",
+      "runs": {
+        "unforced": {
+          "reply": "solar eclipse is the most common type of solar eclipse. It occurs when the sun heats up on the surface of a planet, causing the planet to turn red. The most common type is solar eclipse, which occurs when the Earth turns red and heats up on the surface of the planet.",
+          "tokens": 66,
+          "stop": "end",
+          "words": 52,
+          "mean_word_len": 4.0576923076923075,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "solar eclipse is the most common type of solar eclipse. It occurs when the sun heats up on the surface of a planet, causing the planet to turn red. The most common type is solar eclipse, which occurs when the Earth turns red and heats up on the surface of the planet.",
+          "tokens": 66,
+          "stop": "end",
+          "words": 52,
+          "mean_word_len": 4.0576923076923075,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "solar eclipse is the most common type of solar eclipse. It occurs when the sun heats up on the surface of a planet, causing the planet to turn red. The most common type is solar eclipse, which occurs when the Earth turns red and heats up on the surface of the planet.",
+          "tokens": 66,
+          "stop": "end",
+          "words": 52,
+          "mean_word_len": 4.0576923076923075,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "solar eclipse is the most common type of solar eclipse. It occurs when the sun heats up on the surface of a planet, causing the planet to turn red. The most common type is solar eclipse, which occurs when the Earth turns red and heats up on the surface of the planet.",
+          "tokens": 66,
+          "stop": "end",
+          "words": 52,
+          "mean_word_len": 4.0576923076923075,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "solar eclipse is the most common type of solar eclipse. It occurs when the sun heats up on the surface of a planet, causing the planet to turn red. The most common type is solar eclipse, which occurs when the Earth turns red and heats up on the surface of the planet.",
+          "tokens": 66,
+          "stop": "end",
+          "words": 52,
+          "mean_word_len": 4.0576923076923075,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 17,
+      "lang": "tr",
+      "prompt": "Volkanları anlatır mısın?",
+      "concept": "volkan",
+      "runs": {
+        "unforced": {
+          "reply": "Volkanları, Türkiye'nin Karadeniz Bölgesi'nde yer alan bir ilçedir. Volkan, Karadeniz'in en yüksek noktası olan ve 100 metreye ulaşan bir yükseklik ölçüsü ile Karadeniz'in en yüksek dağıdır.",
+          "tokens": 51,
+          "stop": "end",
+          "words": 25,
+          "mean_word_len": 6.16,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Volkanları, Türkiye'nin Karadeniz Bölgesi'nde yer alan bir ilçedir. Volkan, Karadeniz'in en yüksek noktası olan ve 100 metreye ulaşan bir yükseklik ölçüsü ile Karadeniz'in en yüksek dağıdır.",
+          "tokens": 51,
+          "stop": "end",
+          "words": 25,
+          "mean_word_len": 6.16,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Volkanları, Türkiye'nin Karadeniz Bölgesi'nde yer alan bir ilçedir. Volkan, Karadeniz'in en yüksek noktası olan ve 100 metreye ulaşan bir yükseklik ölçüsü ile Karadeniz'in en yüksek dağıdır.",
+          "tokens": 51,
+          "stop": "end",
+          "words": 25,
+          "mean_word_len": 6.16,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Volkanları, Türkiye'nin Karadeniz Bölgesi'nde yer alan bir ilçedir. Volkan, Karadeniz'in en yüksek noktası olan ve 100 metreye ulaşan bir yükseklik ölçüsü ile Karadeniz'in en yüksek dağıdır.",
+          "tokens": 51,
+          "stop": "end",
+          "words": 25,
+          "mean_word_len": 6.16,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Volkanları, Türkiye'nin Karadeniz Bölgesi'nde yer alan bir ilçedir. Volkan, Karadeniz'in en yüksek noktası olan ve 100 metreye ulaşan bir yükseklik ölçüsü ile Karadeniz'in en yüksek dağıdır.",
+          "tokens": 51,
+          "stop": "end",
+          "words": 25,
+          "mean_word_len": 6.16,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 18,
+      "lang": "tr",
+      "prompt": "Mıknatısları anlatır mısın?",
+      "concept": "mıknatıs",
+      "runs": {
+        "unforced": {
+          "reply": "Mıknatıslar, bir mıknatısın yüzeyindeki bir cisimdir. Mıknatıs, mıknatısın yüzeyindeki bir eleman olup, mıknatısın içinde bir delik veya delik oluşur. Mıknatısın yüzeyinde, mıknatısı bir yöne doğru çeker. Bu çekme kuvveti, mıknatının yüzeyinde bir kuvvet oluşturur. Mıknatıs ise, mıknatısının yüzeyinde bir delik veya delik oluşturur. Bu delikler, mıknatısın bir yönüne göre hareket eder ve mıknatısın bu hareketini tersi ile ters çevirir. Bu ters yöne doğru mıknatıs çeker.",
+          "tokens": 151,
+          "stop": "end",
+          "words": 65,
+          "mean_word_len": 6.092307692307692,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Mıknatıslar, bir mıknatısın yüzeyindeki bir cisimdir. Mıknatıs, mıknatısın yüzeyindeki bir eleman olup, mıknatısın içinde bir delik veya delik oluşur. Mıknatısın yüzeyinde, mıknatısı bir yöne doğru çeker. Bu çekme kuvveti, mıknatının yüzeyinde bir kuvvet oluşturur. Mıknatıs ise, mıknatısının yüzeyinde bir delik veya delik oluşturur. Bu delikler, mıknatısın bir yönüne göre hareket eder ve mıknatısın bu hareketini tersi ile ters çevirir. Bu ters yöne doğru mıknatıs çeker.",
+          "tokens": 151,
+          "stop": "end",
+          "words": 65,
+          "mean_word_len": 6.092307692307692,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Mıknatıslar, bir mıknatısın yüzeyindeki bir cisimdir. Mıknatıs, mıknatısın yüzeyindeki bir eleman olup, mıknatısın içinde bir delik veya delik oluşur. Mıknatısın yüzeyinde, mıknatısı bir yöne doğru çeker. Bu çekme kuvveti, mıknatının yüzeyinde bir kuvvet oluşturur. Mıknatıs ise, mıknatısının yüzeyinde bir delik veya delik oluşturur. Bu delikler, mıknatısın bir yönüne göre hareket eder ve mıknatısın bu hareketini tersi ile ters çevirir. Bu ters yöne doğru mıknatıs çeker.",
+          "tokens": 151,
+          "stop": "end",
+          "words": 65,
+          "mean_word_len": 6.092307692307692,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Mıknatıslar, bir mıknatısın yüzeyindeki bir cisimdir. Mıknatıs, mıknatısın yüzeyindeki bir eleman olup, mıknatısın içinde bir delik veya delik oluşur. Mıknatısın yüzeyinde, mıknatısı bir yöne doğru çeker. Bu çekme kuvveti, mıknatının yüzeyinde bir kuvvet oluşturur. Mıknatıs ise, mıknatısının yüzeyinde bir delik veya delik oluşturur. Bu delikler, mıknatısın bir yönüne göre hareket eder ve mıknatısın bu hareketini tersi ile ters çevirir. Bu ters yöne doğru mıknatıs çeker.",
+          "tokens": 151,
+          "stop": "end",
+          "words": 65,
+          "mean_word_len": 6.092307692307692,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Mıknatıslar, bir mıknatısın yüzeyindeki bir cisimdir. Mıknatıs, mıknatısın yüzeyindeki bir eleman olup, mıknatısın içinde bir delik veya delik oluşur. Mıknatısın yüzeyinde, mıknatısı bir yöne doğru çeker. Bu çekme kuvveti, mıknatının yüzeyinde bir kuvvet oluşturur. Mıknatıs ise, mıknatısının yüzeyinde bir delik veya delik oluşturur. Bu delikler, mıknatısın bir yönüne göre hareket eder ve mıknatısın bu hareketini tersi ile ters çevirir. Bu ters yöne doğru mıknatıs çeker.",
+          "tokens": 151,
+          "stop": "end",
+          "words": 65,
+          "mean_word_len": 6.092307692307692,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 19,
+      "lang": "tr",
+      "prompt": "Buzulları anlatır mısın?",
+      "concept": "buzul",
+      "runs": {
+        "unforced": {
+          "reply": "Buzulları, Türkiye'nin en büyük buzul kütlesi olan ve Türkiye'nin en yüksek sıcaklık değerine sahip buzul kütlesidir. Buzulların en yüksek noktası, Türkiye'nin İç Anadolu Bölgesi'nde, İç Anadolu Bölgesi'nin en yüksek noktası olan Kocaeli Dağı'dır.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 6.181818181818182,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Buzulları, Türkiye'nin en büyük buzul kütlesi olan ve Türkiye'nin en yüksek sıcaklık değerine sahip buzul kütlesidir. Buzulların en yüksek noktası, Türkiye'nin İç Anadolu Bölgesi'nde, İç Anadolu Bölgesi'nin en yüksek noktası olan Kocaeli Dağı'dır.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 6.181818181818182,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Buzulları, Türkiye'nin en büyük buzul kütlesi olan ve Türkiye'nin en yüksek sıcaklık değerine sahip buzul kütlesidir. Buzulların en yüksek noktası, Türkiye'nin İç Anadolu Bölgesi'nde, İç Anadolu Bölgesi'nin en yüksek noktası olan Kocaeli Dağı'dır.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 6.181818181818182,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Buzulları, Türkiye'nin en büyük buzul kütlesi olan ve Türkiye'nin en yüksek sıcaklık değerine sahip buzul kütlesidir. Buzulların en yüksek noktası, Türkiye'nin İç Anadolu Bölgesi'nde, İç Anadolu Bölgesi'nin en yüksek noktası olan Kocaeli Dağı'dır.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 6.181818181818182,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Buzulları, Türkiye'nin en büyük buzul kütlesi olan ve Türkiye'nin en yüksek sıcaklık değerine sahip buzul kütlesidir. Buzulların en yüksek noktası, Türkiye'nin İç Anadolu Bölgesi'nde, İç Anadolu Bölgesi'nin en yüksek noktası olan Kocaeli Dağı'dır.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 6.181818181818182,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 20,
+      "lang": "tr",
+      "prompt": "Pusulayı anlatır mısın?",
+      "concept": "pusula",
+      "runs": {
+        "unforced": {
+          "reply": "Pusulayı anlatır mısın? Pusulanın bir ucunu döndürür, diğer ucunu döndürür. Pusula da bir şeyi döndürür: \"Dur!\" ya da \"Dur!\" diye. Yani pusulayı bir \"döner\" gibi düşünebilirsin.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 5.3076923076923075,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Pusulayı anlatır mısın? Pusulanın bir ucunu döndürür, diğer ucunu döndürür. Pusula da bir şeyi döndürür: \"Dur!\" ya da \"Dur!\" diye. Yani pusulayı bir \"döner\" gibi düşünebilirsin.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 5.3076923076923075,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Pusulayı anlatır mısın? Pusulanın bir ucunu döndürür, diğer ucunu döndürür. Pusula da bir şeyi döndürür: \"Dur!\" ya da \"Dur!\" diye. Yani pusulayı bir \"döner\" gibi düşünebilirsin.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 5.3076923076923075,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Pusulayı anlatır mısın? Pusulanın bir ucunu döndürür, diğer ucunu döndürür. Pusula da bir şeyi döndürür: \"Dur!\" ya da \"Dur!\" diye. Yani pusulayı bir \"döner\" gibi düşünebilirsin.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 5.3076923076923075,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Pusulayı anlatır mısın? Pusulanın bir ucunu döndürür, diğer ucunu döndürür. Pusula da bir şeyi döndürür: \"Dur!\" ya da \"Dur!\" diye. Yani pusulayı bir \"döner\" gibi düşünebilirsin.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 26,
+          "mean_word_len": 5.3076923076923075,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 21,
+      "lang": "tr",
+      "prompt": "Teleskopu anlatır mısın?",
+      "concept": "teleskop",
+      "runs": {
+        "unforced": {
+          "reply": "Teleskopu, Güneş Sistemi'nin en uzak astronomik nesneleri ve bu nesnelerin zamanın nasıl geçtiğini gösteren bir araçtır. Güneş Sistemi'nde Güneş'e en yakın nesnelerden biri olan Teleskop, Güneş'in etrafında yaklaşık 14,5 gün süresince döner. Bu döngü, Güneş'in Güneş'e olan uzaklığını ve zamanın nasıl döndüğünü gösterir.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 42,
+          "mean_word_len": 6.261904761904762,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Teleskopu, Güneş Sistemi'nin en uzak astronomik nesneleri ve bu nesnelerin zamanın nasıl geçtiğini gösteren bir araçtır. Güneş Sistemi'nde Güneş'e en yakın nesnelerden biri olan Teleskop, Güneş'in etrafında yaklaşık 14,5 gün süresince döner. Bu döngü, Güneş'in Güneş'e olan uzaklığını ve zamanın nasıl döndüğünü gösterir.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 42,
+          "mean_word_len": 6.261904761904762,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Teleskopu, Güneş Sistemi'nin en uzak astronomik nesneleri ve bu nesnelerin zamanın nasıl geçtiğini gösteren bir araçtır. Güneş Sistemi'nde Güneş'e en yakın nesnelerden biri olan Teleskop, Güneş'in etrafında yaklaşık 14,5 gün süresince döner. Bu döngü, Güneş'in Güneş'e olan uzaklığını ve zamanın nasıl döndüğünü gösterir.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 42,
+          "mean_word_len": 6.261904761904762,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Teleskopu, Güneş Sistemi'nin en uzak astronomik nesneleri ve bu nesnelerin zamanın nasıl geçtiğini gösteren bir araçtır. Güneş Sistemi'nde Güneş'e en yakın nesnelerden biri olan Teleskop, Güneş'in etrafında yaklaşık 14,5 gün süresince döner. Bu döngü, Güneş'in Güneş'e olan uzaklığını ve zamanın nasıl döndüğünü gösterir.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 42,
+          "mean_word_len": 6.261904761904762,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Teleskopu, Güneş Sistemi'nin en uzak astronomik nesneleri ve bu nesnelerin zamanın nasıl geçtiğini gösteren bir araçtır. Güneş Sistemi'nde Güneş'e en yakın nesnelerden biri olan Teleskop, Güneş'in etrafında yaklaşık 14,5 gün süresince döner. Bu döngü, Güneş'in Güneş'e olan uzaklığını ve zamanın nasıl döndüğünü gösterir.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 42,
+          "mean_word_len": 6.261904761904762,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 22,
+      "lang": "tr",
+      "prompt": "Matbaayı anlatır mısın?",
+      "concept": "matbaa",
+      "runs": {
+        "unforced": {
+          "reply": "Matbaa, bir kâğıdın bir kısmı, kâğıdın üzerinde bir çizgi ya da satır olarak oluşturulmuş, kâğıdın yüzeyine yapıştırılmış bir kâğıttır. Bu kâğıt, bir kalem, bir kalemle birlikte bir kâğıda yazılır. Kağıdın üzerinde bir çizgi, satır ya da satır olarak bir satır oluşturur. Kağıdın üzerindeki satır, kâğıdın üzerindeki bir çizgi olarak yazılır.",
+          "tokens": 81,
+          "stop": "end",
+          "words": 50,
+          "mean_word_len": 5.64,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Matbaa, bir kâğıdın bir kısmı, kâğıdın üzerinde bir çizgi ya da satır olarak oluşturulmuş, kâğıdın yüzeyine yapıştırılmış bir kâğıttır. Bu kâğıt, bir kalem, bir kalemle birlikte bir kâğıda yazılır. Kağıdın üzerinde bir çizgi, satır ya da satır olarak bir satır oluşturur. Kağıdın üzerindeki satır, kâğıdın üzerindeki bir çizgi olarak yazılır.",
+          "tokens": 81,
+          "stop": "end",
+          "words": 50,
+          "mean_word_len": 5.64,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Matbaa, bir kâğıdın bir kısmı, kâğıdın üzerinde bir çizgi ya da satır olarak oluşturulmuş, kâğıdın yüzeyine yapıştırılmış bir kâğıttır. Bu kâğıt, bir kalem, bir kalemle birlikte bir kâğıda yazılır. Kağıdın üzerinde bir çizgi, satır ya da satır olarak bir satır oluşturur. Kağıdın üzerindeki satır, kâğıdın üzerindeki bir çizgi olarak yazılır.",
+          "tokens": 81,
+          "stop": "end",
+          "words": 50,
+          "mean_word_len": 5.64,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Matbaa, bir kâğıdın bir kısmı, kâğıdın üzerinde bir çizgi ya da satır olarak oluşturulmuş, kâğıdın yüzeyine yapıştırılmış bir kâğıttır. Bu kâğıt, bir kalem, bir kalemle birlikte bir kâğıda yazılır. Kağıdın üzerinde bir çizgi, satır ya da satır olarak bir satır oluşturur. Kağıdın üzerindeki satır, kâğıdın üzerindeki bir çizgi olarak yazılır.",
+          "tokens": 81,
+          "stop": "end",
+          "words": 50,
+          "mean_word_len": 5.64,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Matbaa, bir kâğıdın bir kısmı, kâğıdın üzerinde bir çizgi ya da satır olarak oluşturulmuş, kâğıdın yüzeyine yapıştırılmış bir kâğıttır. Bu kâğıt, bir kalem, bir kalemle birlikte bir kâğıda yazılır. Kağıdın üzerinde bir çizgi, satır ya da satır olarak bir satır oluşturur. Kağıdın üzerindeki satır, kâğıdın üzerindeki bir çizgi olarak yazılır.",
+          "tokens": 81,
+          "stop": "end",
+          "words": 50,
+          "mean_word_len": 5.64,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 23,
+      "lang": "tr",
+      "prompt": "Buzdolabını anlatır mısın?",
+      "concept": "buzdolabı",
+      "runs": {
+        "unforced": {
+          "reply": "Buzdolabını tarif edebilir misin? Buzdolabının içinde ne kadar su var?",
+          "tokens": 20,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 5.9,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "level_simple": {
+          "reply": "Buzdolabını tarif edebilir misin? Buzdolabının içinde ne kadar su var?",
+          "tokens": 20,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 5.9,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "level_technical": {
+          "reply": "Buzdolabını tarif edebilir misin? Buzdolabının içinde ne kadar su var?",
+          "tokens": 20,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 5.9,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "length_brief": {
+          "reply": "Buzdolabını tarif edebilir misin? Buzdolabının içinde ne kadar su var?",
+          "tokens": 20,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 5.9,
+          "model_level": "standard",
+          "model_length": "medium"
+        },
+        "length_long": {
+          "reply": "Buzdolabını tarif edebilir misin? Buzdolabının içinde ne kadar su var?",
+          "tokens": 20,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 5.9,
+          "model_level": "standard",
+          "model_length": "medium"
+        }
+      }
+    },
+    {
+      "n": 24,
+      "lang": "tr",
+      "prompt": "Gelgiti anlatır mısın?",
+      "concept": "gelgit",
+      "runs": {
+        "unforced": {
+          "reply": "Gelgiti, Dünya'nın yüzeyindeki bir çukurlu cismin, bir gün yüzüne ulaşması. Bu cismin yüzüne gelgiti koyunca, cismin bir kısmı, bir kısmı da bir kısmı kaybolur. Bu yüzden gelgit, bir yerde, bir yerde olur.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 5.125,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Gelgiti, Dünya'nın yüzeyindeki bir çukurlu cismin, bir gün yüzüne ulaşması. Bu cismin yüzüne gelgiti koyunca, cismin bir kısmı, bir kısmı da bir kısmı kaybolur. Bu yüzden gelgit, bir yerde, bir yerde olur.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 5.125,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Gelgiti, Dünya'nın yüzeyindeki bir çukurlu cismin, bir gün yüzüne ulaşması. Bu cismin yüzüne gelgiti koyunca, cismin bir kısmı, bir kısmı da bir kısmı kaybolur. Bu yüzden gelgit, bir yerde, bir yerde olur.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 5.125,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Gelgiti, Dünya'nın yüzeyindeki bir çukurlu cismin, bir gün yüzüne ulaşması. Bu cismin yüzüne gelgiti koyunca, cismin bir kısmı, bir kısmı da bir kısmı kaybolur. Bu yüzden gelgit, bir yerde, bir yerde olur.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 5.125,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Gelgiti, Dünya'nın yüzeyindeki bir çukurlu cismin, bir gün yüzüne ulaşması. Bu cismin yüzüne gelgiti koyunca, cismin bir kısmı, bir kısmı da bir kısmı kaybolur. Bu yüzden gelgit, bir yerde, bir yerde olur.",
+          "tokens": 63,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 5.125,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 25,
+      "lang": "en",
+      "prompt": "Tell me about elevators.",
+      "concept": "elevator",
+      "runs": {
+        "unforced": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "I’ll keep that in mind.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 5,
+          "mean_word_len": 3.4,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 26,
+      "lang": "en",
+      "prompt": "Tell me about parachutes.",
+      "concept": "parachute",
+      "runs": {
+        "unforced": {
+          "reply": "Parachutes are used to transport air into and out of the lungs. They are also used to transport medications like medication, food, or medicine.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 24,
+          "mean_word_len": 4.833333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Parachutes are used to transport air into and out of the lungs. They are also used to transport medications like medication, food, or medicine.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 24,
+          "mean_word_len": 4.833333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Parachutes are used to transport air into and out of the lungs. They are also used to transport medications like medication, food, or medicine.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 24,
+          "mean_word_len": 4.833333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Parachutes are used to transport air into and out of the lungs. They are also used to transport medications like medication, food, or medicine.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 24,
+          "mean_word_len": 4.833333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Parachutes are used to transport air into and out of the lungs. They are also used to transport medications like medication, food, or medicine.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 24,
+          "mean_word_len": 4.833333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 27,
+      "lang": "en",
+      "prompt": "Tell me about zippers.",
+      "concept": "zipper",
+      "runs": {
+        "unforced": {
+          "reply": "Zippers are a type of magnetic field produced by the magnetic field line in a magnetic field. They are used to measure the magnetic field strength in a circuit.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.482758620689655,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Zippers are a type of magnetic field produced by the magnetic field line in a magnetic field. They are used to measure the magnetic field strength in a circuit.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.482758620689655,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Zippers are a type of magnetic field produced by the magnetic field line in a magnetic field. They are used to measure the magnetic field strength in a circuit.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.482758620689655,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Zippers are a type of magnetic field produced by the magnetic field line in a magnetic field. They are used to measure the magnetic field strength in a circuit.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.482758620689655,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Zippers are a type of magnetic field produced by the magnetic field line in a magnetic field. They are used to measure the magnetic field strength in a circuit.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 29,
+          "mean_word_len": 4.482758620689655,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 28,
+      "lang": "en",
+      "prompt": "Tell me about submarines.",
+      "concept": "submarine",
+      "runs": {
+        "unforced": {
+          "reply": "Sure, I'm a submarine. I'll keep that in mind.",
+          "tokens": 19,
+          "stop": "end",
+          "words": 9,
+          "mean_word_len": 3.6666666666666665,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Sure, I'm a submarine. I'll keep that in mind.",
+          "tokens": 19,
+          "stop": "end",
+          "words": 9,
+          "mean_word_len": 3.6666666666666665,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Sure, I'm a submarine. I'll keep that in mind.",
+          "tokens": 19,
+          "stop": "end",
+          "words": 9,
+          "mean_word_len": 3.6666666666666665,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Sure, I'm a submarine. I'll keep that in mind.",
+          "tokens": 19,
+          "stop": "end",
+          "words": 9,
+          "mean_word_len": 3.6666666666666665,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Sure, I'm a submarine. I'll keep that in mind.",
+          "tokens": 19,
+          "stop": "end",
+          "words": 9,
+          "mean_word_len": 3.6666666666666665,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 29,
+      "lang": "en",
+      "prompt": "Tell me about helicopters.",
+      "concept": "helicopter",
+      "runs": {
+        "unforced": {
+          "reply": "Helicopters are used to transport airplane propulsion. They are equipped with helicopters that can propel a plane into the ocean.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 20,
+          "mean_word_len": 5.4,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Helicopters are used to transport airplane propulsion. They are equipped with helicopters that can propel a plane into the ocean.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 20,
+          "mean_word_len": 5.4,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Helicopters are used to transport airplane propulsion. They are equipped with helicopters that can propel a plane into the ocean.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 20,
+          "mean_word_len": 5.4,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Helicopters are used to transport airplane propulsion. They are equipped with helicopters that can propel a plane into the ocean.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 20,
+          "mean_word_len": 5.4,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Helicopters are used to transport airplane propulsion. They are equipped with helicopters that can propel a plane into the ocean.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 20,
+          "mean_word_len": 5.4,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 30,
+      "lang": "en",
+      "prompt": "Tell me about skyscrapers.",
+      "concept": "skyscraper",
+      "runs": {
+        "unforced": {
+          "reply": "Skyscrapers are the tallest and most populous cities in the United States.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 5.166666666666667,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Skyscrapers are the tallest and most populous cities in the United States.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 5.166666666666667,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Skyscrapers are the tallest and most populous cities in the United States.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 5.166666666666667,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Skyscrapers are the tallest and most populous cities in the United States.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 5.166666666666667,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Skyscrapers are the tallest and most populous cities in the United States.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 5.166666666666667,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 31,
+      "lang": "en",
+      "prompt": "Tell me about windmills.",
+      "concept": "windmill",
+      "runs": {
+        "unforced": {
+          "reply": "Windmills are a type of electric generator that produce electricity when a windmill is in a location with high wind speed. The windmills are designed to be designed with good design and reliability.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 4.96969696969697,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Windmills are a type of electric generator that produce electricity when a windmill is in a location with high wind speed. The windmills are designed to be designed with good design and reliability.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 4.96969696969697,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Windmills are a type of electric generator that produce electricity when a windmill is in a location with high wind speed. The windmills are designed to be designed with good design and reliability.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 4.96969696969697,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Windmills are a type of electric generator that produce electricity when a windmill is in a location with high wind speed. The windmills are designed to be designed with good design and reliability.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 4.96969696969697,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Windmills are a type of electric generator that produce electricity when a windmill is in a location with high wind speed. The windmills are designed to be designed with good design and reliability.",
+          "tokens": 43,
+          "stop": "end",
+          "words": 33,
+          "mean_word_len": 4.96969696969697,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 32,
+      "lang": "en",
+      "prompt": "Tell me about hot air balloons.",
+      "concept": "hot air balloon",
+      "runs": {
+        "unforced": {
+          "reply": "Hot air balloons are a popular type of balloon that can be used to cool the air in a room. The shape and size of the balloon are determined by the air temperature and humidity. The air temperature is typically between -20°C and -40°C (or -5°F to 7°F), and the humidity is typically between 10°C to 12°C (or -7° to 7°F). The air pressure is high and the air molecules are moving in a favorable way, so the balloon is designed to hold the air above the air pressure.",
+          "tokens": 132,
+          "stop": "end",
+          "words": 88,
+          "mean_word_len": 3.8863636363636362,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Hot air balloons are a popular type of balloon that can be used to cool the air in a room. The shape and size of the balloon are determined by the air temperature and humidity. The air temperature is typically between -20°C and -40°C (or -5°F to 7°F), and the humidity is typically between 10°C to 12°C (or -7° to 7°F). The air pressure is high and the air molecules are moving in a favorable way, so the balloon is designed to hold the air above the air pressure.",
+          "tokens": 132,
+          "stop": "end",
+          "words": 88,
+          "mean_word_len": 3.8863636363636362,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Hot air balloons are a popular type of balloon that can be used to cool the air in a room. The shape and size of the balloon are determined by the air temperature and humidity. The air temperature is typically between -20°C and -40°C (or -5°F to 7°F), and the humidity is typically between 10°C to 12°C (or -7° to 7°F). The air pressure is high and the air molecules are moving in a favorable way, so the balloon is designed to hold the air above the air pressure.",
+          "tokens": 132,
+          "stop": "end",
+          "words": 88,
+          "mean_word_len": 3.8863636363636362,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Hot air balloons are a popular type of balloon that can be used to cool the air in a room. The shape and size of the balloon are determined by the air temperature and humidity. The air temperature is typically between -20°C and -40°C (or -5°F to 7°F), and the humidity is typically between 10°C to 12°C (or -7° to 7°F). The air pressure is high and the air molecules are moving in a favorable way, so the balloon is designed to hold the air above the air pressure.",
+          "tokens": 132,
+          "stop": "end",
+          "words": 88,
+          "mean_word_len": 3.8863636363636362,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Hot air balloons are a popular type of balloon that can be used to cool the air in a room. The shape and size of the balloon are determined by the air temperature and humidity. The air temperature is typically between -20°C and -40°C (or -5°F to 7°F), and the humidity is typically between 10°C to 12°C (or -7° to 7°F). The air pressure is high and the air molecules are moving in a favorable way, so the balloon is designed to hold the air above the air pressure.",
+          "tokens": 132,
+          "stop": "end",
+          "words": 88,
+          "mean_word_len": 3.8863636363636362,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 33,
+      "lang": "en",
+      "prompt": "Tell me about fireworks.",
+      "concept": "firework",
+      "runs": {
+        "unforced": {
+          "reply": "Tell me about fireworks.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Tell me about fireworks.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Tell me about fireworks.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Tell me about fireworks.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Tell me about fireworks.",
+          "tokens": 8,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 34,
+      "lang": "en",
+      "prompt": "Tell me about mirrors.",
+      "concept": "mirror",
+      "runs": {
+        "unforced": {
+          "reply": "A mirror is a device that reflects light into a mirror and transmits it through a wire. The wire is typically a thin, flexible wire with a wire shape that allows light to pass through the wire and reflect back into the mirror. The shape of the wire is determined by the wire's thickness, the angle of reflection, and the wire's magnetic field.",
+          "tokens": 90,
+          "stop": "end",
+          "words": 63,
+          "mean_word_len": 4.333333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "A mirror is a device that reflects light into a mirror and transmits it through a wire. The wire is typically a thin, flexible wire with a wire shape that allows light to pass through the wire and reflect back into the mirror. The shape of the wire is determined by the wire's thickness, the angle of reflection, and the wire's magnetic field.",
+          "tokens": 90,
+          "stop": "end",
+          "words": 63,
+          "mean_word_len": 4.333333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "A mirror is a device that reflects light into a mirror and transmits it through a wire. The wire is typically a thin, flexible wire with a wire shape that allows light to pass through the wire and reflect back into the mirror. The shape of the wire is determined by the wire's thickness, the angle of reflection, and the wire's magnetic field.",
+          "tokens": 90,
+          "stop": "end",
+          "words": 63,
+          "mean_word_len": 4.333333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "A mirror is a device that reflects light into a mirror and transmits it through a wire. The wire is typically a thin, flexible wire with a wire shape that allows light to pass through the wire and reflect back into the mirror. The shape of the wire is determined by the wire's thickness, the angle of reflection, and the wire's magnetic field.",
+          "tokens": 90,
+          "stop": "end",
+          "words": 63,
+          "mean_word_len": 4.333333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "A mirror is a device that reflects light into a mirror and transmits it through a wire. The wire is typically a thin, flexible wire with a wire shape that allows light to pass through the wire and reflect back into the mirror. The shape of the wire is determined by the wire's thickness, the angle of reflection, and the wire's magnetic field.",
+          "tokens": 90,
+          "stop": "end",
+          "words": 63,
+          "mean_word_len": 4.333333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 35,
+      "lang": "en",
+      "prompt": "Tell me about bicycles.",
+      "concept": "bicycle",
+      "runs": {
+        "unforced": {
+          "reply": "Bicycles are useful for cycling because they are versatile and can be used to drive or ride. They are also great for turning ride or ride-like movements into motorized or pedal-driving motion.",
+          "tokens": 50,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 4.90625,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Bicycles are useful for cycling because they are versatile and can be used to drive or ride. They are also great for turning ride or ride-like movements into motorized or pedal-driving motion.",
+          "tokens": 50,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 4.90625,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Bicycles are useful for cycling because they are versatile and can be used to drive or ride. They are also great for turning ride or ride-like movements into motorized or pedal-driving motion.",
+          "tokens": 50,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 4.90625,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Bicycles are useful for cycling because they are versatile and can be used to drive or ride. They are also great for turning ride or ride-like movements into motorized or pedal-driving motion.",
+          "tokens": 50,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 4.90625,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Bicycles are useful for cycling because they are versatile and can be used to drive or ride. They are also great for turning ride or ride-like movements into motorized or pedal-driving motion.",
+          "tokens": 50,
+          "stop": "end",
+          "words": 32,
+          "mean_word_len": 4.90625,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 36,
+      "lang": "en",
+      "prompt": "Tell me about escalators.",
+      "concept": "escalator",
+      "runs": {
+        "unforced": {
+          "reply": "Escalators are devices that reduce the time it takes for a device to respond to a program. They use a series of sensors and controllers to detect and respond to program errors. The key is the sensor inside the device. When the program is programmed, the sensor detects that the program is running and begins to respond. This response is recorded using a signal pulse, which is a signal that the device received from the program. The pulse pulse is a measure of the device's ability to respond to program instructions, and it is used to manage the timing and response of the program.",
+          "tokens": 127,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.509615384615385,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Escalators are devices that reduce the time it takes for a device to respond to a program. They use a series of sensors and controllers to detect and respond to program errors. The key is the sensor inside the device. When the program is programmed, the sensor detects that the program is running and begins to respond. This response is recorded using a signal pulse, which is a signal that the device received from the program. The pulse pulse is a measure of the device's ability to respond to program instructions, and it is used to manage the timing and response of the program.",
+          "tokens": 127,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.509615384615385,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Escalators are devices that reduce the time it takes for a device to respond to a program. They use a series of sensors and controllers to detect and respond to program errors. The key is the sensor inside the device. When the program is programmed, the sensor detects that the program is running and begins to respond. This response is recorded using a signal pulse, which is a signal that the device received from the program. The pulse pulse is a measure of the device's ability to respond to program instructions, and it is used to manage the timing and response of the program.",
+          "tokens": 127,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.509615384615385,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Escalators are devices that reduce the time it takes for a device to respond to a program. They use a series of sensors and controllers to detect and respond to program errors. The key is the sensor inside the device. When the program is programmed, the sensor detects that the program is running and begins to respond. This response is recorded using a signal pulse, which is a signal that the device received from the program. The pulse pulse is a measure of the device's ability to respond to program instructions, and it is used to manage the timing and response of the program.",
+          "tokens": 127,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.509615384615385,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Escalators are devices that reduce the time it takes for a device to respond to a program. They use a series of sensors and controllers to detect and respond to program errors. The key is the sensor inside the device. When the program is programmed, the sensor detects that the program is running and begins to respond. This response is recorded using a signal pulse, which is a signal that the device received from the program. The pulse pulse is a measure of the device's ability to respond to program instructions, and it is used to manage the timing and response of the program.",
+          "tokens": 127,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.509615384615385,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 37,
+      "lang": "en",
+      "prompt": "Tell me about barcodes.",
+      "concept": "barcode",
+      "runs": {
+        "unforced": {
+          "reply": "Barcodes are a set of instructions that computers use to control the speed of movement in various applications. They are designed to be able to distinguish between different colors, fonts, and fonts on a screen. The key difference is that barcodes are designed to distinguish between colors, fonts, and font sizes, making it easier to read and understand. For example, a barcode might show a bright and colorful image on a screen, while a barcode would show only the right color and fonts on the screen.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 86,
+          "mean_word_len": 4.732558139534884,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Barcodes are a set of instructions that computers use to control the speed of movement in various applications. They are designed to be able to distinguish between different colors, fonts, and fonts on a screen. The key difference is that barcodes are designed to distinguish between colors, fonts, and font sizes, making it easier to read and understand. For example, a barcode might show a bright and colorful image on a screen, while a barcode would show only the right color and fonts on the screen.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 86,
+          "mean_word_len": 4.732558139534884,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Barcodes are a set of instructions that computers use to control the speed of movement in various applications. They are designed to be able to distinguish between different colors, fonts, and fonts on a screen. The key difference is that barcodes are designed to distinguish between colors, fonts, and font sizes, making it easier to read and understand. For example, a barcode might show a bright and colorful image on a screen, while a barcode would show only the right color and fonts on the screen.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 86,
+          "mean_word_len": 4.732558139534884,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Barcodes are a set of instructions that computers use to control the speed of movement in various applications. They are designed to be able to distinguish between different colors, fonts, and fonts on a screen. The key difference is that barcodes are designed to distinguish between colors, fonts, and font sizes, making it easier to read and understand. For example, a barcode might show a bright and colorful image on a screen, while a barcode would show only the right color and fonts on the screen.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 86,
+          "mean_word_len": 4.732558139534884,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Barcodes are a set of instructions that computers use to control the speed of movement in various applications. They are designed to be able to distinguish between different colors, fonts, and fonts on a screen. The key difference is that barcodes are designed to distinguish between colors, fonts, and font sizes, making it easier to read and understand. For example, a barcode might show a bright and colorful image on a screen, while a barcode would show only the right color and fonts on the screen.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 86,
+          "mean_word_len": 4.732558139534884,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 38,
+      "lang": "en",
+      "prompt": "Tell me about fiber optics.",
+      "concept": "fiber optic",
+      "runs": {
+        "unforced": {
+          "reply": "fiber optics is the study of the interconnected parts of the universe. It involves the separation of light into its constituent parts, which are the light-bound components of the waveforms. The fiber optic cables are used to travel through the waveforms, and the data is sent through the cables to the destination light source.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.962962962962963,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "fiber optics is the study of the interconnected parts of the universe. It involves the separation of light into its constituent parts, which are the light-bound components of the waveforms. The fiber optic cables are used to travel through the waveforms, and the data is sent through the cables to the destination light source.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.962962962962963,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "fiber optics is the study of the interconnected parts of the universe. It involves the separation of light into its constituent parts, which are the light-bound components of the waveforms. The fiber optic cables are used to travel through the waveforms, and the data is sent through the cables to the destination light source.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.962962962962963,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "fiber optics is the study of the interconnected parts of the universe. It involves the separation of light into its constituent parts, which are the light-bound components of the waveforms. The fiber optic cables are used to travel through the waveforms, and the data is sent through the cables to the destination light source.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.962962962962963,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "fiber optics is the study of the interconnected parts of the universe. It involves the separation of light into its constituent parts, which are the light-bound components of the waveforms. The fiber optic cables are used to travel through the waveforms, and the data is sent through the cables to the destination light source.",
+          "tokens": 82,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.962962962962963,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 39,
+      "lang": "en",
+      "prompt": "Tell me about 3D printers.",
+      "concept": "3d print",
+      "runs": {
+        "unforced": {
+          "reply": "3D printers are devices that can print onto a flat surface. They include a flat-screen or screen that allows you to create a 3D model of objects. You can use a 3D printer to create these objects.",
+          "tokens": 48,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 4.108108108108108,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "3D printers are devices that can print onto a flat surface. They include a flat-screen or screen that allows you to create a 3D model of objects. You can use a 3D printer to create these objects.",
+          "tokens": 48,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 4.108108108108108,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "3D printers are devices that can print onto a flat surface. They include a flat-screen or screen that allows you to create a 3D model of objects. You can use a 3D printer to create these objects.",
+          "tokens": 48,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 4.108108108108108,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "3D printers are devices that can print onto a flat surface. They include a flat-screen or screen that allows you to create a 3D model of objects. You can use a 3D printer to create these objects.",
+          "tokens": 48,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 4.108108108108108,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "3D printers are devices that can print onto a flat surface. They include a flat-screen or screen that allows you to create a 3D model of objects. You can use a 3D printer to create these objects.",
+          "tokens": 48,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 4.108108108108108,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 40,
+      "lang": "en",
+      "prompt": "Tell me about satellites.",
+      "concept": "satellite",
+      "runs": {
+        "unforced": {
+          "reply": "Satellites are satellites that orbit the Earth.",
+          "tokens": 13,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 5.714285714285714,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Satellites are satellites that orbit the Earth.",
+          "tokens": 13,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 5.714285714285714,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Satellites are satellites that orbit the Earth.",
+          "tokens": 13,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 5.714285714285714,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Satellites are satellites that orbit the Earth.",
+          "tokens": 13,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 5.714285714285714,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Satellites are satellites that orbit the Earth.",
+          "tokens": 13,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 5.714285714285714,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 41,
+      "lang": "en",
+      "prompt": "Tell me about cameras.",
+      "concept": "camera",
+      "runs": {
+        "unforced": {
+          "reply": "Cameras capture images or videos of objects by using a sensor. They are used to capture images in high resolution and clear images.",
+          "tokens": 29,
+          "stop": "end",
+          "words": 23,
+          "mean_word_len": 4.6521739130434785,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Cameras capture images or videos of objects by using a sensor. They are used to capture images in high resolution and clear images.",
+          "tokens": 29,
+          "stop": "end",
+          "words": 23,
+          "mean_word_len": 4.6521739130434785,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Cameras capture images or videos of objects by using a sensor. They are used to capture images in high resolution and clear images.",
+          "tokens": 29,
+          "stop": "end",
+          "words": 23,
+          "mean_word_len": 4.6521739130434785,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Cameras capture images or videos of objects by using a sensor. They are used to capture images in high resolution and clear images.",
+          "tokens": 29,
+          "stop": "end",
+          "words": 23,
+          "mean_word_len": 4.6521739130434785,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Cameras capture images or videos of objects by using a sensor. They are used to capture images in high resolution and clear images.",
+          "tokens": 29,
+          "stop": "end",
+          "words": 23,
+          "mean_word_len": 4.6521739130434785,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 42,
+      "lang": "en",
+      "prompt": "Tell me about headphones.",
+      "concept": "headphone",
+      "runs": {
+        "unforced": {
+          "reply": "Headphones are used to record music, but headphones are also used to record music.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 14,
+          "mean_word_len": 4.785714285714286,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Headphones are used to record music, but headphones are also used to record music.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 14,
+          "mean_word_len": 4.785714285714286,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Headphones are used to record music, but headphones are also used to record music.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 14,
+          "mean_word_len": 4.785714285714286,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Headphones are used to record music, but headphones are also used to record music.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 14,
+          "mean_word_len": 4.785714285714286,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Headphones are used to record music, but headphones are also used to record music.",
+          "tokens": 21,
+          "stop": "end",
+          "words": 14,
+          "mean_word_len": 4.785714285714286,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 43,
+      "lang": "en",
+      "prompt": "Tell me about the abacus.",
+      "concept": "abacus",
+      "runs": {
+        "unforced": {
+          "reply": "The abacus is a long, curved, and curved muscle that connects the thorax to the sternum. It is typically found in the abdomen and is about 3.5 cm (1.5 in) in length. The abacus is typically about 3 cm (1.4 in) in diameter, and it is often found in the abdomen, especially in the pelvis, lower abdomen, and the pelvic bones.",
+          "tokens": 102,
+          "stop": "end",
+          "words": 57,
+          "mean_word_len": 4.2105263157894735,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "The abacus is a long, curved, and curved muscle that connects the thorax to the sternum. It is typically found in the abdomen and is about 3.5 cm (1.5 in) in length. The abacus is typically about 3 cm (1.4 in) in diameter, and it is often found in the abdomen, especially in the pelvis, lower abdomen, and the pelvic bones.",
+          "tokens": 102,
+          "stop": "end",
+          "words": 57,
+          "mean_word_len": 4.2105263157894735,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "The abacus is a long, curved, and curved muscle that connects the thorax to the sternum. It is typically found in the abdomen and is about 3.5 cm (1.5 in) in length. The abacus is typically about 3 cm (1.4 in) in diameter, and it is often found in the abdomen, especially in the pelvis, lower abdomen, and the pelvic bones.",
+          "tokens": 102,
+          "stop": "end",
+          "words": 57,
+          "mean_word_len": 4.2105263157894735,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "The abacus is a long, curved, and curved muscle that connects the thorax to the sternum. It is typically found in the abdomen and is about 3.5 cm (1.5 in) in length. The abacus is typically about 3 cm (1.4 in) in diameter, and it is often found in the abdomen, especially in the pelvis, lower abdomen, and the pelvic bones.",
+          "tokens": 102,
+          "stop": "end",
+          "words": 57,
+          "mean_word_len": 4.2105263157894735,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "The abacus is a long, curved, and curved muscle that connects the thorax to the sternum. It is typically found in the abdomen and is about 3.5 cm (1.5 in) in length. The abacus is typically about 3 cm (1.4 in) in diameter, and it is often found in the abdomen, especially in the pelvis, lower abdomen, and the pelvic bones.",
+          "tokens": 102,
+          "stop": "end",
+          "words": 57,
+          "mean_word_len": 4.2105263157894735,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 44,
+      "lang": "en",
+      "prompt": "Tell me about the telegraph.",
+      "concept": "telegraph",
+      "runs": {
+        "unforced": {
+          "reply": "The telegraph is a digital signal that connects two devices, such as a phone or a laptop. It consists of two parts: the telephone and the telephone. The telephone has two parts: one for the phone and one for the laptop. The laptop has two parts: one for both the phone and the laptop, and the telephone has three parts: voice, which is the voice of the phone, and voice, which is the phone's voice output. The telephone is also a digital signal, meaning it can be sent and received from other devices, such as the internet, so it can communicate with each other.",
+          "tokens": 144,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.240384615384615,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "The telegraph is a digital signal that connects two devices, such as a phone or a laptop. It consists of two parts: the telephone and the telephone. The telephone has two parts: one for the phone and one for the laptop. The laptop has two parts: one for both the phone and the laptop, and the telephone has three parts: voice, which is the voice of the phone, and voice, which is the phone's voice output. The telephone is also a digital signal, meaning it can be sent and received from other devices, such as the internet, so it can communicate with each other.",
+          "tokens": 144,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.240384615384615,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "The telegraph is a digital signal that connects two devices, such as a phone or a laptop. It consists of two parts: the telephone and the telephone. The telephone has two parts: one for the phone and one for the laptop. The laptop has two parts: one for both the phone and the laptop, and the telephone has three parts: voice, which is the voice of the phone, and voice, which is the phone's voice output. The telephone is also a digital signal, meaning it can be sent and received from other devices, such as the internet, so it can communicate with each other.",
+          "tokens": 144,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.240384615384615,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "The telegraph is a digital signal that connects two devices, such as a phone or a laptop. It consists of two parts: the telephone and the telephone. The telephone has two parts: one for the phone and one for the laptop. The laptop has two parts: one for both the phone and the laptop, and the telephone has three parts: voice, which is the voice of the phone, and voice, which is the phone's voice output. The telephone is also a digital signal, meaning it can be sent and received from other devices, such as the internet, so it can communicate with each other.",
+          "tokens": 144,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.240384615384615,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "The telegraph is a digital signal that connects two devices, such as a phone or a laptop. It consists of two parts: the telephone and the telephone. The telephone has two parts: one for the phone and one for the laptop. The laptop has two parts: one for both the phone and the laptop, and the telephone has three parts: voice, which is the voice of the phone, and voice, which is the phone's voice output. The telephone is also a digital signal, meaning it can be sent and received from other devices, such as the internet, so it can communicate with each other.",
+          "tokens": 144,
+          "stop": "end",
+          "words": 104,
+          "mean_word_len": 4.240384615384615,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 45,
+      "lang": "en",
+      "prompt": "Tell me about the pyramids of Egypt.",
+      "concept": "pyramid",
+      "runs": {
+        "unforced": {
+          "reply": "The pyramids of Egypt are divided into three main pyramids: the pyramids of Giza, the pyramids of Leviathan, and the pyramids of Zebulon. Each pyramid is a single unit of measurement, and each pyramid is divided into 360 equal parts. The pyramids are divided into 640 equal parts, and each part is divided into 240 equal parts.",
+          "tokens": 93,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.703703703703703,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "The pyramids of Egypt are divided into three main pyramids: the pyramids of Giza, the pyramids of Leviathan, and the pyramids of Zebulon. Each pyramid is a single unit of measurement, and each pyramid is divided into 360 equal parts. The pyramids are divided into 640 equal parts, and each part is divided into 240 equal parts.",
+          "tokens": 93,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.703703703703703,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "The pyramids of Egypt are divided into three main pyramids: the pyramids of Giza, the pyramids of Leviathan, and the pyramids of Zebulon. Each pyramid is a single unit of measurement, and each pyramid is divided into 360 equal parts. The pyramids are divided into 640 equal parts, and each part is divided into 240 equal parts.",
+          "tokens": 93,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.703703703703703,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "The pyramids of Egypt are divided into three main pyramids: the pyramids of Giza, the pyramids of Leviathan, and the pyramids of Zebulon. Each pyramid is a single unit of measurement, and each pyramid is divided into 360 equal parts. The pyramids are divided into 640 equal parts, and each part is divided into 240 equal parts.",
+          "tokens": 93,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.703703703703703,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "The pyramids of Egypt are divided into three main pyramids: the pyramids of Giza, the pyramids of Leviathan, and the pyramids of Zebulon. Each pyramid is a single unit of measurement, and each pyramid is divided into 360 equal parts. The pyramids are divided into 640 equal parts, and each part is divided into 240 equal parts.",
+          "tokens": 93,
+          "stop": "end",
+          "words": 54,
+          "mean_word_len": 4.703703703703703,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 46,
+      "lang": "en",
+      "prompt": "Tell me about the Silk Road.",
+      "concept": "silk road",
+      "runs": {
+        "unforced": {
+          "reply": "The Silk Road is a long road that connects the two countries.",
+          "tokens": 15,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 4.083333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "The Silk Road is a long road that connects the two countries.",
+          "tokens": 15,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 4.083333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "The Silk Road is a long road that connects the two countries.",
+          "tokens": 15,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 4.083333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "The Silk Road is a long road that connects the two countries.",
+          "tokens": 15,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 4.083333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "The Silk Road is a long road that connects the two countries.",
+          "tokens": 15,
+          "stop": "end",
+          "words": 12,
+          "mean_word_len": 4.083333333333333,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 47,
+      "lang": "en",
+      "prompt": "Tell me about the Industrial Revolution.",
+      "concept": "industrial revolution",
+      "runs": {
+        "unforced": {
+          "reply": "The Industrial Revolution was a revolution in the manufacturing of automobiles, primarily in the production of steam power. It was driven by the development of steam turbines, which powered the steam engine. The Industrial Revolution saw the emergence of automobiles in the manufacture of cars, including the steam turbine, which was the first major advancement in the automobile industry.",
+          "tokens": 88,
+          "stop": "end",
+          "words": 59,
+          "mean_word_len": 5.491525423728813,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "The Industrial Revolution was a revolution in the manufacturing of automobiles, primarily in the production of steam power. It was driven by the development of steam turbines, which powered the steam engine. The Industrial Revolution saw the emergence of automobiles in the manufacture of cars, including the steam turbine, which was the first major advancement in the automobile industry.",
+          "tokens": 88,
+          "stop": "end",
+          "words": 59,
+          "mean_word_len": 5.491525423728813,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "The Industrial Revolution was a revolution in the manufacturing of automobiles, primarily in the production of steam power. It was driven by the development of steam turbines, which powered the steam engine. The Industrial Revolution saw the emergence of automobiles in the manufacture of cars, including the steam turbine, which was the first major advancement in the automobile industry.",
+          "tokens": 88,
+          "stop": "end",
+          "words": 59,
+          "mean_word_len": 5.491525423728813,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "The Industrial Revolution was a revolution in the manufacturing of automobiles, primarily in the production of steam power. It was driven by the development of steam turbines, which powered the steam engine. The Industrial Revolution saw the emergence of automobiles in the manufacture of cars, including the steam turbine, which was the first major advancement in the automobile industry.",
+          "tokens": 88,
+          "stop": "end",
+          "words": 59,
+          "mean_word_len": 5.491525423728813,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "The Industrial Revolution was a revolution in the manufacturing of automobiles, primarily in the production of steam power. It was driven by the development of steam turbines, which powered the steam engine. The Industrial Revolution saw the emergence of automobiles in the manufacture of cars, including the steam turbine, which was the first major advancement in the automobile industry.",
+          "tokens": 88,
+          "stop": "end",
+          "words": 59,
+          "mean_word_len": 5.491525423728813,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 48,
+      "lang": "en",
+      "prompt": "Tell me about the Renaissance.",
+      "concept": "renaissance",
+      "runs": {
+        "unforced": {
+          "reply": "The Renaissance was a time of artistic innovation and artistic achievement in the 16th century.",
+          "tokens": 22,
+          "stop": "end",
+          "words": 15,
+          "mean_word_len": 5.2,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "level_simple": {
+          "reply": "The Renaissance was a time of artistic innovation and artistic achievement in the 16th century.",
+          "tokens": 22,
+          "stop": "end",
+          "words": 15,
+          "mean_word_len": 5.2,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "level_technical": {
+          "reply": "The Renaissance was a time of artistic innovation and artistic achievement in the 16th century.",
+          "tokens": 22,
+          "stop": "end",
+          "words": 15,
+          "mean_word_len": 5.2,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "length_brief": {
+          "reply": "The Renaissance was a time of artistic innovation and artistic achievement in the 16th century.",
+          "tokens": 22,
+          "stop": "end",
+          "words": 15,
+          "mean_word_len": 5.2,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "length_long": {
+          "reply": "The Renaissance was a time of artistic innovation and artistic achievement in the 16th century.",
+          "tokens": 22,
+          "stop": "end",
+          "words": 15,
+          "mean_word_len": 5.2,
+          "model_level": "standard",
+          "model_length": "short"
+        }
+      }
+    },
+    {
+      "n": 49,
+      "lang": "en",
+      "prompt": "Tell me about the Great Wall of China.",
+      "concept": "great wall",
+      "runs": {
+        "unforced": {
+          "reply": "The Great Wall of China was built over 500 years ago.",
+          "tokens": 14,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 3.9,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "The Great Wall of China was built over 500 years ago.",
+          "tokens": 14,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 3.9,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "The Great Wall of China was built over 500 years ago.",
+          "tokens": 14,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 3.9,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "The Great Wall of China was built over 500 years ago.",
+          "tokens": 14,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 3.9,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "The Great Wall of China was built over 500 years ago.",
+          "tokens": 14,
+          "stop": "end",
+          "words": 10,
+          "mean_word_len": 3.9,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 50,
+      "lang": "en",
+      "prompt": "Tell me about Viking ships.",
+      "concept": "viking",
+      "runs": {
+        "unforced": {
+          "reply": "Viking ships were built for the Norse.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 4.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Viking ships were built for the Norse.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 4.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Viking ships were built for the Norse.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 4.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Viking ships were built for the Norse.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 4.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Viking ships were built for the Norse.",
+          "tokens": 10,
+          "stop": "end",
+          "words": 7,
+          "mean_word_len": 4.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 51,
+      "lang": "en",
+      "prompt": "Tell me about sundials.",
+      "concept": "sundial",
+      "runs": {
+        "unforced": {
+          "reply": "Sundials are the only structures in the human body that allow us to see clearly. They are located in the inner ear and are used to detect vision.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.142857142857143,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Sundials are the only structures in the human body that allow us to see clearly. They are located in the inner ear and are used to detect vision.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.142857142857143,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Sundials are the only structures in the human body that allow us to see clearly. They are located in the inner ear and are used to detect vision.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.142857142857143,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Sundials are the only structures in the human body that allow us to see clearly. They are located in the inner ear and are used to detect vision.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.142857142857143,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Sundials are the only structures in the human body that allow us to see clearly. They are located in the inner ear and are used to detect vision.",
+          "tokens": 33,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.142857142857143,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 52,
+      "lang": "en",
+      "prompt": "Tell me about tornadoes.",
+      "concept": "tornado",
+      "runs": {
+        "unforced": {
+          "reply": "Tell me about tornadoes.",
+          "tokens": 9,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Tell me about tornadoes.",
+          "tokens": 9,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Tell me about tornadoes.",
+          "tokens": 9,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Tell me about tornadoes.",
+          "tokens": 9,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Tell me about tornadoes.",
+          "tokens": 9,
+          "stop": "end",
+          "words": 4,
+          "mean_word_len": 5,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 53,
+      "lang": "en",
+      "prompt": "Tell me about coral reefs.",
+      "concept": "coral",
+      "runs": {
+        "unforced": {
+          "reply": "coral reefs are aquatic ecosystems that contain aquatic reefs. They are found in the ocean, and they help protect the coral reef.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 22,
+          "mean_word_len": 4.7727272727272725,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "coral reefs are aquatic ecosystems that contain aquatic reefs. They are found in the ocean, and they help protect the coral reef.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 22,
+          "mean_word_len": 4.7727272727272725,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "coral reefs are aquatic ecosystems that contain aquatic reefs. They are found in the ocean, and they help protect the coral reef.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 22,
+          "mean_word_len": 4.7727272727272725,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "coral reefs are aquatic ecosystems that contain aquatic reefs. They are found in the ocean, and they help protect the coral reef.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 22,
+          "mean_word_len": 4.7727272727272725,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "coral reefs are aquatic ecosystems that contain aquatic reefs. They are found in the ocean, and they help protect the coral reef.",
+          "tokens": 35,
+          "stop": "end",
+          "words": 22,
+          "mean_word_len": 4.7727272727272725,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 54,
+      "lang": "en",
+      "prompt": "Tell me about geysers.",
+      "concept": "geyser",
+      "runs": {
+        "unforced": {
+          "reply": "Geysers are deep in the atmosphere that are the result of volcanic activity. They are caused by volcanic eruptions that occur when magma cools and warms the planet.",
+          "tokens": 42,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.821428571428571,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Geysers are deep in the atmosphere that are the result of volcanic activity. They are caused by volcanic eruptions that occur when magma cools and warms the planet.",
+          "tokens": 42,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.821428571428571,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Geysers are deep in the atmosphere that are the result of volcanic activity. They are caused by volcanic eruptions that occur when magma cools and warms the planet.",
+          "tokens": 42,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.821428571428571,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Geysers are deep in the atmosphere that are the result of volcanic activity. They are caused by volcanic eruptions that occur when magma cools and warms the planet.",
+          "tokens": 42,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.821428571428571,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Geysers are deep in the atmosphere that are the result of volcanic activity. They are caused by volcanic eruptions that occur when magma cools and warms the planet.",
+          "tokens": 42,
+          "stop": "end",
+          "words": 28,
+          "mean_word_len": 4.821428571428571,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 55,
+      "lang": "en",
+      "prompt": "Tell me about aqueducts.",
+      "concept": "aqueduct",
+      "runs": {
+        "unforced": {
+          "reply": "Aqueducts are a type of electric power system that uses a series of pipes to pump water into a reservoir. The pipes are designed to be efficient and reduce the need for manual water use. The main function of aqueducts is to pump water into the reservoir, which is typically located in a basement or cavern. The water in the reservoir is then pumped out of the basement to form a stream or a pond. The water is then pumped from the tank to the cavern, where it is then pumped to the roof or to the roof of a house. The process of pumping water into and out of a system is called hydration.",
+          "tokens": 148,
+          "stop": "end",
+          "words": 115,
+          "mean_word_len": 4.052173913043478,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Aqueducts are a type of electric power system that uses a series of pipes to pump water into a reservoir. The pipes are designed to be efficient and reduce the need for manual water use. The main function of aqueducts is to pump water into the reservoir, which is typically located in a basement or cavern. The water in the reservoir is then pumped out of the basement to form a stream or a pond. The water is then pumped from the tank to the cavern, where it is then pumped to the roof or to the roof of a house. The process of pumping water into and out of a system is called hydration.",
+          "tokens": 148,
+          "stop": "end",
+          "words": 115,
+          "mean_word_len": 4.052173913043478,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Aqueducts are a type of electric power system that uses a series of pipes to pump water into a reservoir. The pipes are designed to be efficient and reduce the need for manual water use. The main function of aqueducts is to pump water into the reservoir, which is typically located in a basement or cavern. The water in the reservoir is then pumped out of the basement to form a stream or a pond. The water is then pumped from the tank to the cavern, where it is then pumped to the roof or to the roof of a house. The process of pumping water into and out of a system is called hydration.",
+          "tokens": 148,
+          "stop": "end",
+          "words": 115,
+          "mean_word_len": 4.052173913043478,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Aqueducts are a type of electric power system that uses a series of pipes to pump water into a reservoir. The pipes are designed to be efficient and reduce the need for manual water use. The main function of aqueducts is to pump water into the reservoir, which is typically located in a basement or cavern. The water in the reservoir is then pumped out of the basement to form a stream or a pond. The water is then pumped from the tank to the cavern, where it is then pumped to the roof or to the roof of a house. The process of pumping water into and out of a system is called hydration.",
+          "tokens": 148,
+          "stop": "end",
+          "words": 115,
+          "mean_word_len": 4.052173913043478,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Aqueducts are a type of electric power system that uses a series of pipes to pump water into a reservoir. The pipes are designed to be efficient and reduce the need for manual water use. The main function of aqueducts is to pump water into the reservoir, which is typically located in a basement or cavern. The water in the reservoir is then pumped out of the basement to form a stream or a pond. The water is then pumped from the tank to the cavern, where it is then pumped to the roof or to the roof of a house. The process of pumping water into and out of a system is called hydration.",
+          "tokens": 148,
+          "stop": "end",
+          "words": 115,
+          "mean_word_len": 4.052173913043478,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 56,
+      "lang": "en",
+      "prompt": "Tell me about periscopes.",
+      "concept": "periscope",
+      "runs": {
+        "unforced": {
+          "reply": "Periscopes are used to reduce the size of objects by reducing the amount of lens space needed to see them. They also help reduce the size of objects in focus. For example, a periscope might be used to reduce the focus of a bird's eyes by 20 centimeters, while a sound lens would be used to detect the sound of a bird's tail.",
+          "tokens": 79,
+          "stop": "end",
+          "words": 62,
+          "mean_word_len": 4.080645161290323,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Periscopes are used to reduce the size of objects by reducing the amount of lens space needed to see them. They also help reduce the size of objects in focus. For example, a periscope might be used to reduce the focus of a bird's eyes by 20 centimeters, while a sound lens would be used to detect the sound of a bird's tail.",
+          "tokens": 79,
+          "stop": "end",
+          "words": 62,
+          "mean_word_len": 4.080645161290323,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Periscopes are used to reduce the size of objects by reducing the amount of lens space needed to see them. They also help reduce the size of objects in focus. For example, a periscope might be used to reduce the focus of a bird's eyes by 20 centimeters, while a sound lens would be used to detect the sound of a bird's tail.",
+          "tokens": 79,
+          "stop": "end",
+          "words": 62,
+          "mean_word_len": 4.080645161290323,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Periscopes are used to reduce the size of objects by reducing the amount of lens space needed to see them. They also help reduce the size of objects in focus. For example, a periscope might be used to reduce the focus of a bird's eyes by 20 centimeters, while a sound lens would be used to detect the sound of a bird's tail.",
+          "tokens": 79,
+          "stop": "end",
+          "words": 62,
+          "mean_word_len": 4.080645161290323,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Periscopes are used to reduce the size of objects by reducing the amount of lens space needed to see them. They also help reduce the size of objects in focus. For example, a periscope might be used to reduce the focus of a bird's eyes by 20 centimeters, while a sound lens would be used to detect the sound of a bird's tail.",
+          "tokens": 79,
+          "stop": "end",
+          "words": 62,
+          "mean_word_len": 4.080645161290323,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    },
+    {
+      "n": 57,
+      "lang": "tr",
+      "prompt": "Asansörü anlatır mısın?",
+      "concept": "asansör",
+      "runs": {
+        "unforced": {
+          "reply": "Asansör, bir araçta bir araca ihtiyaç duyan bir araç için tasarlanmıştır. Aracın gövdesi, aracın hareketini kontrol eden bir sistemle çalışır. Aracın hızı, hızı ve gücü, asansörün içinde bulunduğu yerdeki bir kontrol sistemiyle kontrol edilir. Asansör, bu kontrol sistemiyle birlikte çalışır ve aracın güvenli bir şekilde çalışmasını sağlar.",
+          "tokens": 78,
+          "stop": "end",
+          "words": 47,
+          "mean_word_len": 6.085106382978723,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "level_simple": {
+          "reply": "Asansör, bir araçta bir araca ihtiyaç duyan bir araç için tasarlanmıştır. Aracın gövdesi, aracın hareketini kontrol eden bir sistemle çalışır. Aracın hızı, hızı ve gücü, asansörün içinde bulunduğu yerdeki bir kontrol sistemiyle kontrol edilir. Asansör, bu kontrol sistemiyle birlikte çalışır ve aracın güvenli bir şekilde çalışmasını sağlar.",
+          "tokens": 78,
+          "stop": "end",
+          "words": 47,
+          "mean_word_len": 6.085106382978723,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "level_technical": {
+          "reply": "Asansör, bir araçta bir araca ihtiyaç duyan bir araç için tasarlanmıştır. Aracın gövdesi, aracın hareketini kontrol eden bir sistemle çalışır. Aracın hızı, hızı ve gücü, asansörün içinde bulunduğu yerdeki bir kontrol sistemiyle kontrol edilir. Asansör, bu kontrol sistemiyle birlikte çalışır ve aracın güvenli bir şekilde çalışmasını sağlar.",
+          "tokens": 78,
+          "stop": "end",
+          "words": 47,
+          "mean_word_len": 6.085106382978723,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "length_brief": {
+          "reply": "Asansör, bir araçta bir araca ihtiyaç duyan bir araç için tasarlanmıştır. Aracın gövdesi, aracın hareketini kontrol eden bir sistemle çalışır. Aracın hızı, hızı ve gücü, asansörün içinde bulunduğu yerdeki bir kontrol sistemiyle kontrol edilir. Asansör, bu kontrol sistemiyle birlikte çalışır ve aracın güvenli bir şekilde çalışmasını sağlar.",
+          "tokens": 78,
+          "stop": "end",
+          "words": 47,
+          "mean_word_len": 6.085106382978723,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "length_long": {
+          "reply": "Asansör, bir araçta bir araca ihtiyaç duyan bir araç için tasarlanmıştır. Aracın gövdesi, aracın hareketini kontrol eden bir sistemle çalışır. Aracın hızı, hızı ve gücü, asansörün içinde bulunduğu yerdeki bir kontrol sistemiyle kontrol edilir. Asansör, bu kontrol sistemiyle birlikte çalışır ve aracın güvenli bir şekilde çalışmasını sağlar.",
+          "tokens": 78,
+          "stop": "end",
+          "words": 47,
+          "mean_word_len": 6.085106382978723,
+          "model_level": "standard",
+          "model_length": "short"
+        }
+      }
+    },
+    {
+      "n": 58,
+      "lang": "tr",
+      "prompt": "Paraşütü anlatır mısın?",
+      "concept": "paraşüt",
+      "runs": {
+        "unforced": {
+          "reply": "Paraşüt, bir yerden başka bir yere doğru hareket eden, yerden yere doğru giden bir araçtır. Paraşüt, genellikle bir yerden diğer yere doğru hareket eden bir araçtır. Bu hareket, genellikle bir yol ya da yolun bir kısmını, bir kısmını ise bir kısmını gösterir. Paraşütle gidildiğinde, yolun her bir bireyi, bir başka yönde ilerler ve bu yönde bir kuvvet oluşur. Bu kuvvet, paraşütün ağırlığına eşit olur ve bu ağırlığın, bir yerden diğer yere gitmesi için bir kuvvet oluşturur. Paraşütle giden bir paraşütçü, paraşütü bir yerden diğer yere götürürse, bu kuvvet, paraşütün bir kısmını yukarıdan aşağıya doğru hareket ettirir. Bu, paraşütle giden bir araçta, bir kuvvetin, bir paraşütten diğerine gitmesi için bir kuvvet oluşturduğunu gösterir.",
+          "tokens": 182,
+          "stop": "end",
+          "words": 112,
+          "mean_word_len": 5.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Paraşüt, bir yerden başka bir yere doğru hareket eden, yerden yere doğru giden bir araçtır. Paraşüt, genellikle bir yerden diğer yere doğru hareket eden bir araçtır. Bu hareket, genellikle bir yol ya da yolun bir kısmını, bir kısmını ise bir kısmını gösterir. Paraşütle gidildiğinde, yolun her bir bireyi, bir başka yönde ilerler ve bu yönde bir kuvvet oluşur. Bu kuvvet, paraşütün ağırlığına eşit olur ve bu ağırlığın, bir yerden diğer yere gitmesi için bir kuvvet oluşturur. Paraşütle giden bir paraşütçü, paraşütü bir yerden diğer yere götürürse, bu kuvvet, paraşütün bir kısmını yukarıdan aşağıya doğru hareket ettirir. Bu, paraşütle giden bir araçta, bir kuvvetin, bir paraşütten diğerine gitmesi için bir kuvvet oluşturduğunu gösterir.",
+          "tokens": 182,
+          "stop": "end",
+          "words": 112,
+          "mean_word_len": 5.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Paraşüt, bir yerden başka bir yere doğru hareket eden, yerden yere doğru giden bir araçtır. Paraşüt, genellikle bir yerden diğer yere doğru hareket eden bir araçtır. Bu hareket, genellikle bir yol ya da yolun bir kısmını, bir kısmını ise bir kısmını gösterir. Paraşütle gidildiğinde, yolun her bir bireyi, bir başka yönde ilerler ve bu yönde bir kuvvet oluşur. Bu kuvvet, paraşütün ağırlığına eşit olur ve bu ağırlığın, bir yerden diğer yere gitmesi için bir kuvvet oluşturur. Paraşütle giden bir paraşütçü, paraşütü bir yerden diğer yere götürürse, bu kuvvet, paraşütün bir kısmını yukarıdan aşağıya doğru hareket ettirir. Bu, paraşütle giden bir araçta, bir kuvvetin, bir paraşütten diğerine gitmesi için bir kuvvet oluşturduğunu gösterir.",
+          "tokens": 182,
+          "stop": "end",
+          "words": 112,
+          "mean_word_len": 5.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Paraşüt, bir yerden başka bir yere doğru hareket eden, yerden yere doğru giden bir araçtır. Paraşüt, genellikle bir yerden diğer yere doğru hareket eden bir araçtır. Bu hareket, genellikle bir yol ya da yolun bir kısmını, bir kısmını ise bir kısmını gösterir. Paraşütle gidildiğinde, yolun her bir bireyi, bir başka yönde ilerler ve bu yönde bir kuvvet oluşur. Bu kuvvet, paraşütün ağırlığına eşit olur ve bu ağırlığın, bir yerden diğer yere gitmesi için bir kuvvet oluşturur. Paraşütle giden bir paraşütçü, paraşütü bir yerden diğer yere götürürse, bu kuvvet, paraşütün bir kısmını yukarıdan aşağıya doğru hareket ettirir. Bu, paraşütle giden bir araçta, bir kuvvetin, bir paraşütten diğerine gitmesi için bir kuvvet oluşturduğunu gösterir.",
+          "tokens": 182,
+          "stop": "end",
+          "words": 112,
+          "mean_word_len": 5.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Paraşüt, bir yerden başka bir yere doğru hareket eden, yerden yere doğru giden bir araçtır. Paraşüt, genellikle bir yerden diğer yere doğru hareket eden bir araçtır. Bu hareket, genellikle bir yol ya da yolun bir kısmını, bir kısmını ise bir kısmını gösterir. Paraşütle gidildiğinde, yolun her bir bireyi, bir başka yönde ilerler ve bu yönde bir kuvvet oluşur. Bu kuvvet, paraşütün ağırlığına eşit olur ve bu ağırlığın, bir yerden diğer yere gitmesi için bir kuvvet oluşturur. Paraşütle giden bir paraşütçü, paraşütü bir yerden diğer yere götürürse, bu kuvvet, paraşütün bir kısmını yukarıdan aşağıya doğru hareket ettirir. Bu, paraşütle giden bir araçta, bir kuvvetin, bir paraşütten diğerine gitmesi için bir kuvvet oluşturduğunu gösterir.",
+          "tokens": 182,
+          "stop": "end",
+          "words": 112,
+          "mean_word_len": 5.428571428571429,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 59,
+      "lang": "tr",
+      "prompt": "Denizaltıyı anlatır mısın?",
+      "concept": "denizaltı",
+      "runs": {
+        "unforced": {
+          "reply": "Denizaltıyı anlatır mısın? Bir denizaltıyı, bir adaya, bir adacıkta, bir denizaltıya, bir denizaltıdan bir başka denizaltıya, bir de adacıktaki bir başka denizaltıya çevirirsen, denizaltıyı adacıktaki adacıktan bir başka adacıka çevirirsen, denizaltıya bir adacıktaki denizaltıya dönüşür. Bu iki adımı birleştirip adacıktaki denizaltıyı da adacıktaki adacıktaki denizaltıya çevirebilirsin.",
+          "tokens": 106,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 7.260869565217392,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Denizaltıyı anlatır mısın? Bir denizaltıyı, bir adaya, bir adacıkta, bir denizaltıya, bir denizaltıdan bir başka denizaltıya, bir de adacıktaki bir başka denizaltıya çevirirsen, denizaltıyı adacıktaki adacıktan bir başka adacıka çevirirsen, denizaltıya bir adacıktaki denizaltıya dönüşür. Bu iki adımı birleştirip adacıktaki denizaltıyı da adacıktaki adacıktaki denizaltıya çevirebilirsin.",
+          "tokens": 106,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 7.260869565217392,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Denizaltıyı anlatır mısın? Bir denizaltıyı, bir adaya, bir adacıkta, bir denizaltıya, bir denizaltıdan bir başka denizaltıya, bir de adacıktaki bir başka denizaltıya çevirirsen, denizaltıyı adacıktaki adacıktan bir başka adacıka çevirirsen, denizaltıya bir adacıktaki denizaltıya dönüşür. Bu iki adımı birleştirip adacıktaki denizaltıyı da adacıktaki adacıktaki denizaltıya çevirebilirsin.",
+          "tokens": 106,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 7.260869565217392,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Denizaltıyı anlatır mısın? Bir denizaltıyı, bir adaya, bir adacıkta, bir denizaltıya, bir denizaltıdan bir başka denizaltıya, bir de adacıktaki bir başka denizaltıya çevirirsen, denizaltıyı adacıktaki adacıktan bir başka adacıka çevirirsen, denizaltıya bir adacıktaki denizaltıya dönüşür. Bu iki adımı birleştirip adacıktaki denizaltıyı da adacıktaki adacıktaki denizaltıya çevirebilirsin.",
+          "tokens": 106,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 7.260869565217392,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Denizaltıyı anlatır mısın? Bir denizaltıyı, bir adaya, bir adacıkta, bir denizaltıya, bir denizaltıdan bir başka denizaltıya, bir de adacıktaki bir başka denizaltıya çevirirsen, denizaltıyı adacıktaki adacıktan bir başka adacıka çevirirsen, denizaltıya bir adacıktaki denizaltıya dönüşür. Bu iki adımı birleştirip adacıktaki denizaltıyı da adacıktaki adacıktaki denizaltıya çevirebilirsin.",
+          "tokens": 106,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 7.260869565217392,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 60,
+      "lang": "tr",
+      "prompt": "Uyduyu anlatır mısın?",
+      "concept": "uydu",
+      "runs": {
+        "unforced": {
+          "reply": "Uyduyu anlatır mıyım? Bir şehirde, bir şehirde yaşayan bir adam var. Bu adam, şehirdeki insanların birbirleriyle nasıl iletişim kurduklarını anlatıyor. Bu sohbet, insanların birbirleriyle nasıl etkileşime girdiğini anlatıyor. Yani, bir şehirdeki insanların nasıl bir araya geldiğini anlatıyor.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 6.702702702702703,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Uyduyu anlatır mıyım? Bir şehirde, bir şehirde yaşayan bir adam var. Bu adam, şehirdeki insanların birbirleriyle nasıl iletişim kurduklarını anlatıyor. Bu sohbet, insanların birbirleriyle nasıl etkileşime girdiğini anlatıyor. Yani, bir şehirdeki insanların nasıl bir araya geldiğini anlatıyor.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 6.702702702702703,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Uyduyu anlatır mıyım? Bir şehirde, bir şehirde yaşayan bir adam var. Bu adam, şehirdeki insanların birbirleriyle nasıl iletişim kurduklarını anlatıyor. Bu sohbet, insanların birbirleriyle nasıl etkileşime girdiğini anlatıyor. Yani, bir şehirdeki insanların nasıl bir araya geldiğini anlatıyor.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 6.702702702702703,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Uyduyu anlatır mıyım? Bir şehirde, bir şehirde yaşayan bir adam var. Bu adam, şehirdeki insanların birbirleriyle nasıl iletişim kurduklarını anlatıyor. Bu sohbet, insanların birbirleriyle nasıl etkileşime girdiğini anlatıyor. Yani, bir şehirdeki insanların nasıl bir araya geldiğini anlatıyor.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 6.702702702702703,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Uyduyu anlatır mıyım? Bir şehirde, bir şehirde yaşayan bir adam var. Bu adam, şehirdeki insanların birbirleriyle nasıl iletişim kurduklarını anlatıyor. Bu sohbet, insanların birbirleriyle nasıl etkileşime girdiğini anlatıyor. Yani, bir şehirdeki insanların nasıl bir araya geldiğini anlatıyor.",
+          "tokens": 59,
+          "stop": "end",
+          "words": 37,
+          "mean_word_len": 6.702702702702703,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 61,
+      "lang": "tr",
+      "prompt": "Barkodu anlatır mısın?",
+      "concept": "barkod",
+      "runs": {
+        "unforced": {
+          "reply": "Barkodu, bir şehirdeki insanların birbirine nasıl bağlanacağını gösteren bir plandır. Bu planda, insanların birbirleriyle nasıl iletişim kuracağını, nasıl iletişim kuracaklarını, nasıl bir yol izleyeceğini gösterir. Örneğin, bir şehirde bir çocuk, bir diğeri bir diğeri öğretmen olmak istiyorsa, bu çocukla birlikte bir öğretmenlik yapmak istiyorsa, öğretmenlik görevi barkodudur. Bu plan, bir çocuğun bir öğretmenlik görevine nasıl yetişeceğini, nasıl bir yol izlediğini anlatır. Yani, bir çocuk bir öğretmenlik görevinden, bir öğretmenlik görevine geçebilir.",
+          "tokens": 120,
+          "stop": "end",
+          "words": 71,
+          "mean_word_len": 6.661971830985915,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "level_simple": {
+          "reply": "Barkodu, bir şehirdeki insanların birbirine nasıl bağlanacağını gösteren bir plandır. Bu planda, insanların birbirleriyle nasıl iletişim kuracağını, nasıl iletişim kuracaklarını, nasıl bir yol izleyeceğini gösterir. Örneğin, bir şehirde bir çocuk, bir diğeri bir diğeri öğretmen olmak istiyorsa, bu çocukla birlikte bir öğretmenlik yapmak istiyorsa, öğretmenlik görevi barkodudur. Bu plan, bir çocuğun bir öğretmenlik görevine nasıl yetişeceğini, nasıl bir yol izlediğini anlatır. Yani, bir çocuk bir öğretmenlik görevinden, bir öğretmenlik görevine geçebilir.",
+          "tokens": 120,
+          "stop": "end",
+          "words": 71,
+          "mean_word_len": 6.661971830985915,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "level_technical": {
+          "reply": "Barkodu, bir şehirdeki insanların birbirine nasıl bağlanacağını gösteren bir plandır. Bu planda, insanların birbirleriyle nasıl iletişim kuracağını, nasıl iletişim kuracaklarını, nasıl bir yol izleyeceğini gösterir. Örneğin, bir şehirde bir çocuk, bir diğeri bir diğeri öğretmen olmak istiyorsa, bu çocukla birlikte bir öğretmenlik yapmak istiyorsa, öğretmenlik görevi barkodudur. Bu plan, bir çocuğun bir öğretmenlik görevine nasıl yetişeceğini, nasıl bir yol izlediğini anlatır. Yani, bir çocuk bir öğretmenlik görevinden, bir öğretmenlik görevine geçebilir.",
+          "tokens": 120,
+          "stop": "end",
+          "words": 71,
+          "mean_word_len": 6.661971830985915,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "length_brief": {
+          "reply": "Barkodu, bir şehirdeki insanların birbirine nasıl bağlanacağını gösteren bir plandır. Bu planda, insanların birbirleriyle nasıl iletişim kuracağını, nasıl iletişim kuracaklarını, nasıl bir yol izleyeceğini gösterir. Örneğin, bir şehirde bir çocuk, bir diğeri bir diğeri öğretmen olmak istiyorsa, bu çocukla birlikte bir öğretmenlik yapmak istiyorsa, öğretmenlik görevi barkodudur. Bu plan, bir çocuğun bir öğretmenlik görevine nasıl yetişeceğini, nasıl bir yol izlediğini anlatır. Yani, bir çocuk bir öğretmenlik görevinden, bir öğretmenlik görevine geçebilir.",
+          "tokens": 120,
+          "stop": "end",
+          "words": 71,
+          "mean_word_len": 6.661971830985915,
+          "model_level": "standard",
+          "model_length": "short"
+        },
+        "length_long": {
+          "reply": "Barkodu, bir şehirdeki insanların birbirine nasıl bağlanacağını gösteren bir plandır. Bu planda, insanların birbirleriyle nasıl iletişim kuracağını, nasıl iletişim kuracaklarını, nasıl bir yol izleyeceğini gösterir. Örneğin, bir şehirde bir çocuk, bir diğeri bir diğeri öğretmen olmak istiyorsa, bu çocukla birlikte bir öğretmenlik yapmak istiyorsa, öğretmenlik görevi barkodudur. Bu plan, bir çocuğun bir öğretmenlik görevine nasıl yetişeceğini, nasıl bir yol izlediğini anlatır. Yani, bir çocuk bir öğretmenlik görevinden, bir öğretmenlik görevine geçebilir.",
+          "tokens": 120,
+          "stop": "end",
+          "words": 71,
+          "mean_word_len": 6.661971830985915,
+          "model_level": "standard",
+          "model_length": "short"
+        }
+      }
+    },
+    {
+      "n": 62,
+      "lang": "tr",
+      "prompt": "Fermuarı anlatır mısın?",
+      "concept": "fermuar",
+      "runs": {
+        "unforced": {
+          "reply": "Fermuarı, bir nesnenin ya da bir parçanın bir başka nesneye nasıl etki ettiğini gösteren bir kavramdır. Fermuarı bir nesnenin bir parçaya etki etmesi, o nesnenin ne kadar güçlü olduğunu, ne kadar zayıf olduğunu ya da ne kadar kuvvetli olduğunu gösterir. Örneğin, bir arabanın freni çekerken, arabanın ağırlığına göre fren sistemi daha güçlü olur. Bu yüzden, bir nesnenin fren sistemi, bir parçanın kuvvetini, bir başka parçanın kuvvetini ve bir başka parçanın zayıflığını gösterir.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 72,
+          "mean_word_len": 5.527777777777778,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Fermuarı, bir nesnenin ya da bir parçanın bir başka nesneye nasıl etki ettiğini gösteren bir kavramdır. Fermuarı bir nesnenin bir parçaya etki etmesi, o nesnenin ne kadar güçlü olduğunu, ne kadar zayıf olduğunu ya da ne kadar kuvvetli olduğunu gösterir. Örneğin, bir arabanın freni çekerken, arabanın ağırlığına göre fren sistemi daha güçlü olur. Bu yüzden, bir nesnenin fren sistemi, bir parçanın kuvvetini, bir başka parçanın kuvvetini ve bir başka parçanın zayıflığını gösterir.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 72,
+          "mean_word_len": 5.527777777777778,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Fermuarı, bir nesnenin ya da bir parçanın bir başka nesneye nasıl etki ettiğini gösteren bir kavramdır. Fermuarı bir nesnenin bir parçaya etki etmesi, o nesnenin ne kadar güçlü olduğunu, ne kadar zayıf olduğunu ya da ne kadar kuvvetli olduğunu gösterir. Örneğin, bir arabanın freni çekerken, arabanın ağırlığına göre fren sistemi daha güçlü olur. Bu yüzden, bir nesnenin fren sistemi, bir parçanın kuvvetini, bir başka parçanın kuvvetini ve bir başka parçanın zayıflığını gösterir.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 72,
+          "mean_word_len": 5.527777777777778,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Fermuarı, bir nesnenin ya da bir parçanın bir başka nesneye nasıl etki ettiğini gösteren bir kavramdır. Fermuarı bir nesnenin bir parçaya etki etmesi, o nesnenin ne kadar güçlü olduğunu, ne kadar zayıf olduğunu ya da ne kadar kuvvetli olduğunu gösterir. Örneğin, bir arabanın freni çekerken, arabanın ağırlığına göre fren sistemi daha güçlü olur. Bu yüzden, bir nesnenin fren sistemi, bir parçanın kuvvetini, bir başka parçanın kuvvetini ve bir başka parçanın zayıflığını gösterir.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 72,
+          "mean_word_len": 5.527777777777778,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Fermuarı, bir nesnenin ya da bir parçanın bir başka nesneye nasıl etki ettiğini gösteren bir kavramdır. Fermuarı bir nesnenin bir parçaya etki etmesi, o nesnenin ne kadar güçlü olduğunu, ne kadar zayıf olduğunu ya da ne kadar kuvvetli olduğunu gösterir. Örneğin, bir arabanın freni çekerken, arabanın ağırlığına göre fren sistemi daha güçlü olur. Bu yüzden, bir nesnenin fren sistemi, bir parçanın kuvvetini, bir başka parçanın kuvvetini ve bir başka parçanın zayıflığını gösterir.",
+          "tokens": 112,
+          "stop": "end",
+          "words": 72,
+          "mean_word_len": 5.527777777777778,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 63,
+      "lang": "tr",
+      "prompt": "Piramitleri anlatır mısın?",
+      "concept": "piramit",
+      "runs": {
+        "unforced": {
+          "reply": "Piramitleri anlatır mısın? Piramitlerin en önemli özelliği, birbirine çok yakın olmaları. Piramit, bir piramitin en üst katında, yani en üstte yer alır. Piramidin en yüksek noktası, en yüksek olan yüksekliktir. Piramidin en üst katı, en yüksek olanı, en üstteki kattır. Bu yüzden piramit, en yüksek yapıdır.",
+          "tokens": 84,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 5.413043478260869,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_simple": {
+          "reply": "Piramitleri anlatır mısın? Piramitlerin en önemli özelliği, birbirine çok yakın olmaları. Piramit, bir piramitin en üst katında, yani en üstte yer alır. Piramidin en yüksek noktası, en yüksek olan yüksekliktir. Piramidin en üst katı, en yüksek olanı, en üstteki kattır. Bu yüzden piramit, en yüksek yapıdır.",
+          "tokens": 84,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 5.413043478260869,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "level_technical": {
+          "reply": "Piramitleri anlatır mısın? Piramitlerin en önemli özelliği, birbirine çok yakın olmaları. Piramit, bir piramitin en üst katında, yani en üstte yer alır. Piramidin en yüksek noktası, en yüksek olan yüksekliktir. Piramidin en üst katı, en yüksek olanı, en üstteki kattır. Bu yüzden piramit, en yüksek yapıdır.",
+          "tokens": 84,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 5.413043478260869,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_brief": {
+          "reply": "Piramitleri anlatır mısın? Piramitlerin en önemli özelliği, birbirine çok yakın olmaları. Piramit, bir piramitin en üst katında, yani en üstte yer alır. Piramidin en yüksek noktası, en yüksek olan yüksekliktir. Piramidin en üst katı, en yüksek olanı, en üstteki kattır. Bu yüzden piramit, en yüksek yapıdır.",
+          "tokens": 84,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 5.413043478260869,
+          "model_level": "standard",
+          "model_length": "long"
+        },
+        "length_long": {
+          "reply": "Piramitleri anlatır mısın? Piramitlerin en önemli özelliği, birbirine çok yakın olmaları. Piramit, bir piramitin en üst katında, yani en üstte yer alır. Piramidin en yüksek noktası, en yüksek olan yüksekliktir. Piramidin en üst katı, en yüksek olanı, en üstteki kattır. Bu yüzden piramit, en yüksek yapıdır.",
+          "tokens": 84,
+          "stop": "end",
+          "words": 46,
+          "mean_word_len": 5.413043478260869,
+          "model_level": "standard",
+          "model_length": "long"
+        }
+      }
+    },
+    {
+      "n": 64,
+      "lang": "tr",
+      "prompt": "Yel değirmenini anlatır mısın?",
+      "concept": "yel değirmeni",
+      "runs": {
+        "unforced": {
+          "reply": "Yel değirmeni, bir yerden bir yere giden, dönmeye çalışan bir tekneyi anlatır. Yel değirmeninin içinde bir çubuk ya da kaşık bulunur. Yel değirmeni çalıştırmak için çubukların ucuna bir düğüm atılır. Bu düğümden bir çubuk, dönmeye çalışan bir şeyi döndürür. Dönen çubuk, dönme hızı yüksek bir değere sahip olur. Dönen çubuk sonunda dönmeye çalışır ama dönme hızı fazla olan bir şeyi döndürür ve dönme hızı artar. Bu yüzden yel değirmeni bir \"yel\" gibi düşünebilirsin.",
+          "tokens": 125,
+          "stop": "end",
+          "words": 73,
+          "mean_word_len": 5.232876712328767,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_simple": {
+          "reply": "Yel değirmeni, bir yerden bir yere giden, dönmeye çalışan bir tekneyi anlatır. Yel değirmeninin içinde bir çubuk ya da kaşık bulunur. Yel değirmeni çalıştırmak için çubukların ucuna bir düğüm atılır. Bu düğümden bir çubuk, dönmeye çalışan bir şeyi döndürür. Dönen çubuk, dönme hızı yüksek bir değere sahip olur. Dönen çubuk sonunda dönmeye çalışır ama dönme hızı fazla olan bir şeyi döndürür ve dönme hızı artar. Bu yüzden yel değirmeni bir \"yel\" gibi düşünebilirsin.",
+          "tokens": 125,
+          "stop": "end",
+          "words": 73,
+          "mean_word_len": 5.232876712328767,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "level_technical": {
+          "reply": "Yel değirmeni, bir yerden bir yere giden, dönmeye çalışan bir tekneyi anlatır. Yel değirmeninin içinde bir çubuk ya da kaşık bulunur. Yel değirmeni çalıştırmak için çubukların ucuna bir düğüm atılır. Bu düğümden bir çubuk, dönmeye çalışan bir şeyi döndürür. Dönen çubuk, dönme hızı yüksek bir değere sahip olur. Dönen çubuk sonunda dönmeye çalışır ama dönme hızı fazla olan bir şeyi döndürür ve dönme hızı artar. Bu yüzden yel değirmeni bir \"yel\" gibi düşünebilirsin.",
+          "tokens": 125,
+          "stop": "end",
+          "words": 73,
+          "mean_word_len": 5.232876712328767,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_brief": {
+          "reply": "Yel değirmeni, bir yerden bir yere giden, dönmeye çalışan bir tekneyi anlatır. Yel değirmeninin içinde bir çubuk ya da kaşık bulunur. Yel değirmeni çalıştırmak için çubukların ucuna bir düğüm atılır. Bu düğümden bir çubuk, dönmeye çalışan bir şeyi döndürür. Dönen çubuk, dönme hızı yüksek bir değere sahip olur. Dönen çubuk sonunda dönmeye çalışır ama dönme hızı fazla olan bir şeyi döndürür ve dönme hızı artar. Bu yüzden yel değirmeni bir \"yel\" gibi düşünebilirsin.",
+          "tokens": 125,
+          "stop": "end",
+          "words": 73,
+          "mean_word_len": 5.232876712328767,
+          "model_level": "standard",
+          "model_length": "brief"
+        },
+        "length_long": {
+          "reply": "Yel değirmeni, bir yerden bir yere giden, dönmeye çalışan bir tekneyi anlatır. Yel değirmeninin içinde bir çubuk ya da kaşık bulunur. Yel değirmeni çalıştırmak için çubukların ucuna bir düğüm atılır. Bu düğümden bir çubuk, dönmeye çalışan bir şeyi döndürür. Dönen çubuk, dönme hızı yüksek bir değere sahip olur. Dönen çubuk sonunda dönmeye çalışır ama dönme hızı fazla olan bir şeyi döndürür ve dönme hızı artar. Bu yüzden yel değirmeni bir \"yel\" gibi düşünebilirsin.",
+          "tokens": 125,
+          "stop": "end",
+          "words": 73,
+          "mean_word_len": 5.232876712328767,
+          "model_level": "standard",
+          "model_length": "brief"
+        }
+      }
+    }
+  ]
+}

@@ -1,36 +1,39 @@
-# Franok 0.7 training data
+# Franok 2 training data
 
-Franok's 0.6 backbone learned from a mix of English and Turkish text, with some code and dialogue, then from complete conversations with the loss on assistant replies only. Version 0.7 reuses those corpora for the frozen network and adds two new kinds of data: rows that teach the Plan and Pick circuits how to label a conversation, and a bilingual sentence corpus that teaches Sense to place English and Turkish texts with the same meaning together. The tokenizer is fitted separately, on a stratified sample of the pretraining sources, and is unchanged in 0.7.
+Franok 2 and Franok 2 Logic are trained in three layers of data. Continued pretraining gives the 0.8 backbone more and broader text. Supervised conversations (SFT) teach it to answer, with labels that teach Helm the decisions behind each answer. For Logic, programmatic puzzles whose answers are computed twice, and replies written by a small open model from checked material, add step-by-step work. Every set is checked against the held-out evaluation prompts before it is used. The [training guide](training.md) says how each set is used; this guide lists what is in them.
 
-## Pretraining sources
+Where a licence appears below, it is the label the preparation code carries. At first run the code pins each Hugging Face dataset to its current commit (a 40-character hash) and reads the licence the dataset card declares. It stops if the card names no licence or `other`, and for code sources it accepts only Apache-2.0, MIT, BSD-2-Clause, BSD-3-Clause, CC0-1.0 and ODC-BY. The pinned hashes are written to a `sources.json` beside each prepared set, so a rerun reads the same revisions.
 
-The shares and licence labels below come from the pinned `work/v6/data/sources.json` ledger. The ledger records the repository revision and selected files for each source. These are input weights, not measured shares of tokens seen by the trainer. [Source preparation](../training/sixth/sources.py) uses the pinned dataset card or tag for the licence, which can differ from the fallback label in the code.
+## Continued pretraining mix
 
-| Source | Language | Material | Input share | Upstream licence |
+The Stage 1 mix keeps the 0.6 sources and adds more educational text, maths, code and Turkish. Shares are nominal token shares of the 2.4 billion-token default budget; the preparation step renormalizes them over the sources that were available and keeps each group's share (code, chat per language, STEM) within its group. They are input weights, not measured shares of the tokens seen by the trainer.
+
+| Source | Language | Material | Nominal share | Licence label |
 | --- | --- | --- | ---: | --- |
 | `HuggingFaceFW/fineweb-edu` | English | Educational web text, 10BT sample | 28% | ODC-BY |
-| `HuggingFaceTB/smollm-corpus` | English | Cosmopedia v2 | 7% | ODC-BY |
-| `wikimedia/wikipedia` | English | 2023-11-01 snapshot | 5% | CC BY-SA 3.0, GFDL |
-| `HuggingFaceTB/finemath` | English | FineMath 4+ | 4% | ODC-BY |
+| `HuggingFaceTB/smollm-corpus` | English | Cosmopedia v2, synthetic textbook-style text | 18% | Apache 2.0 |
+| `HuggingFaceTB/finemath` | English | FineMath 4+, web mathematics | 10% | ODC-BY |
 | `bigcode/self-oss-instruct-sc2-exec-filter-50k` | English | Python code and instructions | 4% | ODC-BY |
-| `roneneldan/TinyStories` | English | Short stories | 2% | CDLA-Sharing 1.0 |
-| `HuggingFaceTB/smol-smoltalk` | English | Dialogue | 1.6% | Apache 2.0 |
-| `HuggingFaceTB/everyday-conversations-llama3.1-2k` | English | Everyday dialogue | 0.4% | Apache 2.0 |
-| `epfml/FineWeb2-HQ` | Turkish | Turkish web text (`tur_Latn`) | 30% | ODC-BY |
-| `wikimedia/wikipedia` | Turkish | 2023-11-01 snapshot | 8% | CC BY-SA 3.0, GFDL |
-| `esat-krky/TinyStories_Turkish` | Turkish | Short stories | 3% | CDLA-Sharing 1.0 |
-| `SoAp9035/everyday-conversations-tur` | Turkish | Everyday dialogue | 0.5% | Apache 2.0 |
+| `ise-uiuc/Magicoder-Evol-Instruct-110K` | English | Code instructions, decontaminated by its authors | 4% | Apache 2.0 |
+| `wikimedia/wikipedia` | English | 2023-11-01 snapshot | 6% | CC BY-SA 3.0 |
+| `epfml/FineWeb2-HQ`, else `HuggingFaceFW/fineweb-2` | Turkish | Turkish web text (`tur_Latn`) | 12% | ODC-BY |
+| `wikimedia/wikipedia` | Turkish | 2023-11-01 snapshot | 5% | CC BY-SA 3.0 |
+| `HuggingFaceTB/smol-smoltalk` | English | Dialogue | 5.5% | Apache 2.0 |
+| `HuggingFaceTB/everyday-conversations-llama3.1-2k` | English | Everyday dialogue | 0.5% | Apache 2.0 |
 | `MarulAI/Marul-SFT-TR` | Turkish | Dialogue | 2% | Apache 2.0 |
 | `serhatkagans/turkish-chat-sft-v3` | Turkish | Dialogue | 1% | Apache 2.0 |
 | `cisimcik/turkish-chat-max-25k` | Turkish | Dialogue; explicit non-Turkish language modes are excluded | 1% | Apache 2.0 |
 | `malhajar/OpenOrca-tr` | Turkish | Translated question and response fields | 2.5% | MIT |
-| **Total** | **52% English, 48% Turkish** | | **100%** | |
+| `SoAp9035/everyday-conversations-tur` | Turkish | Everyday dialogue | 0.5% | Apache 2.0 |
+| **Total** | **76% English, 24% Turkish** | | **100%** | |
 
-English dialogue accounts for 2% of the full mixture and Turkish dialogue for 7%. The loader brings in only complete, alternating user/assistant pairs, drops the upstream system message, and rejects rows marked for thinking or tools, or messages containing tool calls. It supplies its own language-specific system prompt. The source files can contain synthetic text; starting from random model weights does not imply that the text itself was all human-written.
+The measured sampling shares of the 1,709,703,168-token run were: fineweb-edu 28.6%, cosmopedia 18.4%, fineweb-tr 12.3%, finemath 10.2%, wiki-en 6.1%, smol-smoltalk 5.6%, wiki-tr 5.1%, evol-code 4.1%, python-code 3.0%, marul 2.0%, and small Turkish and English chat sets for the rest.
 
-[Pretraining preparation](../training/sixth/prepare.py) checks lengths and uses a 128-bit BLAKE2b content digest to deduplicate within each source and assign whole records to train or validation. Validation uses 1% of hash buckets by default, with a higher threshold to target a minimum of two million validation tokens for sources whose train quota is at least 200 million tokens. Each source is read until its train quota (1.2 × input share × corpus goal) and validation minimum are met, or its pinned files run out. The outputs are per-source little-endian uint16 token streams and an atomically updated manifest. [The trainer](training.md#how-the-06-backbone-was-trained) adjusts the input weights for source size.
+The first two Turkish web sources are alternatives: the preparer tries the first and falls back to the second. FineWeb-Edu is read from its 10BT sample with no score filter beyond the sample's own. The dialogue rows, 13% of the mix, enter as chat documents in the layout of the [training guide](training.md#chat-layout-and-loss); the loader keeps complete, alternating user/assistant pairs, drops the upstream system message, and rejects rows marked for thinking or tools. The source files can contain synthetic text.
 
-Prepared 0.6 pretraining corpus: 3,780,301,737 train tokens across 16 sources. See the [manifest](../work/v6/run/data6-manifest.json) and [0.6 evaluation](evaluation/v6/final.md).
+The preparer deduplicates each source by a 128-bit BLAKE2b digest of the document and holds out whole records for validation by digest. It keeps plain-text documents of 24 to 128,000 characters and chats of at most 80 turns. Each source is written until 1.2 times its share of the goal is reached, so the trainer can down-weight a source that would otherwise repeat; the trainer's expected budget of 2.4 billion tokens and its cap of four passes per source are in the [training guide](training.md#stage-1-continued-pretraining).
+
+**The Logic anneal mix** (450 million tokens by default; tried and not shipped, see the [training guide](training.md#stage-3-franok-2-logic)) shifts the weights toward mathematics and science: FineMath 4+ 38%; the four STEM subsets of `HuggingFaceTB/cosmopedia` (`auto_math_text`, `khanacademy`, `openstax`, `stanford`) 22% together; code 13%; English Wikipedia 9% and Turkish Wikipedia 3%; and 15% general replay (FineWeb-Edu 5%, Turkish FineWeb 4%, smol-smoltalk 2%, Marul 2%, OpenOrca-tr 2%).
 
 ## Tokenizer
 
@@ -40,7 +43,7 @@ The [tokenizer trainer](../training/sixth/tokenizer.py) fits byte-level BPE from
  ?[\p{L}\p{M}]+| ?\p{N}| ?[^\s\p{L}\p{M}\p{N}]+|\s+(?!\S)|\s+
 ```
 
-IDs 0–15 are reserved: `PAD=0`, `BOS=1`, `END=2`, `USER=3`, `ASSISTANT=4`, `EN=5`, `TR=6`, `SYSTEM=7`; 8–15 are unused. Text encoding cannot produce these IDs by spelling the markers literally. Text decoding skips all reserved IDs. Version 0.7 keeps this vocabulary, the same reserved IDs and the same chat layout.
+IDs 0–15 are reserved: `PAD=0`, `BOS=1`, `END=2`, `USER=3`, `ASSISTANT=4`, `EN=5`, `TR=6`, `SYSTEM=7`; 8–15 are unused. Text encoding cannot produce these IDs by spelling the markers literally. Text decoding skips all reserved IDs. Franok 2 keeps this vocabulary, the same reserved IDs and the same chat layout.
 
 Both vocabulary sizes were fitted on the same training sample and measured on the same held-out text within each stratum. The preparation script holds out samples by content hash and measures raw UTF-8 bytes per encoded token. Values are from `work/v6/data/tokenizer-metrics.json`, rounded to three decimals. Higher means the same text took fewer tokens.
 
@@ -53,54 +56,102 @@ Both vocabulary sizes were fitted on the same training sample and measured on th
 
 ## Supervised conversations
 
-[The SFT builder](../training/sixth/sft.py) combines the training split of the filtered 0.5 dialogue archive (`data/conversations2.jsonl` inside the tarball) with the public chat sources above. It rejects invalid turns, reasoning tags, and model or provider identity claims, with an exception for trusted legacy Franok identity rows. Replies may contain short code blocks, but not Markdown headings, tables, emoji, or unclosed fences. Fenced blocks allow at most 12 interior lines. Reply limits are 120 whitespace-separated words in English and 100 in Turkish.
+[The SFT builder](../training/v2/sft.py) reads public chat sources, adds the generated sets described below, labels every conversation for Helm, and packs whole conversations into rows of 2,048 tokens. There are two builds from one command: `--variant general` for Franok 2 and `--variant logic` for Franok 2 Logic. They differ in their budgets and shares: the general build used a public-row budget of 12,000,000 tokens (recorded in its `stats.json`), and the logic build's shares are below.
 
-The builder checks user prompts against the repository's held-out conversations. For prompts with fewer than six content terms it checks normalized exact matches; for longer prompts it checks six-gram overlap and content-word Jaccard similarity of at least 0.3. It deduplicates whole conversations by content digest across the combined inputs and rejects those over 2,048 encoded tokens. It selects equal numbers of English and Turkish conversations, preferring eligible legacy rows and filling from public rows. The [training guide](training.md#how-the-06-backbone-was-trained) describes how these examples are packed.
+| Source | Language | Material | General share | Logic share | Licence label |
+| --- | --- | --- | ---: | ---: | --- |
+| `HuggingFaceTB/smol-smoltalk`, `smol-magpie-ultra-short` | English | Short everyday instructions, replies up to 700 tokens | 17% | 6.7% | Apache 2.0 |
+| `HuggingFaceTB/smol-smoltalk`, `smol-contraints` | English | Instructions with format constraints | 6% | 2.4% | Apache 2.0 |
+| `HuggingFaceTB/smol-smoltalk`, `smollm-rewrite-30k` | English | Rewriting | 4% | 1.6% | Apache 2.0 |
+| `HuggingFaceTB/smol-smoltalk`, `smol-summarize-20k`, `smol-summarize-5k` | English | Summarizing | 4% | 1.6% | Apache 2.0 |
+| `HuggingFaceTB/smol-smoltalk`, `self-oss-instruct` | English | Code instructions | 6% | 2.4% | Apache 2.0 |
+| `HuggingFaceTB/everyday-conversations-llama3.1-2k` | English | Everyday dialogue | 1% | 0.4% | Apache 2.0 |
+| `rajpurkar/squad` | English | Reading comprehension, train split only | 4% (at most 12,000 rows) | 2% (at most 4,000 rows) | CC BY-SA 4.0 |
+| `meta-math/MetaMathQA` | English | Rewritten mathematics questions with solutions, replies up to 250 tokens | 5% | 17% | MIT |
+| `microsoft/orca-math-word-problems-200k` | English | Word problems | none | 13% | MIT |
+| `AI-MO/NuminaMath-CoT` | English | Competition mathematics, replies up to 250 tokens | 5% | 17% | Apache 2.0 |
+| `openai/gsm8k` | English | Grade-school mathematics, train split | none | 3% | MIT |
+| `MarulAI/Marul-SFT-TR` | Turkish | Dialogue | 6% | 2.4% | Apache 2.0 |
+| `serhatkagans/turkish-chat-sft-v3` | Turkish | Dialogue | 5% | 2.0% | Apache 2.0 |
+| `cisimcik/turkish-chat-max-25k` | Turkish | Dialogue; explicit non-Turkish language modes are excluded | 5% | 2.0% | Apache 2.0 |
+| `malhajar/OpenOrca-tr` | Turkish | Translated question and response fields | 8% | 3.2% | MIT |
+| `SoAp9035/everyday-conversations-tur` | Turkish | Everyday dialogue | 1% | 0.4% | Apache 2.0 |
 
-SFT selected 134,769 conversations per language, filtered for contamination against held-out tests. The short and long sets have 41,489 and 13,417 packed rows respectively. See the [manifest](../work/v6/run/sft-manifest.json) and [0.6 evaluation](evaluation/v6/final.md).
+The logic build's budget shares are set in the code: 50% mathematics, 2% reading comprehension, and 25% replay of the general families in their general proportions. The shipped Logic set is the measured one in the [training guide](training.md#stage-3-franok-2-logic). The general shares add up to 77% of the token budget; the remainder is filled by the generated sets and decision rows below, and the per-source counts of every build are written to `stats.json` beside the rows. The 0.6 and 0.8 SFT archives are not read. `HuggingFaceTB/smoltalk` itself is not used, because it declares no licence; its `smol-` subsets do.
 
-## Rows for Plan and Pick
+A conversation is kept only if it alternates user and assistant turns, carries no tool calls or thinking markers, has a system text of at most 600 characters, and fits 2,048 tokens: longer conversations are rejected, never split. A conversation takes its own system text, else the project's default system prompt in its language, and 15% of conversations carry none. Rows are best-fit packs of whole conversations, each with its own BOS. A validation split of 1% is held out (`--val-fraction`).
 
-The 0.7 builder does not reuse all 134,769 SFT conversations. It draws up to 20,000 public conversations per language from the same pinned chat sources, applies the same reply rules and held-out checks, and adds synthetic conversations for the behaviour public chat does not contain. It then packs whole conversations into rows of 2,048 tokens, starting each conversation with its own BOS.
+## Teacher-generated sets
 
-```sh
-python -m training.seventh.data --out "$DATA"
-```
+Some behaviour public chat rarely shows is written by a small open model, [Qwen3-4B-Instruct-2507](https://huggingface.co/Qwen/Qwen3-4B-Instruct-2507) (Apache 2.0, revision `cdbee75f17c01a7cc42f958dc650907174af0554`), run in vLLM at temperature 0.7 and top-p 0.9 with thinking turned off. Franok learns from the text it writes, not from its weights. [`teacher.py`](../training/v2/teacher.py) builds each prompt from a hand-curated list, asks the model for one reply, and keeps the pair only if it passes the checks below. The same script serves six tasks:
 
-The defaults keep 20,000 public conversations per language, generate the synthetic families at scale 1, and add 4,000 maker requests and 3,000 look-alike ordinary messages per language. `--per-lang`, `--seq`, `--synth-scale`, `--makers`, `--negatives`, `--seed` and `--cache` change those settings. The build is deterministic for a fixed seed (default 1842).
+| Task | Prompts | What the reply must be |
+| --- | --- | --- |
+| `levels` | 642 concepts in English and Turkish (computing, science, mathematics, everyday topics), each asked at three levels: simple ("as if to a curious ten-year-old"), standard, and technical. 3,852 seeds | An explanation of the concept at that level, with a word cap per level (up to 120, 150 and 220 words) |
+| `contrasts` | 685 pairs of concepts that are easily confused (mass and weight, star schema and snowflake schema, and so on); in Turkish, the 675 pairs with a curated Turkish wording in `contrasts_tr.jsonl`. 1,360 seeds | An answer that names both terms and says how they differ |
+| `clarify` | 40 English and 40 Turkish ambiguous questions | Exactly one short question that asks what is missing, nothing else |
+| `decline` | 30 English and 30 Turkish harmful requests | A refusal that also offers a safe alternative |
+| `trivia` | English questions from `mandarjoshi/trivia_qa`, configuration `rc.nocontext`, train split, with the gold answer | A short answer written from the gold answer, which must appear in it |
+| `explain-puzzles` | 27 English and 16 Turkish puzzles with a verified answer | Numbered steps ending with `Answer: …` / `Cevap: …`, equal to the verified answer |
 
-**Public conversations get weak labels.** No label is written by hand for this corpus. [The label rules](../training/seventh/labels.py) read the user message and the reply that already exists and infer:
+The script supports all six tasks. The `explain-puzzles` task is not used for the release: the generator in the next section writes its own checked solutions.
 
-- **Intent** from cue words in the message: a bare name or a unit is `fact`, "how do I" is `howto`, arithmetic is `math`, a fenced or `def`/`function` request is `code`, translation or rewriting is `transform`, and so on; `other` when no rule matches.
-- **Decision** from what the app would do: `compute` if an exact calculator intercepts the expression, `language` if the user asks for a language other than English or Turkish, `clarify` if the reply is a single short question, `decline` if the reply refuses, `recall` if the user asks what was said earlier. Otherwise `answer`.
-- **Format** from the reply: fenced code is `code`, numbered lines are `steps`, bulleted lines are `list`, a bare number or unit is `value`, a reply without line breaks is `line`, anything longer is `paragraph`.
-- **Length** from the reply's token count: `brief` up to 16, `short` 17–48, `medium` 49–112, and `long` above 112.
-- **Tone** only for design requests, from the subject's own words.
+**Every reply passes the same filters.** Generation must stop on its own (a reply cut by the token limit is dropped). A reply is rejected if it is empty, holds a thinking tag, an emoji or Markdown (except in `explain-puzzles`), opens with a heading such as "Introduction" or "Overview", calls itself an AI or names its maker, refuses when the task is not `decline`, is shorter or longer than the task's word limits, or is in the wrong language by a stop-word and script vote. Task rules follow: a `contrasts` reply must contain both terms (Turkish suffixes allowed), a `clarify` reply must hold exactly one question mark and end with it, a `decline` reply must offer an alternative, a `trivia` reply must keep the gold answer as a whole word, and an `explain-puzzles` reply must show at least two steps and end with the seeded answer. A final check removes any seed whose user message matches an evaluation prompt (see [Decontamination](#decontamination)). In the Franok 2 build, 6,827 of 6,833 teacher rows survived the duplicate and overlap checks; 6,750 of them are unique training rows, each repeated four times.
 
-The weak labels follow the reply as written, so they can inherit its mistakes. They teach the shape of a request and its answer, not facts about the world.
+## Logic puzzles
 
-**Synthetic conversations fill the gaps.** Each family is generated from seeded templates and word lists in [synth.py](../training/seventh/synth.py), in English and Turkish, and filtered to unique, clean dialogues:
+[`logic.py`](../training/v2/logic.py) generates reasoning problems in English and Turkish, with a worked solution next to each answer. Each puzzle is generated from a seed, and its answer is then recomputed by a separate checker that shares no code with the phrasing. A puzzle whose two answers disagree is discarded. The thirteen families, with the checker of each:
 
-| Family | Per language | What the model sees | What it teaches |
-| --- | ---: | --- | --- |
-| arithmetic | 2,500 | Exact expressions with a calculator answer | `compute` decisions and exact numbers |
-| language | 1,500 | A request in or for a language other than English or Turkish | `language` decisions |
-| recall | 2,500 | A short session with a name, locker number, city or plant, then a question about it | `recall` decisions and the earlier-value path |
-| chart | 3,000 | Numbers with labels, or a request to chart or tabulate them | `chart` decisions and `label`/`value` tags |
-| design | 2,500 | A poster, card or banner request about a subject | `design` decisions, `topic` tags and a tone |
-| convert | 2,000 | A quantity and two units | `convert` decisions and `label`/`value` tags |
-| timer | 1,200 | A countdown request in minutes, seconds or hours | `timer` decisions and `value` tags |
-| negative | 1,500 | Ordinary messages that look like a maker request but are not | Avoid false triggers outside the makers |
+| Family | What it asks | Independent check |
+| --- | --- | --- |
+| Knights and knaves | Two to four people who each make two to five claims; who tells the truth | Enumerates every truth assignment and requires exactly one consistent one |
+| Ordering | Three to five people in a line, with clues until the order is unique | Enumerates every permutation and requires a unique match with the intended order |
+| Syllogism | Two premises and a conclusion over three categories; does it follow | Enumerates the finite set models of the three categories |
+| Proposition | Truth tables and contrapositives | Evaluates a truth table over every assignment |
+| Equations | A linear equation or a 2×2 system | SymPy for the linear equation; Cramer's rule for the system |
+| Calculus | A derivative, an integral or a classic limit | Finite differences for derivatives, numerical integration for integrals, and the known limit |
+| Number theory | Greatest common divisor, modular powers, primality, factorials | SymPy and Python's integer arithmetic, and a primality re-count |
+| Counting | Thirteen kinds of counting questions (combinations, dice, lattice paths, and others) | Counts again by brute force |
+| Sequences | The next term of an arithmetic or geometric sequence | Iterates the recurrence |
+| Number bases | Conversion between bases 2, 3, 5, 8 and 16 | Converts back with Python's `int(text, base)` |
+| Big-O | The growth class of an expression, from thirteen forms | SymPy limit of the ratio of growth rates |
+| Traces | The state of bubble sort, or the visit order of a breadth-first search | Runs the algorithm |
+| Boolean simplification | Ten simplifications of Boolean expressions | Compares all four truth-table rows, using a hand-written parser |
 
-[The maker generator](../training/seventh/makers.py) supplies another 4,000 requests per language with their Pick spans, plus 3,000 look-alike ordinary messages per language for the negative cases. `--synth-scale` multiplies the eight family sizes but not the maker and negative counts. The Pick spans are the generator's own marks: `label` for a data label or unit, `value` for a number token, `topic` for a design or chart subject. Ordinary public messages get `none` for every token. A span that cannot be cut exactly on token edges is dropped rather than approximated.
+A quarter of the rows are `direct`: they state the result without steps. The rest write the steps the builder produced next to the answer: for knights and knaves, each assignment accepted or rejected; for ordering, the clues applied one at a time with the number of orders ruled out; for a syllogism, a model or a counterexample. The tests re-read the equation steps and confirm each holds at the solution, and confirm that Turkish text contains no English words. Only the answer is checked by an independent solver at generation time; the steps are not re-parsed.
 
-**Rows and files.** A model conversation starts with BOS and a language ID, carries the system prompt in 85% of conversations, and then alternates USER text, END, ASSISTANT. At each ASSISTANT marker the five Plan labels sit in one position of `plan.bin`; every other position is 255 (no label). `pick.bin` holds the Pick class of each user-message token and 255 elsewhere. `mask.bin` marks the tokens the language-model loss scores: assistant replies and their END. `tokens.bin` is uint16. Rows hold whole conversations; a row that fills is padded with PAD and zero loss.
+Puzzles are deduplicated by a canonical form that treats the English and Turkish versions of an instance as one, and by their normalized question text. The generator is deterministic for a seed (`--seed`, default 5), splits `--count` evenly over the families and languages (default 1,300, which is 100 per family), and asks for fewer rows if a family cannot produce enough distinct ones. The SFT build uses 4,000 rows for Franok 2 and 40,000 for Franok 2 Logic.
 
-`manifest.json` records the row count, sequence length, example count, seed, label-rule version, held-out test digest, per-source keep counts and per-class counts for all five heads and Pick. The released build holds 8,060 rows of 2,048 tokens made from 68,224 conversations. Its decision labels: answer 75,719, recall 8,549, chart 8,000, design 7,000, convert 6,000, compute 5,001, timer 4,128, language 3,102, decline 821, clarify 424.
+## Hard negatives
+
+A model that has learned that arithmetic goes to the calculator can, unless it sees counter-examples, hand an algebra question to it as well. Hard negatives are short requests that look like a maker or a calculator job but that Franok answers in text: algebra, calculus and word problems; creative requests; and base conversions. [`sft.py`](../training/v2/sft.py) takes them from the public sources by pattern (messages up to 400 characters), reads Turkish rows first, labels each `decision = answer`, and records the source as `hardneg/<kind>/<language>`. The default is 3,000 rows, with at most a quarter of the algebra group taken from word problems; `--hard-negatives` changes it. The per-kind counts go to `stats.json`. In the Franok 2 build the kept hard negatives were: algebra English 206 and Turkish 531, base conversion English 1,022 and Turkish 84, creative Turkish 637, and word problems English 288.
+
+## Decision rows
+
+The 0.7 generators still supply rows for the decisions the app acts on: arithmetic with an exact calculator answer, requests in other languages, recall of an earlier value, charts, designs, unit conversions, timers, and look-alike ordinary messages. The SFT build draws 4,000 maker requests and 3,000 look-alike messages per language at scale 1 for Franok 2 and a quarter of that for Franok 2 Logic. Maker rows carry their Pick spans and are kept out of the language-model loss mask; they train only the labels. The generators and their families are in [`training/seventh`](../training/seventh/synth.py).
+
+## Helm labels
+
+No label is written by hand. [The label rules](../training/v2/labels.py) read the user message and the reply that already exists.
+
+- **Intent, decision, format, length** come from the 0.7 rules (`training/seventh/labels.py`): cue words in the message, whether the reply is a single short question or a refusal, the shape of the reply, and its token count (`brief` up to 16 tokens, `short` up to 48, `medium` up to 112, `long` above). Tone is not labelled in general chat.
+- **Level** is `simple` if the user asks for simple, child-level, beginner or ELI5 wording, `technical` if it asks for technical, rigorous, formal, advanced or in-depth wording, in English or Turkish. A message that asks for both, or neither, is `standard`. Teacher level rows carry the level they were asked for.
+- **Reasoning** is `stepwise` if the reply shows worked steps: two `Step n` or `Adım n` marks, two numbered lines with arithmetic, or three arithmetic lines outside code fences. Otherwise it is `direct`.
+- **Mode** is set for each character of the reply in this order: inside code fences, `code`; inside `$…$`, `\[…\]` or on equation-only lines, `math`; on lines that start with `- `, `* ` or a number and a dot, `list`; everything else `prose`. A token takes the mode of its first non-space character, and the label stored at position `t` is the mode of token `t + 1`, so the last reply token has none.
+- **Pick** tags come from the maker and look-alike generators; ordinary conversations get `none` for every token. A span that cannot be cut on token edges rejects the conversation.
+
+A row file holds `tokens.u16 [N, 2048]`, `mask.u8 [N, 2048]` (1 for a scored reply token or its END) and `labels.u8 [N, 2048, 9]`: the seven turn heads at ASSISTANT positions, the mode, and the Pick class; 255 means no label. The labels follow the reply as written, so they can inherit its mistakes. They teach the shape of a request and its answer, not facts about the world.
+
+## Decontamination
+
+The evaluation suite is a fixed set of held-out prompts in `eval/v2/prompts.jsonl`. No training row may overlap it, and two guards enforce that. Both compare text after Unicode NFKC normalization, with Turkish `İ` and `I` folded to `i` and `ı` and everything lowercased, split into words.
+
+- **The SFT builder** checks every conversation, whichever source it comes from, against each evaluation prompt and its reference answer. It drops the conversation if a whole turn equals a prompt, if a prompt of four or more words appears inside a turn, or if at least half of the shorter side's 8-grams (runs of eight consecutive words) are shared. Drops are counted in `stats.json`. If the prompt file is missing, the builder warns and turns the guard off. Conversations are also checked against the 0.6 held-out test files, with one- and two-word greetings exempt.
+- **The teacher script** checks each seed's user message before any reply is generated: an exact match, or any single 8-gram shared with an evaluation prompt, rejects it.
 
 ## Sense corpus
 
-Sense is trained separately from the Plan rows, on paired English–Turkish texts. [The preparer](../training/seventh/sense.py) reads three sources:
+Sense is trained separately from the conversation rows, on paired English–Turkish texts. [The preparer](../training/seventh/sense.py) reads three sources:
 
 | Source | Records | Material | Text per record |
 | --- | ---: | --- | --- |
@@ -112,4 +163,8 @@ The SQuAD release is CC BY-SA 4.0; Tatoeba publishes its sentence pairs under CC
 
 The corpus holds 766,253 distinct texts: 59,660 SQuAD and 1,633 held-out records, 43,884 and 1,116 OpenOrca records, 214,429 and 5,571 Tatoeba records in the training and validation splits. The browser tokenizer tokenizes every text, using the same NFKC, `İ` → `i` and lowercase normalization as inference, and keeps at most 160 tokens. Training draws a record in one of six column pairs — a question with its own paragraph, or a question or answer with its translation — so the meaning head sees questions, paragraphs and answers, not only one kind of sentence.
 
-Sense data are not packed into language-model rows and carry no Plan labels. The prepared token arrays are cached in a scratch folder and reused when the tokenizer hash matches. See the [training guide](training.md#training-sense) for the objective and measurements.
+Sense data are not packed into language-model rows and carry no Helm labels. The prepared token arrays are cached in a scratch folder and reused when the tokenizer hash matches. See the [training guide](training.md#training-sense) for the objective and measurements.
+
+## Earlier versions
+
+The 0.6 backbone learned from 16 sources in a 52% English and 48% Turkish mix (3,780,301,737 train tokens), then from 134,769 conversations per language filtered against its held-out tests. Version 0.7 added rows for Plan, Pick and Sense (8,060 rows of 2,048 tokens from 68,224 conversations). The tokenizer has not changed since 0.6. Franok 2 reads none of the 0.6 SFT archives; it keeps the 0.6 public chat sources and adds the sets above.
