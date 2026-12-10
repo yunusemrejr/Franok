@@ -10,7 +10,7 @@
     "device": "AMD Ryzen 5 7530U, Node WASM, 1 thread"
   },
   "evaluation": {
-    "summary": "eval/v2, 200 held-out prompts: Franok 2 Q4 61 (30.5%), Franok 2 Logic Q4 67 (33.5%); Franok 0.8 Q4 47 (23.5%)",
+    "summary": "eval/app, 180 held-out prompts: Franok 2 Q4 123 (68.3%), Franok 2 Logic Q4 126 (70.0%); the 2.0 models alone 37 and 41",
     "url": "https://github.com/yunusemrejr/Franok/blob/v2.1.0/docs/releases/2.1.0.md"
   },
   "models": {

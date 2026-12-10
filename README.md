@@ -12,6 +12,10 @@ It decides how to answer before it writes the first word, and shows you the deci
 ![Franok answering a question, with its plan beside the reply](docs/assets/screen-chat.png)
 ![A chart Franok drew from the numbers in a message](docs/assets/screen-made.png)
 
+## Franok 2.1
+
+Version 2.1 keeps the 2.0 weights and adds a layer around them, shared by the browser and the Ubuntu app. Exact solvers, a small Python interpreter and fact tables answer what they can read in full, before the model loads. Explanations are grounded in built-in notes that the decoder steers the model to copy sentence by sentence. Questions about you that you never answered, and outcomes that have not happened yet, get a plain "I can't know that". Every reply is checked for loops, tautologies and dropped facts, and the margin says which path answered. On 180 held-out prompts, Franok 2 passes 123 with the layer and 37 without it. See the [2.1.0 release notes](docs/releases/2.1.0.md).
+
 ## Franok 2.0
 
 Version 2.0 ships two models, each with 49,179,685 parameters, in the `franok-echo-v4` format:
@@ -42,9 +46,22 @@ message ── tokens ──┬── Sense: meaning vector and language
 
 Helm reads the residual stream after block 7 as the reply starts. Its seven heads classify intent, decision, format, length, tone, level and reasoning; a mode head classifies each reply token. Together they write a 47-number steering register into the upper four blocks, where it is added to the residual and scales the feed-forward units. Pick marks message tokens as label, value, topic or none. Sense produces a 96-number meaning vector and a language guess from token embeddings. See the [architecture guide](docs/architecture.md) for the equations.
 
+Around the network, `web/mind/` reads each message first. Exact solvers, a Python interpreter and fact tables answer directly when they can; otherwise matching notes are placed before the question, cue words set the Helm heads, and the decoder favours copying the notes from the start of a sentence. Replies are checked and, where needed, written once more. The [architecture guide](docs/architecture.md#around-the-network) describes each step.
+
 ## Measured results
 
 The evaluation suite in [`eval/v2`](eval/v2) has 200 prompts in English and Turkish: factual questions, question understanding, tool decisions, code, creative writing, style pairs and 76 logic prompts.
+
+With the 2.1 app layer, on the same 200 prompts and on 180 held-out prompts in [`eval/app`](eval/app) whose prompts were never read during development:
+
+| Model, Q4 | `eval/v2`, without → with the layer | `eval/app` held out, without → with the layer |
+| --- | ---: | ---: |
+| Franok 2 | 61 → 105 of 200 | 37 → 123 of 180 (20.6% → 68.3%) |
+| Franok 2 Logic | 67 → 107 of 200 | 41 → 126 of 180 (22.8% → 70.0%) |
+
+`eval/v2` guided the development of the layer, so its gain overstates what to expect; the held-out set is the fairer measure. Per-category scores are in the [2.1.0 release notes](docs/releases/2.1.0.md).
+
+The 2.0 models alone:
 
 | Model | Passed, of 200 | False tool triggers |
 | --- | ---: | ---: |
@@ -72,7 +89,7 @@ The [0.6 report](docs/evaluation/v6/final.md) describes the earlier tests; the [
 
 ## Limits
 
-Franok is a small model: it gets facts wrong and can lose the thread in long answers. Without Vault, details from far back in a long session survive only through Echo's exact matches and the 1,024-token window. Charts need numbers in the message. Designs are typographic layouts from six art directions, not generated images. Meaning search can miss relevant turns. On the evaluation, 21.0% of Franok 2 Q4 replies fell into repetition loops and 15.0% reached the 160-token limit. It writes English and Turkish only: a message that names another language, or is written in another script, gets a note saying so, and German or French text is read as English and answered poorly.
+Franok is a small model: it gets facts wrong and can lose the thread in long answers. Without Vault, details from far back in a long session survive only through Echo's exact matches and the 1,024-token window. Charts need numbers in the message. Designs are typographic layouts from six art directions, not generated images. Meaning search can miss relevant turns. On the evaluation, 21.0% of Franok 2 Q4 replies fell into repetition loops and 15.0% reached the 160-token limit; with the 2.1 layer, 9.5% and 10.5%. The layer answers exactly only inside its solvers and tables; everything else still comes from the small model. It writes English and Turkish only: a message that names another language, or is written in another script, gets a note saying so, and German or French text is read as English and answered poorly.
 
 ## Build and test
 
