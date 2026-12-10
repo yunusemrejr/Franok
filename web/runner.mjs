@@ -128,7 +128,7 @@ export class Runner {
     return 0;
   }
 
-  async generate({ session, ids, maxTokens, temperature, topP, seed, force, hold, prefix, bias, copy, stop }) {
+  async generate({ session, ids, maxTokens, temperature, topP, seed, force, hold, prefix, bias, copy, stop, minTokens }) {
     const { engine, tok } = this;
     const tell = this.emit;
     this.checkIds(ids);
@@ -140,6 +140,8 @@ export class Runner {
     const options = { temperature: Math.min(1.5, Math.max(0, +temperature || 0)), topP: Math.min(1, Math.max(0.15, +topP || 0.89)) };
     const controller = this.hasCtrl ? { ...options, targetTau: 2.5, minP: 0.05, dryMult: 0.8, dryBase: 1.75, seed: Number.isFinite(seed) ? seed : Math.floor(Math.random() * 4294967296) } : null;
     const limit = Math.max(1, Math.min(4096, Math.floor(+maxTokens) || 80));
+    // A reply may not end before this many tokens (Thread asks for it when a short answer would not do).
+    const floor = Math.max(0, Math.min(limit - 1, Math.floor(+minTokens) || 0));
     const random = Number.isFinite(seed) ? seeded(seed) : Math.random;
     const reused = this.resume(session, ids, overrides);
     const live = this.live;
@@ -222,6 +224,7 @@ export class Runner {
         // The model's own probabilities, before any steering, measure its confidence.
         const base = rules.steer.active ? Float32Array.from(logits) : logits;
         if (rules.steer.active) rules.steer.apply(logits, generated);
+        if (i < floor) logits[END] = -1e9;
         const id = sampleToken(logits, generated, this.hasCtrl ? controller : options, random, this.hasCtrl ? engine : null);
         const lp = id === END ? 0 : logProb(base, id);
         if (id === END) {

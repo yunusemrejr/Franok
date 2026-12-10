@@ -6,7 +6,7 @@ import { buildPrompt, retrieve, recallMessage, excerpt } from './session.mjs';
 import { renderReply } from './reply.mjs';
 import { readPlan, planBars, bars, picked, note, keys, icon } from './planview.mjs';
 import { render as renderMade, wholeWords } from './make.mjs';
-import { respond, consult, loadKnowledge } from './mind/mind.mjs';
+import { respond, consult, loadKnowledge, understand } from './mind/mind.mjs';
 import { guessLanguage } from './mind/text.mjs';
 import { act, holdable } from './mind/tools.mjs';
 import { createMeaningSearch, senseIds } from './semantic.mjs';
@@ -196,6 +196,41 @@ const knowledge = () => knowledgePromise ??= loadKnowledge(async (name) => {
   if (!r.ok) throw Error('Missing knowledge table ' + name + '.');
   return r.json();
 }).catch((error) => { knowledgePromise = null; throw error; });
+// The Thread layer (3.6M parameters, any Franok model) reads each follow-up in its own worker. Optional: when it
+// cannot load, replies are made without it.
+let threadPromise;
+const threadLayer = () => threadPromise ??= new Promise((resolve) => {
+  const spec = release.thread;
+  if (!spec?.manifest || !spec?.weights || typeof Worker !== 'function') return resolve(null);
+  const worker = new Worker(new URL('./thread-worker.mjs', import.meta.url), { type: 'module' });
+  const pending = new Map();
+  let next = 0, dead = false;
+  // A layer that fails, or does not load in time, is dropped: every later read is refused at once, so the reply
+  // is made without Thread instead of waiting on a stopped worker.
+  const fail = () => {
+    dead = true; clearTimeout(loading); worker.terminate();
+    for (const p of pending.values()) p.reject(Error('Thread stopped.'));
+    pending.clear(); resolve(null);
+  };
+  const loading = setTimeout(fail, 20000);
+  worker.onerror = fail;
+  worker.onmessage = ({ data }) => {
+    if (data?.type === 'ready') { clearTimeout(loading); resolve({
+      config: data.config, bowBias: data.bowBias,
+      read: ({ history, message }) => new Promise((ok, reject) => {
+        if (dead) return reject(Error('Thread stopped.'));
+        const id = ++next;
+        const timer = setTimeout(() => { pending.delete(id); reject(Error('Thread took too long.')); }, 8000);
+        pending.set(id, { resolve: (v) => { clearTimeout(timer); ok(v); }, reject: (e) => { clearTimeout(timer); reject(e); } });
+        worker.postMessage({ type: 'read', id, history, message });
+      }),
+    }); }
+    else if (data?.type === 'read') { pending.get(data.id)?.resolve(data.read); pending.delete(data.id); }
+    else if (data?.type === 'error' && data.id) { pending.get(data.id)?.reject(Error(data.message)); pending.delete(data.id); }
+    else if (data?.type === 'error') fail();
+  };
+  worker.postMessage({ type: 'load', manifest: new URL(spec.manifest, location.href).href, weights: new URL(spec.weights, location.href).href });
+});
 function status(session, text) {
   if (job?.session === session) job.status = text;
   if (session === current && text) $('status').textContent = text;
@@ -284,6 +319,21 @@ function groundLine(t) {
   if (t.unsure) { const mark = document.createElement('b'); mark.textContent = 'Unsure, check this.'; line.append(t.grounds?.length ? ' ' : '', mark); }
   return line;
 }
+// How Thread read the message, in the margin beside the reply; a fresh question needs no line.
+const THREAD_WORDS = { follow: (t) => 'Follow-up on ' + t, deeper: (t) => 'Going deeper into ' + t, simpler: (t) => 'Explaining ' + t + ' more simply',
+  correct: (t) => 'Correcting the answer on ' + t };
+// How the message was read, said only when the reply acted on it: a sure Thread reading or an exact rework.
+const REWORKED = { shorter: 'Shortened the last reply', sentence: 'The last reply in one sentence', list: 'The last reply as a list' };
+function threadLine(turn) {
+  const reading = turn.thread, sure = reading?.confidence >= 0.5;
+  const topic = reading?.topic ? String(reading.topic).slice(0, 60) : '';
+  const text = turn.route === 'rework' ? REWORKED[turn.kind] ?? 'Reworked the last reply'
+    : !sure ? '' : topic && THREAD_WORDS[reading.act] ? THREAD_WORDS[reading.act](topic)
+      : reading.act === 'rewrite' ? 'Reworking the last reply' : reading.act === 'switch' ? 'New topic' : '';
+  if (!text) return null;
+  const line = document.createElement('p'); line.className = 'grounds thread'; line.textContent = text + '.';
+  return line;
+}
 function planNote(plan) {
   const box = note(plan, planNames, current.lang);
   box.addEventListener('toggle', () => { if (box.open) showTelemetry(box, plan); });
@@ -311,6 +361,8 @@ function message(t, index) {
   } else {
     if (t.plan) margin.append(planNote(t.plan));
     else if (t.tool) margin.append(labels[t.tool]);
+    const reading = threadLine(t);
+    if (reading) margin.append(reading);
     if (t.grounds?.length || t.unsure) margin.append(groundLine(t));
     if (!t.made) writeBody(body, t, false);
   }
@@ -452,9 +504,16 @@ async function generate(session, answer, config) {
     if (!session.languageChosen) session.lang = guessLanguage(asked) || session.lang;
     // Exact solvers and sure facts answer before the weights are loaded.
     const kb = config.calculator ? await knowledge().catch(() => null) : null;
-    const found = consult({ text: asked, lang: session.lang, state: session.mind || {}, config, kb, force: session.force || {}, turns: transcript });
+    // A follow-up is read by Thread first, so the exact solvers and facts see what it refers back to.
+    let thread = null;
+    if (transcript.length > 1) {
+      try { [, thread] = await Promise.all([tokenizer(), threadLayer()]); } catch { thread = null; }
+    }
+    const understood = await understand({ text: asked, turns: transcript, lang: session.lang, tok, thread });
+    // A request to rework the last reply is the model's job; everything else may be answered by a solver or a fact.
+    const found = understood.kind ? { direct: null } : consult({ text: understood.asked, lang: session.lang, state: session.mind || {}, config, kb, force: session.force || {}, turns: transcript });
     if (found.direct) {
-      Object.assign(answer, { text: found.direct.text, tool: found.direct.tool, source: found.direct.source, route: found.direct.route });
+      Object.assign(answer, { text: found.direct.text, tool: found.direct.tool, source: found.direct.source, route: found.direct.route, ...(understood.told ? { thread: understood.told } : {}) });
       session.mind = found.direct.state || {};
       status(session, found.direct.route === 'solve' ? 'Solved exactly.' : 'Answered from built-in facts.');
       return;
@@ -531,7 +590,7 @@ async function generate(session, answer, config) {
       run.generating = true; flags();
       result = await respond({
         text: asked, turns: transcript, lang: session.lang, state: session.mind || {}, force: session.force || {}, config, kb,
-        tok, model: { request }, planNames, session: id, onEvent, holdMin: release.plan?.hold ?? 0.6,
+        tok, model: { request }, planNames, session: id, onEvent, holdMin: release.plan?.hold ?? 0.6, thread, understood,
         holdTools: config.calculator ? holdable(planNames, { language: pointsAtOtherLanguage(asked) }) : [],
         act: (event, text, lang) => act(event, text, lang, { tok, names: planNames }),
       });
@@ -544,7 +603,9 @@ async function generate(session, answer, config) {
         answer.text = result.text;
         if (result.route === 'know') answer.tool = 'know';
         answer.route = result.route;
+        if (result.kind) answer.kind = result.kind;
         if (result.grounds?.length) answer.grounds = result.grounds;
+        if (result.thread) answer.thread = result.thread;
         if (result.checks?.length) answer.checks = result.checks;
         if (result.uncertain) answer.unsure = true;
         if (answer.plan && answer.checks) answer.plan.checks = answer.checks;

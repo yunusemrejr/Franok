@@ -14,6 +14,7 @@ import { buildPrompt } from '../session.mjs';
 import { calculate } from '../calculator.mjs';
 import { unknowable } from './premise.mjs';
 import { runPython } from './pyeval.mjs';
+import { plan as threadPlan, historyIds, relevance, REFER, dropLeadIn, reworkOf, reworkByHand, alreadySaid, changesTopic, textBias, mergeBias } from './converse.mjs';
 
 export const KNOWLEDGE_FILES = ['countries', 'elements', 'space', 'works', 'facts', 'notes'];
 export const DIRECT = 0.9, GROUND = 0.6;
@@ -100,6 +101,9 @@ export function judge(question, reply, { lang, grounding = '', answer = '', crea
 }
 
 const classIndex = (names, head, name) => names?.[head]?.indexOf(name) ?? -1;
+// The Helm settings of each kind of rework (converse.mjs reworkOf()).
+const BY_HAND = new Set(['shorter', 'sentence', 'list']);
+const REWORK_HEADS = { sentence: { length: 'brief' }, shorter: { length: 'short' }, list: { format: 'list' }, poem: { length: 'short' }, funnier: {}, tone: {}, rephrase: {} };
 
 // Words that ask for an explanation without naming what is explained.
 const ASKING = ['explain', 'explanation', 'describe', 'define', 'definition', 'meaning', 'mean', 'work', 'happen', 'cause', 'form',
@@ -244,26 +248,81 @@ function consultOne({ text, lang, state = {}, config, kb, reading = read(text, l
   return out;
 }
 
+// Thread's reading of the newest message (see converse.mjs), or the neutral reading when Thread is absent or fails.
+export async function understand({ text, turns, lang, tok, thread = null, reading = read(text, lang) }) {
+  const earlier = turns.slice(0, -1).filter((t) => t.text);
+  const checks = [];
+  let seen = null, history = [];
+  if (thread && earlier.length) {
+    try {
+      history = historyIds(tok, earlier, thread.config);
+      seen = await thread.read({ history, message: tok.encode(text) });
+    } catch (error) {
+      checks.push('thread unavailable: ' + (error?.message || error));
+      seen = null;
+    }
+  }
+  const course = threadPlan({ read: seen, history, text, lang, tok, config: thread?.config, bowBias: thread?.bowBias, reading });
+  const told = course.act ? { act: course.act, confidence: +course.confidence.toFixed(3), topic: course.topic } : undefined;
+  // How the message is taken: a rework of the last reply works on that reply; a message that leaves the topic
+  // ("new topic: ...") reads alone; every other one is looked up by its words without the opening thanks or "ok".
+  const previous = earlier.filter((t) => t.role === 'assistant').at(-1)?.text ?? '';
+  const sure = (...acts) => course.confidence >= 0.5 && acts.includes(course.act);
+  const fresh = sure('new', 'switch') || changesTopic(text);
+  const kind = previous && !fresh ? reworkOf(text) ?? (sure('rewrite') ? 'rephrase' : null) : null;
+  const asked = dropLeadIn(fresh ? text : course.standalone);
+  return { seen, history, earlier, course, told, checks, previous, kind, fresh, asked };
+}
+
 /**
  * respond() produces one assistant reply.
  *   text, turns (the transcript up to and including the new user turn), lang, state ({ know, solve } from the
  *   previous reply), force (head -> class name locked by the user), config (settings()), kb, tok,
  *   model: { request(payload, expected, progress) }, planNames, session (worker session id),
  *   act(plan, text, lang): the app's tool handler for held decisions (calculator, language note, makers),
- *   onEvent(kind, data): 'status' | 'plan' | 'token' | 'restart' (a retry discards streamed text) | 'route'.
- * Returns { text, route, checks, state, plan, done, made?, tool?, source?, context? }.
+ *   onEvent(kind, data): 'status' | 'plan' | 'token' | 'restart' (a retry discards streamed text) | 'route' | 'thread'.
+ *   thread: optional Thread layer { read({ history, message }) (sync or async), config, bowBias }; without it the
+ *   reply is made exactly as before. understood: understand()'s result when the caller already has it.
+ * Returns { text, route, checks, state, plan, done, made?, tool?, source?, context?, thread? }.
  */
-export async function respond({ text, turns, lang, state = {}, force = {}, config, kb, tok, model, planNames, session, act, onEvent = () => {}, holdMin = 0.6, holdTools = [] }) {
+export async function respond({ text, turns, lang, state = {}, force = {}, config, kb, tok, model, planNames, session, act, onEvent = () => {}, holdMin = 0.6, holdTools = [], thread = null, understood = null }) {
   const reading = read(text, lang);
   const checks = [];
-  const found = consult({ text, lang, state, config, kb, reading, force, turns });
+  // 0. Thread reads the conversation: what the message does, what it refers back to, what the reply should say.
+  understood ??= await understand({ text, turns, lang, tok, thread, reading });
+  const { seen, earlier, course, told, previous, kind, fresh, asked } = understood;
+  checks.push(...understood.checks);
+  // A shorter version, one sentence or a list is made exactly from the last reply's own sentences.
+  const exact = BY_HAND.has(kind) ? reworkByHand(kind, previous) : null;
+  if (exact) {
+    onEvent('route', { route: 'rework', kind });
+    return { text: exact, route: 'rework', kind, checks: [...checks, 'reworked the last reply from its sentences'], state: { ...(state.note ? { note: state.note } : {}), ask: text }, ...(told ? { thread: told } : {}) };
+  }
+  const found = kind ? { direct: null, fact: null, notes: [] }
+    : consult({ text: asked, lang, state, config, kb, reading: asked === text ? reading : read(asked, lang), force, turns });
   if (found.direct) {
     onEvent('route', { route: found.direct.route, kind: found.direct.kind });
-    return { ...found.direct, checks };
+    return { ...found.direct, checks, ...(told ? { thread: told } : {}) };
   }
-  const { fact, notes } = found;
-  // 2. Grounding: the facts the model should read before the question.
-  const level = force.level || reading.force.level || 'standard';
+  // A follow-up about the topic of the last answer is grounded in that topic's note even when its own words name
+  // nothing the notes know ("what do plants need for it?" after photosynthesis).
+  if (!fresh && course.topic && REFER.has(course.act) && !found.fact && !found.notes.length && config.calculator !== false && kb && !reading.maker && !reading.code) {
+    try { found.notes = pickNotes(findNotes(kb, course.topic, { lang, limit: 6 }), course.topic); } catch { found.notes = []; }
+  }
+  const { fact } = found;
+  let { notes } = found;
+  // 2. Grounding: the facts the model should read before the question. A follow-up never reads out again what the
+  // last reply said: "tell me more" moves to the note's technical level, and a note with nothing new is left out.
+  const asksLevel = force.level || reading.force.level || course.heads.level;
+  let level = asksLevel || (course.act === 'deeper' && course.confidence >= 0.5 ? 'technical' : 'standard');
+  if (notes.length && previous) {
+    const said = (t) => earlier.some((turn) => turn.role === 'assistant' && alreadySaid(t, turn.text));
+    const fresher = (asksLevel ? [asksLevel] : [level, 'technical']).find((lv) => notes.some((n) => !said(noteText(n, lang, lv))));
+    if (fresher) level = fresher;
+    const kept = fresher ? notes.filter((n) => !said(noteText(n, lang, level))) : [];
+    if (kept.length < notes.length) checks.push('left out a note an earlier reply already gave');
+    notes = kept;
+  }
   const grounding = [];
   if (fact) grounding.push(...(fact.facts?.length ? fact.facts : [fact.text]));
   for (const note of notes) grounding.push(noteText(note, lang, level));
@@ -271,21 +330,37 @@ export async function respond({ text, turns, lang, state = {}, force = {}, confi
   const user = turns.at(-1);
   if (context) user.context = context;
   else delete user.context;
+  // What the model reads: after a change of topic only the new message, after a follow-up the last exchange and the
+  // message with its referent put in; a request to rework the last reply carries that reply as the text to work on.
+  const spoken = kind ? dropLeadIn(text) : asked;
+  const shown = kind ? earlier.slice(-2) : fresh ? [] : course.keep === null ? turns.slice(0, -1) : course.keep > 0 ? earlier.slice(-course.keep) : [];
+  const promptTurns = [...shown, { ...user, text: spoken }];
   const route = context ? (fact ? 'ground-fact' : 'ground-note') : 'model';
   onEvent('route', { route });
 
   // 3. Steering: Helm heads from the cues (the user's locked keys win), decoding rules from the kind of request.
-  const heads = { ...reading.force, ...Object.fromEntries(Object.entries(force).filter(([, v]) => v)) };
+  const heads = { ...(kind ? REWORK_HEADS[kind] : course.heads), ...reading.force, ...Object.fromEntries(Object.entries(force).filter(([, v]) => v)) };
   if (context && !heads.level) heads.level = level;
   const forced = {};
   for (const [head, name] of Object.entries(heads)) {
     const index = classIndex(planNames, head, name);
     if (index >= 0) forced[head] = index;
   }
-  const { ids } = buildPrompt(tok, turns.map((t) => ({ ...t, text: withContext(t, lang) })), lang, config);
+  const { ids } = buildPrompt(tok, promptTurns.map((t) => ({ ...t, text: withContext(t, lang) })), lang, config);
   onEvent('prompt', { ids });
   const maxTokens = config.maxNew;
   const base = { type: 'generate', session, ids, maxTokens, temperature: config.temperature, topP: config.topP, force: forced };
+  // Thread's word bias steers the model toward what the answer should talk about; a copied note needs less of it.
+  // A reworked reply also leans on the last reply's own words, so a poem or a funnier version keeps its subject.
+  const lean = kind ? textBias(tok, previous) : [];
+  const bias = mergeBias(context ? course.bias.map(([id, v]) => [id, +(v * 0.4).toFixed(3)]) : course.bias, lean);
+  if (bias.length) base.bias = bias;
+  // A copied note may end where the note ends; nothing else stops before the length the reading asked for.
+  if (course.minTokens && !reading.code && !kind) base.minTokens = context ? Math.min(course.minTokens, Math.floor(tok.encode(context).length * 0.8)) : course.minTokens;
+  // A shorter version or a list the hand could not make is guided to copy the last reply's own sentences.
+  if (BY_HAND.has(kind)) base.copy = { seqs: [tok.encode(' ' + previous)], strength: 2, open: 1 };
+  if (kind === 'shorter' && heads.length !== 'brief') base.stop = { sentences: 2 };
+  if (kind === 'poem') base.maxTokens = Math.min(maxTokens, 64);
   if (context) {
     base.copy = { seqs: [tok.encode(' ' + context)], strength: 4, open: 1 };
     base.temperature = 0;
@@ -328,21 +403,33 @@ export async function respond({ text, turns, lang, state = {}, force = {}, confi
     }
     const { done, streamed } = result;
     const cleaned = tidy((done.loop ? done.loop.text : streamed).trim(), { cut: done.reason === 'limit' || done.reason === 'loop' });
-    const verdict = judge(text, cleaned.text, { lang, grounding: context, answer: fact?.answer, creative: reading.creative, code: Boolean(reading.code) });
-    const score = verdict.score + (Number.isFinite(done.lp?.mean) ? done.lp.mean : -3) * 0.5;
+    const verdict = judge(asked, cleaned.text, { lang, grounding: context, answer: fact?.answer, creative: reading.creative, code: Boolean(reading.code) });
+    if (cleaned.text && earlier.some((t) => t.role === 'assistant' && fold(t.text).trim() === fold(cleaned.text).trim())) {
+      verdict.issues.push('repeated an earlier reply');
+      verdict.score -= 2;
+    }
+    const score = verdict.score + (Number.isFinite(done.lp?.mean) ? done.lp.mean : -3) * 0.5 + (seen ? 0.5 * relevance(tok, seen, thread.bowBias, cleaned.text) : 0);
     const candidate = { text: cleaned.text, issues: verdict.issues, score, done, notes: cleaned.notes };
     if (!best || candidate.score > best.score) best = candidate;
     if (!verdict.issues.length || DONE_FAIL.has(done.reason)) break;
+  }
+  // A shorter version or a list the model could not make differently is made from the last reply's sentences.
+  if (kind && (!best.text || best.issues.includes('repeated an earlier reply'))) {
+    const made = reworkByHand(kind, previous);
+    if (made) {
+      checks.push('reworked the last reply from its sentences');
+      best = { ...best, text: made, issues: [], notes: [] };
+    }
   }
   for (const note of best.notes) checks.push(note);
   if (best.issues.length) checks.push(...best.issues.map((i) => 'flagged: ' + i));
   // A grounded answer that lost its fact is replaced by the fact itself.
   if (fact && best.issues.includes('dropped fact')) {
     checks.push('used the built-in fact');
-    return { text: fact.text, route: 'know', kind: fact.kind, checks, state: { know: fact.state ?? null, ask: text }, plan, done: best.done, context };
+    return { text: fact.text, route: 'know', kind: fact.kind, checks, state: { know: fact.state ?? null, ask: text }, plan, done: best.done, context, ...(told ? { thread: told } : {}) };
   }
   const nextState = { ...(fact ? { know: fact.state ?? null } : notes.length && context ? { note: notes[0].id } : {}), ask: text };
   const grounds = context ? (fact ? [fact.title ?? fact.answer ?? ''] : notes.map((n) => n.id.replace(/-vs-/g, ' vs ').replace(/-/g, ' '))).filter(Boolean) : [];
-  return { text: best.text, route, grounds, checks, state: nextState, plan, done: best.done, context,
+  return { text: best.text, route, grounds, checks, state: nextState, plan, done: best.done, context, ...(told ? { thread: told } : {}),
     uncertain: best.issues.length > 0 || (!context && best.done.lp?.mean < -1.6) };
 }
