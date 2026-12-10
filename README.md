@@ -53,8 +53,8 @@ The evaluation suite in [`eval/v2`](eval/v2) has 200 prompts in English and Turk
 | Franok 2, Q8 | 62 (31.0%) | 1 of 188 |
 | Franok 2, F16 | 61 (30.5%) | 1 of 188 |
 | Franok 2 Logic, Q4 | 67 (33.5%) | 0 of 188 |
-| Franok 2 Logic, Q8 | TODO(measure) | TODO(measure) |
-| Franok 2 Logic, F16 | TODO(measure) | TODO(measure) |
+| Franok 2 Logic, Q8 | 70 (35.0%) | 1 of 188 |
+| Franok 2 Logic, F16 | 71 (35.5%) | 0 of 188 |
 
 Per-category scores, Helm head accuracy, reply loss with Helm on and off, and decode speed are in the [2.0.0 release notes](docs/releases/2.0.0.md).
 

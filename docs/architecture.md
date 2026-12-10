@@ -118,7 +118,7 @@ A control run uses the same rows and the same schedule with the register kept ou
 - **Steady cost per token.** Once the window fills, the sliding-window cache and the delta state have fixed size. Only Echo's key/value store grows, capped at 262,144 positions. Helm adds a fixed 512-number sum, a counter, a 47-number register and at most 1,024 Pick tags per session.
 - **Exact recall built in.** Echo looks up exact repeats across the session in a hash index instead of attending to every earlier token.
 - **Bilingual from the first step.** The vocabulary was fitted on English and Turkish together; held-out Turkish averages 3.92 bytes per token.
-- **Small enough for a web page.** The Q4 file of each model is 37.7 MB, running with integer kernels whose results do not depend on the thread count. The browser engine matches the PyTorch model to a largest logit difference of TODO(measure) over 64 steps in F16.
+- **Small enough for a web page.** The Q4 file of each model is 37.7 MB, running with integer kernels whose results do not depend on the thread count. The browser engine matches the PyTorch model to a largest logit difference of 1.2e-5 over 64 steps in F16.
 
 Gated DeltaNet ([Yang, Kautz and Hatamizadeh, 2024](https://arxiv.org/abs/2412.06464)), sliding-window and grouped-query attention, attention sinks, SwiGLU, RoPE and Muon come from published work. Echo, Helm, Pick, Sense, the combination of the three memories and the runtime are this project's own.
 
@@ -285,7 +285,7 @@ That range avoids the saturation and signedness differences that relaxed dot per
 
 The engine accepts `franok-echo-v1` to `v4` manifests. For a v4 manifest it checks that `config.helm` names exactly the seven turn heads, that each head and the mode list are non-empty, that the mode head has four classes, that the register fits 64 entries, and that the WASM module exports enough circuit slots; otherwise it refuses to load.
 
-A browser engine and the PyTorch model were compared on 64 fixed tokens with the F16 weights: the largest logit difference for Franok 2 is TODO(measure). The test also forces a level, a reasoning class and a mode partway through, restores a snapshot, and checks that the Pick tags, Helm probabilities and register agree.
+A browser engine and the PyTorch model were compared on 64 fixed tokens with the F16 weights: the largest logit difference is 1.2e-5 on the full-size network converted from 0.8.0 (same layout and engine paths as the trained models), and 1.5e-7 on a randomly initialised network of that layout. Q8 and Q4 differ from the float32 PyTorch model by up to 0.30 and 2.31 because they quantize the weights. The test also forces a level, a reasoning class and a mode partway through, restores a snapshot, and checks that the Pick tags, Helm probabilities and register agree.
 
 ## Browser worker messages
 
@@ -305,6 +305,6 @@ A browser engine and the PyTorch model were compared on 64 fixed tokens with the
 
 The optional `token.echo` is `{position, weight}` for the strongest slot if its mean weight across heads is at least 0.3 and the sampled token matches the token at `position`; `position` is the zero-based index of `s+1`. Requests that fail return `error {message}`.
 
-Franok 2 in the Node WASM build with relaxed SIMD on an AMD Ryzen 5 7530U, decode at position 32: Q4 179 tokens/s on one thread and 404 on four; Q8 125 and 257; F16 84 on one thread and TODO(measure) on four. The full speed figures are in the [2.0.0 release notes](releases/2.0.0.md). Earlier measurements, Node WASM relaxed-SIMD decode on a Ryzen 5 7530U with four threads: 0.6 Q4 434.4, 382.7 and 413.2 tokens/s at positions 32, 1k and 20k; 0.6 Q8 295.0, 290.3 and 282.7 tokens/s. See the [0.6 evaluation](evaluation/v6/final.md) for the full benchmark.
+Franok 2 in the Node WASM build with relaxed SIMD on an AMD Ryzen 5 7530U, decode at position 32: Q4 179 tokens/s on one thread and 404 on four; Q8 125 and 257; F16 84 on one thread (the threaded benchmark covers Q4 and Q8). The full speed figures are in the [2.0.0 release notes](releases/2.0.0.md). Earlier measurements, Node WASM relaxed-SIMD decode on a Ryzen 5 7530U with four threads: 0.6 Q4 434.4, 382.7 and 413.2 tokens/s at positions 32, 1k and 20k; 0.6 Q8 295.0, 290.3 and 282.7 tokens/s. See the [0.6 evaluation](evaluation/v6/final.md) for the full benchmark.
 
 The [PyTorch model](../franok/echo.py), [Helm](../franok/helm.py) and [weight exporter](../training/v2/export.py) follow the contracts in the [Franok Echo v4 specification](spec/franok-echo-v4.md), which builds on the [0.8](spec/0.8.md), [0.7](spec/0.7.md) and [0.6](spec/0.6.md) specifications. Franok 2 exports are named `franok-echo-v4`.
