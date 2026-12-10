@@ -1,0 +1,1562 @@
+{
+  "format": "franok-echo-v4",
+  "weights": "f16",
+  "embed": "f16",
+  "config": {
+    "vocab": 16384,
+    "width": 512,
+    "layers": 12,
+    "kinds": "GGGSGGGSGGGS",
+    "echo_layers": [
+      7
+    ],
+    "g_heads": 4,
+    "g_dim": 128,
+    "s_heads": 8,
+    "s_kv_heads": 2,
+    "s_dim": 64,
+    "window": 1024,
+    "ffn": 1408,
+    "echo_heads": 2,
+    "echo_dim": 64,
+    "orders": [
+      1,
+      2,
+      3,
+      4
+    ],
+    "matches": 2,
+    "buckets": 11,
+    "echo_cap": 262144,
+    "plan_layer": 7,
+    "plan_width": 256,
+    "plan_heads": [
+      12,
+      10,
+      6,
+      4,
+      6
+    ],
+    "plan_pick": 4,
+    "sense_width": 96,
+    "sense_tokens": 160,
+    "sink_tokens": 16,
+    "vault_layers": [],
+    "vault_heads": 4,
+    "vault_kv_heads": 2,
+    "vault_dim": 64,
+    "vault_chunk": 32,
+    "vault_topk": 8,
+    "lora_adapters": 0,
+    "lora_rank": 16,
+    "lora_alpha": 16.0,
+    "lora_names": [],
+    "helm": {
+      "turn_heads": {
+        "intent": [
+          "chat",
+          "identity",
+          "fact",
+          "explain",
+          "howto",
+          "math",
+          "code",
+          "write",
+          "transform",
+          "advice",
+          "recall",
+          "other"
+        ],
+        "decision": [
+          "answer",
+          "compute",
+          "recall",
+          "clarify",
+          "decline",
+          "language",
+          "chart",
+          "design",
+          "convert",
+          "timer"
+        ],
+        "format": [
+          "line",
+          "paragraph",
+          "steps",
+          "list",
+          "code",
+          "value"
+        ],
+        "length": [
+          "brief",
+          "short",
+          "medium",
+          "long"
+        ],
+        "tone": [
+          "warm",
+          "cool",
+          "earth",
+          "night",
+          "vivid",
+          "soft"
+        ],
+        "level": [
+          "simple",
+          "standard",
+          "technical"
+        ],
+        "reasoning": [
+          "direct",
+          "stepwise"
+        ]
+      },
+      "mode": [
+        "prose",
+        "code",
+        "math",
+        "list"
+      ],
+      "gate": true
+    }
+  },
+  "tensors": {
+    "embed": {
+      "offset": 0,
+      "bytes": 16777216,
+      "shape": [
+        16384,
+        512
+      ],
+      "type": "f16"
+    },
+    "norm": {
+      "offset": 16777216,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.0.norm1": {
+      "offset": 16778240,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.0.norm2": {
+      "offset": 16779264,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.0.ffn.up": {
+      "offset": 16780288,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.0.ffn.down": {
+      "offset": 19663872,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.0.g.in": {
+      "offset": 21105664,
+      "bytes": 2097152,
+      "shape": [
+        2048,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.0.g.ba": {
+      "offset": 23202816,
+      "bytes": 8192,
+      "shape": [
+        8,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.0.g.conv": {
+      "offset": 23211008,
+      "bytes": 12288,
+      "shape": [
+        4,
+        1536
+      ],
+      "type": "f16"
+    },
+    "blocks.0.g.a_log": {
+      "offset": 23223296,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.0.g.dt_bias": {
+      "offset": 23223312,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.0.g.norm": {
+      "offset": 23223328,
+      "bytes": 256,
+      "shape": [
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.0.g.out": {
+      "offset": 23223584,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.1.norm1": {
+      "offset": 23747872,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.1.norm2": {
+      "offset": 23748896,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.1.ffn.up": {
+      "offset": 23749920,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.1.ffn.down": {
+      "offset": 26633504,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.1.g.in": {
+      "offset": 28075296,
+      "bytes": 2097152,
+      "shape": [
+        2048,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.1.g.ba": {
+      "offset": 30172448,
+      "bytes": 8192,
+      "shape": [
+        8,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.1.g.conv": {
+      "offset": 30180640,
+      "bytes": 12288,
+      "shape": [
+        4,
+        1536
+      ],
+      "type": "f16"
+    },
+    "blocks.1.g.a_log": {
+      "offset": 30192928,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.1.g.dt_bias": {
+      "offset": 30192944,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.1.g.norm": {
+      "offset": 30192960,
+      "bytes": 256,
+      "shape": [
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.1.g.out": {
+      "offset": 30193216,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.2.norm1": {
+      "offset": 30717504,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.2.norm2": {
+      "offset": 30718528,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.2.ffn.up": {
+      "offset": 30719552,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.2.ffn.down": {
+      "offset": 33603136,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.2.g.in": {
+      "offset": 35044928,
+      "bytes": 2097152,
+      "shape": [
+        2048,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.2.g.ba": {
+      "offset": 37142080,
+      "bytes": 8192,
+      "shape": [
+        8,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.2.g.conv": {
+      "offset": 37150272,
+      "bytes": 12288,
+      "shape": [
+        4,
+        1536
+      ],
+      "type": "f16"
+    },
+    "blocks.2.g.a_log": {
+      "offset": 37162560,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.2.g.dt_bias": {
+      "offset": 37162576,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.2.g.norm": {
+      "offset": 37162592,
+      "bytes": 256,
+      "shape": [
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.2.g.out": {
+      "offset": 37162848,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.3.norm1": {
+      "offset": 37687136,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.3.norm2": {
+      "offset": 37688160,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.3.ffn.up": {
+      "offset": 37689184,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.3.ffn.down": {
+      "offset": 40572768,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.3.s.in": {
+      "offset": 42014560,
+      "bytes": 786432,
+      "shape": [
+        768,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.3.s.qnorm": {
+      "offset": 42800992,
+      "bytes": 128,
+      "shape": [
+        64
+      ],
+      "type": "f16"
+    },
+    "blocks.3.s.knorm": {
+      "offset": 42801120,
+      "bytes": 128,
+      "shape": [
+        64
+      ],
+      "type": "f16"
+    },
+    "blocks.3.s.out": {
+      "offset": 42801248,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.4.norm1": {
+      "offset": 43325536,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.4.norm2": {
+      "offset": 43326560,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.4.ffn.up": {
+      "offset": 43327584,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.4.ffn.down": {
+      "offset": 46211168,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.4.g.in": {
+      "offset": 47652960,
+      "bytes": 2097152,
+      "shape": [
+        2048,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.4.g.ba": {
+      "offset": 49750112,
+      "bytes": 8192,
+      "shape": [
+        8,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.4.g.conv": {
+      "offset": 49758304,
+      "bytes": 12288,
+      "shape": [
+        4,
+        1536
+      ],
+      "type": "f16"
+    },
+    "blocks.4.g.a_log": {
+      "offset": 49770592,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.4.g.dt_bias": {
+      "offset": 49770608,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.4.g.norm": {
+      "offset": 49770624,
+      "bytes": 256,
+      "shape": [
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.4.g.out": {
+      "offset": 49770880,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.5.norm1": {
+      "offset": 50295168,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.5.norm2": {
+      "offset": 50296192,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.5.ffn.up": {
+      "offset": 50297216,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.5.ffn.down": {
+      "offset": 53180800,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.5.g.in": {
+      "offset": 54622592,
+      "bytes": 2097152,
+      "shape": [
+        2048,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.5.g.ba": {
+      "offset": 56719744,
+      "bytes": 8192,
+      "shape": [
+        8,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.5.g.conv": {
+      "offset": 56727936,
+      "bytes": 12288,
+      "shape": [
+        4,
+        1536
+      ],
+      "type": "f16"
+    },
+    "blocks.5.g.a_log": {
+      "offset": 56740224,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.5.g.dt_bias": {
+      "offset": 56740240,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.5.g.norm": {
+      "offset": 56740256,
+      "bytes": 256,
+      "shape": [
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.5.g.out": {
+      "offset": 56740512,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.6.norm1": {
+      "offset": 57264800,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.6.norm2": {
+      "offset": 57265824,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.6.ffn.up": {
+      "offset": 57266848,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.6.ffn.down": {
+      "offset": 60150432,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.6.g.in": {
+      "offset": 61592224,
+      "bytes": 2097152,
+      "shape": [
+        2048,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.6.g.ba": {
+      "offset": 63689376,
+      "bytes": 8192,
+      "shape": [
+        8,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.6.g.conv": {
+      "offset": 63697568,
+      "bytes": 12288,
+      "shape": [
+        4,
+        1536
+      ],
+      "type": "f16"
+    },
+    "blocks.6.g.a_log": {
+      "offset": 63709856,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.6.g.dt_bias": {
+      "offset": 63709872,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.6.g.norm": {
+      "offset": 63709888,
+      "bytes": 256,
+      "shape": [
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.6.g.out": {
+      "offset": 63710144,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.7.norm1": {
+      "offset": 64234432,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.7.norm2": {
+      "offset": 64235456,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.7.ffn.up": {
+      "offset": 64236480,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.7.ffn.down": {
+      "offset": 67120064,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.7.s.in": {
+      "offset": 68561856,
+      "bytes": 786432,
+      "shape": [
+        768,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.7.s.qnorm": {
+      "offset": 69348288,
+      "bytes": 128,
+      "shape": [
+        64
+      ],
+      "type": "f16"
+    },
+    "blocks.7.s.knorm": {
+      "offset": 69348416,
+      "bytes": 128,
+      "shape": [
+        64
+      ],
+      "type": "f16"
+    },
+    "blocks.7.s.out": {
+      "offset": 69348544,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.7.e.norm": {
+      "offset": 69872832,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.7.e.in": {
+      "offset": 69873856,
+      "bytes": 393216,
+      "shape": [
+        384,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.7.e.qnorm": {
+      "offset": 70267072,
+      "bytes": 128,
+      "shape": [
+        64
+      ],
+      "type": "f16"
+    },
+    "blocks.7.e.knorm": {
+      "offset": 70267200,
+      "bytes": 128,
+      "shape": [
+        64
+      ],
+      "type": "f16"
+    },
+    "blocks.7.e.slot_bias": {
+      "offset": 70267328,
+      "bytes": 32,
+      "shape": [
+        2,
+        8
+      ],
+      "type": "f16"
+    },
+    "blocks.7.e.dist_bias": {
+      "offset": 70267360,
+      "bytes": 44,
+      "shape": [
+        2,
+        11
+      ],
+      "type": "f16"
+    },
+    "blocks.7.e.null_bias": {
+      "offset": 70267408,
+      "bytes": 4,
+      "shape": [
+        2
+      ],
+      "type": "f16"
+    },
+    "blocks.7.e.out": {
+      "offset": 70267424,
+      "bytes": 131072,
+      "shape": [
+        512,
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.8.norm1": {
+      "offset": 70398496,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.8.norm2": {
+      "offset": 70399520,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.8.ffn.up": {
+      "offset": 70400544,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.8.ffn.down": {
+      "offset": 73284128,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.8.g.in": {
+      "offset": 74725920,
+      "bytes": 2097152,
+      "shape": [
+        2048,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.8.g.ba": {
+      "offset": 76823072,
+      "bytes": 8192,
+      "shape": [
+        8,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.8.g.conv": {
+      "offset": 76831264,
+      "bytes": 12288,
+      "shape": [
+        4,
+        1536
+      ],
+      "type": "f16"
+    },
+    "blocks.8.g.a_log": {
+      "offset": 76843552,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.8.g.dt_bias": {
+      "offset": 76843568,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.8.g.norm": {
+      "offset": 76843584,
+      "bytes": 256,
+      "shape": [
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.8.g.out": {
+      "offset": 76843840,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.9.norm1": {
+      "offset": 77368128,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.9.norm2": {
+      "offset": 77369152,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.9.ffn.up": {
+      "offset": 77370176,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.9.ffn.down": {
+      "offset": 80253760,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.9.g.in": {
+      "offset": 81695552,
+      "bytes": 2097152,
+      "shape": [
+        2048,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.9.g.ba": {
+      "offset": 83792704,
+      "bytes": 8192,
+      "shape": [
+        8,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.9.g.conv": {
+      "offset": 83800896,
+      "bytes": 12288,
+      "shape": [
+        4,
+        1536
+      ],
+      "type": "f16"
+    },
+    "blocks.9.g.a_log": {
+      "offset": 83813184,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.9.g.dt_bias": {
+      "offset": 83813200,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.9.g.norm": {
+      "offset": 83813216,
+      "bytes": 256,
+      "shape": [
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.9.g.out": {
+      "offset": 83813472,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.10.norm1": {
+      "offset": 84337760,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.10.norm2": {
+      "offset": 84338784,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.10.ffn.up": {
+      "offset": 84339808,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.10.ffn.down": {
+      "offset": 87223392,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.10.g.in": {
+      "offset": 88665184,
+      "bytes": 2097152,
+      "shape": [
+        2048,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.10.g.ba": {
+      "offset": 90762336,
+      "bytes": 8192,
+      "shape": [
+        8,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.10.g.conv": {
+      "offset": 90770528,
+      "bytes": 12288,
+      "shape": [
+        4,
+        1536
+      ],
+      "type": "f16"
+    },
+    "blocks.10.g.a_log": {
+      "offset": 90782816,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.10.g.dt_bias": {
+      "offset": 90782832,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "blocks.10.g.norm": {
+      "offset": 90782848,
+      "bytes": 256,
+      "shape": [
+        128
+      ],
+      "type": "f16"
+    },
+    "blocks.10.g.out": {
+      "offset": 90783104,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.11.norm1": {
+      "offset": 91307392,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.11.norm2": {
+      "offset": 91308416,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.11.ffn.up": {
+      "offset": 91309440,
+      "bytes": 2883584,
+      "shape": [
+        2816,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.11.ffn.down": {
+      "offset": 94193024,
+      "bytes": 1441792,
+      "shape": [
+        512,
+        1408
+      ],
+      "type": "f16"
+    },
+    "blocks.11.s.in": {
+      "offset": 95634816,
+      "bytes": 786432,
+      "shape": [
+        768,
+        512
+      ],
+      "type": "f16"
+    },
+    "blocks.11.s.qnorm": {
+      "offset": 96421248,
+      "bytes": 128,
+      "shape": [
+        64
+      ],
+      "type": "f16"
+    },
+    "blocks.11.s.knorm": {
+      "offset": 96421376,
+      "bytes": 128,
+      "shape": [
+        64
+      ],
+      "type": "f16"
+    },
+    "blocks.11.s.out": {
+      "offset": 96421504,
+      "bytes": 524288,
+      "shape": [
+        512,
+        512
+      ],
+      "type": "f16"
+    },
+    "helm.norm_a.weight": {
+      "offset": 96945792,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "helm.norm_m.weight": {
+      "offset": 96946816,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "helm.trunk.weight": {
+      "offset": 96947840,
+      "bytes": 524288,
+      "shape": [
+        256,
+        1024
+      ],
+      "type": "f16"
+    },
+    "helm.intent.weight": {
+      "offset": 97472128,
+      "bytes": 6144,
+      "shape": [
+        12,
+        256
+      ],
+      "type": "f16"
+    },
+    "helm.intent.bias": {
+      "offset": 97478272,
+      "bytes": 24,
+      "shape": [
+        12
+      ],
+      "type": "f16"
+    },
+    "helm.decision.weight": {
+      "offset": 97478304,
+      "bytes": 5120,
+      "shape": [
+        10,
+        256
+      ],
+      "type": "f16"
+    },
+    "helm.decision.bias": {
+      "offset": 97483424,
+      "bytes": 20,
+      "shape": [
+        10
+      ],
+      "type": "f16"
+    },
+    "helm.format.weight": {
+      "offset": 97483456,
+      "bytes": 3072,
+      "shape": [
+        6,
+        256
+      ],
+      "type": "f16"
+    },
+    "helm.format.bias": {
+      "offset": 97486528,
+      "bytes": 12,
+      "shape": [
+        6
+      ],
+      "type": "f16"
+    },
+    "helm.length.weight": {
+      "offset": 97486544,
+      "bytes": 2048,
+      "shape": [
+        4,
+        256
+      ],
+      "type": "f16"
+    },
+    "helm.length.bias": {
+      "offset": 97488592,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "helm.tone.weight": {
+      "offset": 97488608,
+      "bytes": 3072,
+      "shape": [
+        6,
+        256
+      ],
+      "type": "f16"
+    },
+    "helm.tone.bias": {
+      "offset": 97491680,
+      "bytes": 12,
+      "shape": [
+        6
+      ],
+      "type": "f16"
+    },
+    "helm.level.weight": {
+      "offset": 97491696,
+      "bytes": 1536,
+      "shape": [
+        3,
+        256
+      ],
+      "type": "f16"
+    },
+    "helm.level.bias": {
+      "offset": 97493232,
+      "bytes": 6,
+      "shape": [
+        3
+      ],
+      "type": "f16"
+    },
+    "helm.reasoning.weight": {
+      "offset": 97493248,
+      "bytes": 1024,
+      "shape": [
+        2,
+        256
+      ],
+      "type": "f16"
+    },
+    "helm.reasoning.bias": {
+      "offset": 97494272,
+      "bytes": 4,
+      "shape": [
+        2
+      ],
+      "type": "f16"
+    },
+    "helm.mode_norm.weight": {
+      "offset": 97494288,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "helm.mode.weight": {
+      "offset": 97495312,
+      "bytes": 4096,
+      "shape": [
+        4,
+        512
+      ],
+      "type": "f16"
+    },
+    "helm.mode.bias": {
+      "offset": 97499408,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "helm.pick_norm.weight": {
+      "offset": 97499424,
+      "bytes": 1024,
+      "shape": [
+        512
+      ],
+      "type": "f16"
+    },
+    "helm.pick.weight": {
+      "offset": 97500448,
+      "bytes": 4096,
+      "shape": [
+        4,
+        512
+      ],
+      "type": "f16"
+    },
+    "helm.pick.bias": {
+      "offset": 97504544,
+      "bytes": 8,
+      "shape": [
+        4
+      ],
+      "type": "f16"
+    },
+    "helm.steer.8.weight": {
+      "offset": 97504560,
+      "bytes": 48128,
+      "shape": [
+        512,
+        47
+      ],
+      "type": "f16"
+    },
+    "helm.steer.9.weight": {
+      "offset": 97552688,
+      "bytes": 48128,
+      "shape": [
+        512,
+        47
+      ],
+      "type": "f16"
+    },
+    "helm.steer.10.weight": {
+      "offset": 97600816,
+      "bytes": 48128,
+      "shape": [
+        512,
+        47
+      ],
+      "type": "f16"
+    },
+    "helm.steer.11.weight": {
+      "offset": 97648944,
+      "bytes": 48128,
+      "shape": [
+        512,
+        47
+      ],
+      "type": "f16"
+    },
+    "helm.gate.8.weight": {
+      "offset": 97697072,
+      "bytes": 132352,
+      "shape": [
+        1408,
+        47
+      ],
+      "type": "f16"
+    },
+    "helm.gate.9.weight": {
+      "offset": 97829424,
+      "bytes": 132352,
+      "shape": [
+        1408,
+        47
+      ],
+      "type": "f16"
+    },
+    "helm.gate.10.weight": {
+      "offset": 97961776,
+      "bytes": 132352,
+      "shape": [
+        1408,
+        47
+      ],
+      "type": "f16"
+    },
+    "helm.gate.11.weight": {
+      "offset": 98094128,
+      "bytes": 132352,
+      "shape": [
+        1408,
+        47
+      ],
+      "type": "f16"
+    },
+    "sense.salience": {
+      "offset": 98226480,
+      "bytes": 32768,
+      "shape": [
+        16384
+      ],
+      "type": "f16"
+    },
+    "sense.project.weight": {
+      "offset": 98259248,
+      "bytes": 98304,
+      "shape": [
+        96,
+        512
+      ],
+      "type": "f16"
+    },
+    "sense.lang.weight": {
+      "offset": 98357552,
+      "bytes": 2048,
+      "shape": [
+        2,
+        512
+      ],
+      "type": "f16"
+    },
+    "sense.lang.bias": {
+      "offset": 98359600,
+      "bytes": 4,
+      "shape": [
+        2
+      ],
+      "type": "f16"
+    }
+  },
+  "bytes": 98359616,
+  "sha256": "d50d4156f369238e27e61df92c23d61be91919bac3f5c6ae1c9cb0f26e5f79b7"
+}

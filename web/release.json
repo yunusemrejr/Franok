@@ -1,43 +1,100 @@
 {
-  "version": "0.8.0",
+  "version": "2.0.0",
+  "defaultModel": "v2",
   "default": "q4",
-  "revision": "2658cff1e73301fa5927ed9de3488d438bd93469",
+  "revision": "fd3239199d81997c10beca8ba054db4c9b9ab14a",
   "architectureWindow": 1024,
-  "parameters": 54106292,
+  "parameters": 49179685,
   "benchmark": {
-    "tokensPerSecond": 72.0,
-    "device": "Ryzen 5 7530U (Q4 WASM)"
+    "tokensPerSecond": 179.0,
+    "device": "AMD Ryzen 5 7530U, Node WASM, 1 thread"
   },
   "evaluation": {
-    "summary": "Stage A disjoint 2K needle 50% (vs 0/24 in 0.7), Stage B SFT val 0.875, reason LoRA 0.712->0.469, WASM f32 parity 4.69e-7",
-    "url": "https://github.com/yunusemrejr/Franok/blob/v0.8.0/docs/releases/0.8.0.md"
+    "summary": "eval/v2, 200 held-out prompts: Franok 2 Q4 61 (30.5%), Franok 2 Logic Q4 67 (33.5%); Franok 0.8 Q4 47 (23.5%)",
+    "url": "https://github.com/yunusemrejr/Franok/blob/v2.0.0/docs/releases/2.0.0.md"
+  },
+  "models": {
+    "v2": {
+      "name": "Franok 2",
+      "role": "General English & Turkish",
+      "default": "q4",
+      "parameters": 49179685,
+      "tokenizer": "./v2/tokenizer.json",
+      "formats": {
+        "q4": {
+          "manifest": "./v2/model-q4.json",
+          "bytes": 37679312,
+          "sha256": "ca13448ef5b4cb569eb471f84d8b6ca696fec98fe9c946e2d41f22518e22e059",
+          "url": "https://huggingface.co/yunusemrejr/Franok/resolve/fd3239199d81997c10beca8ba054db4c9b9ab14a/releases/v2.0.0/v2/model.q4"
+        },
+        "q8": {
+          "manifest": "./v2/model-q8.json",
+          "bytes": 57667792,
+          "sha256": "24475560be24bb499967bbfc51454bcb052d490b3cad199c88903fa039c1f974",
+          "url": "https://huggingface.co/yunusemrejr/Franok/resolve/fd3239199d81997c10beca8ba054db4c9b9ab14a/releases/v2.0.0/v2/model.q8"
+        },
+        "f16": {
+          "manifest": "./v2/model-f16.json",
+          "bytes": 98359616,
+          "sha256": "1dec4487bda1475636fe65facc9bd4cb2df0b60b11bcf85ebc7f1c973c836bc6",
+          "url": "https://huggingface.co/yunusemrejr/Franok/resolve/fd3239199d81997c10beca8ba054db4c9b9ab14a/releases/v2.0.0/v2/model.f16"
+        }
+      }
+    },
+    "v2-logic": {
+      "name": "Franok 2 Logic",
+      "role": "Logic, maths & CS",
+      "default": "q4",
+      "parameters": 49179685,
+      "tokenizer": "./v2-logic/tokenizer.json",
+      "formats": {
+        "q4": {
+          "manifest": "./v2-logic/model-q4.json",
+          "bytes": 37679312,
+          "sha256": "a8fbe4b26f5efb11350c8e714f49349d071775466802d99daac1ce263b161da5",
+          "url": "https://huggingface.co/yunusemrejr/Franok/resolve/fd3239199d81997c10beca8ba054db4c9b9ab14a/releases/v2.0.0/v2-logic/model.q4"
+        },
+        "q8": {
+          "manifest": "./v2-logic/model-q8.json",
+          "bytes": 57667792,
+          "sha256": "4138fa50ce2d510c65f66824424a8c8e8ea0d3dc4d529531372dd5aeb9643814",
+          "url": "https://huggingface.co/yunusemrejr/Franok/resolve/fd3239199d81997c10beca8ba054db4c9b9ab14a/releases/v2.0.0/v2-logic/model.q8"
+        },
+        "f16": {
+          "manifest": "./v2-logic/model-f16.json",
+          "bytes": 98359616,
+          "sha256": "d50d4156f369238e27e61df92c23d61be91919bac3f5c6ae1c9cb0f26e5f79b7",
+          "url": "https://huggingface.co/yunusemrejr/Franok/resolve/fd3239199d81997c10beca8ba054db4c9b9ab14a/releases/v2.0.0/v2-logic/model.f16"
+        }
+      }
+    }
   },
   "formats": {
     "q4": {
-      "manifest": "./model-q4.json",
-      "bytes": 53404416,
-      "sha256": "a69ca593affca0c11b2c1633fa0b7bd281a739912a793df56bf6b5f240c7d4d5",
-      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/2658cff1e73301fa5927ed9de3488d438bd93469/releases/v0.8.0/model.q4"
+      "manifest": "./v2/model-q4.json",
+      "bytes": 37679312,
+      "sha256": "ca13448ef5b4cb569eb471f84d8b6ca696fec98fe9c946e2d41f22518e22e059",
+      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/fd3239199d81997c10beca8ba054db4c9b9ab14a/releases/v2.0.0/v2/model.q4"
     },
     "q8": {
-      "manifest": "./model-q8.json",
-      "bytes": 73982720,
-      "sha256": "ff5f934d006a176ab1b3c29bce1049c24e3c9aacef32d59ef2bd55c3c5352ddf",
-      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/2658cff1e73301fa5927ed9de3488d438bd93469/releases/v0.8.0/model.q8"
+      "manifest": "./v2/model-q8.json",
+      "bytes": 57667792,
+      "sha256": "24475560be24bb499967bbfc51454bcb052d490b3cad199c88903fa039c1f974",
+      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/fd3239199d81997c10beca8ba054db4c9b9ab14a/releases/v2.0.0/v2/model.q8"
     },
-    "f32": {
-      "manifest": "./model-f32.json",
-      "bytes": 216425216,
-      "sha256": "36ccb5d44cd91c0dc2edc8c7b202e080d2d9cc985f5c0eb97d5c5a67db22f2d5",
-      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/2658cff1e73301fa5927ed9de3488d438bd93469/releases/v0.8.0/model.f32"
+    "f16": {
+      "manifest": "./v2/model-f16.json",
+      "bytes": 98359616,
+      "sha256": "1dec4487bda1475636fe65facc9bd4cb2df0b60b11bcf85ebc7f1c973c836bc6",
+      "url": "https://huggingface.co/yunusemrejr/Franok/resolve/fd3239199d81997c10beca8ba054db4c9b9ab14a/releases/v2.0.0/v2/model.f16"
     }
   },
   "installer": {
-    "file": "franok_0.8.0_amd64.deb",
-    "version": "0.8.0",
-    "url": "https://franok.yunusemrevurgun.com/downloads/franok_0.8.0_amd64.deb",
-    "bytes": 92669216,
-    "sha256": "1f22c8ddd0d9979c80e1c4df70da9fc1eb7119581c4d62ad5f0bdb820485b832"
+    "file": "franok_2.0.0_amd64.deb",
+    "version": "2.0.0",
+    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.0.0_amd64.deb",
+    "bytes": 92674004,
+    "sha256": "b169ea245763feeb3dd61e536d404aea9f89b0e4c076e81655f74038b9638a60"
   },
   "plan": {
     "hold": 0.45
