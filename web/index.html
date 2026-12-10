@@ -328,7 +328,7 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
                     <tr><th scope="row">Pretraining</th><td>Guessing the next piece of web text, encyclopedia articles, stories, math, Python and dialogue</td><td>2.33 billion tokens, 180 minutes on one A100 80 GB GPU</td></tr>
                     <tr><th scope="row">Conversation tuning</th><td>Writing the assistant’s side of a conversation</td><td>135 million tokens, 12 minutes</td></tr>
                     <tr><th scope="row">Long-session tuning</th><td>Answering from turns far outside the 512-piece window</td><td>65 million tokens, 6 minutes</td></tr>
-                    <tr><th scope="row">Export</th><td>Rounding the weights so they download fast and run on a laptop</td><td>Q4 34.9 MB, Q8 54.8 MB</td></tr>
+                    <tr><th scope="row">Export</th><td>Rounding the weights so they download fast and run on a laptop</td><td>Q4 37.7 MB, Q8 57.7 MB, F16 98.4 MB</td></tr>
                   </tbody>
                 </table>
               </div>
@@ -345,7 +345,7 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
 
             <section class="guide-part" aria-labelledby="g-device">
               <h2 id="g-device">Running on your device</h2>
-              <p>Replies are computed on your device, and conversations are saved only in your browser or the Ubuntu app. The weights download once and stay cached. A small C program compiled to <b>WebAssembly</b> does the arithmetic with vector instructions (<b>SIMD</b>), split across up to four threads where the browser allows it. To fit in 34.9 MB, each group of 32 weights shares one scale and stores 4-bit whole numbers, which is <b>Q4 quantization</b>. The Ubuntu app uses the larger Q8 file by default.</p>
+              <p>Replies are computed on your device, and conversations are saved only in your browser or the Ubuntu app. The weights download once and stay cached. A small C program compiled to <b>WebAssembly</b> does the arithmetic with vector instructions (<b>SIMD</b>), split across up to four threads where the browser allows it. To fit in 37.7 MB, each group of 32 weights shares one scale and stores 4-bit whole numbers, which is <b>Q4 quantization</b>. Both the website and the Ubuntu app load Q4 by default; the website also offers Q8, and the Ubuntu app offers Q8 and F16.</p>
               <p>A conversation’s memory can be saved as a <b>state snapshot</b>. When a follow-up extends a saved or live state, Franok resumes from it and reads only your new message; otherwise it reads the conversation again.</p>
               <details class="deep">
                 <summary>Runtime details</summary>
@@ -363,7 +363,7 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
                 <div><dt>Two languages from the first step</dt><dd>The vocabulary was fitted on English and Turkish together, so common Turkish stems and suffixes are single pieces.</dd></div>
                 <div><dt>Decides before it writes</dt><dd>Intent, decision, shape, size and tone are read off the network before the first piece, shown to you, and yours to override with a key.</dd></div>
                 <div><dt>Makes things, with your numbers</dt><dd>Charts, typographic designs, unit conversions, timers and exact sums are drawn from the words Pick tagged in your message.</dd></div>
-                <div><dt>Small enough for a web page</dt><dd>36.5 MB of weights, running on the device with no server.</dd></div>
+                <div><dt>Small enough for a web page</dt><dd>37.7 MB of weights, running on the device with no server.</dd></div>
               </dl>
               <p>Gated delta layers, sliding-window attention, SwiGLU, RoPE and Muon come from published work. Echo, the Plan, Pick and Sense circuits, the way the three memories are combined and the browser runtime are this project’s.</p>
             </section>

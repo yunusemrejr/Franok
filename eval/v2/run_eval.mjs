@@ -290,7 +290,8 @@ async function main() {
   const engine = await createEngine(wasmBytes, manifest, modelBytes);
   const tok = new Tokenizer(tokSpec);
   const engineV3 = manifest.format === 'franok-echo-v3';
-  const hasV3Ctrl = engineV3 && typeof engine.w?.ctrl_sample === 'function';
+  const engineV4 = manifest.format === 'franok-echo-v4';
+  const hasCtrl = (engineV3 || engineV4) && typeof engine.w?.ctrl_sample === 'function';
   const version = inferVersion(modelPath, manifest);
 
   const runStart = performance.now();
@@ -320,15 +321,15 @@ async function main() {
 
       const samplingOptions = { temperature: opts.temperature, topP: opts.topP };
       const itemSeed = (opts.seed + idx) >>> 0;
-      const controller = hasV3Ctrl
+      const controller = hasCtrl
         ? { ...samplingOptions, targetTau: 2.5, minP: 0.05, dryMult: 0.8, dryBase: 1.75, seed: itemSeed }
         : null;
       const random = seeded(itemSeed);
 
-      if (engineV3 && ids[tail] === ASSISTANT) {
-        if (typeof engine.routeLoraFromPlan === 'function') engine.routeLoraFromPlan();
+      if ((engineV3 || engineV4) && ids[tail] === ASSISTANT) {
+        if (engineV3 && typeof engine.routeLoraFromPlan === 'function') engine.routeLoraFromPlan();
         if (typeof engine.ctrlReset === 'function') engine.ctrlReset();
-        if (hasV3Ctrl && typeof engine.ctrlConfigure === 'function') engine.ctrlConfigure(controller);
+        if (hasCtrl && typeof engine.ctrlConfigure === 'function') engine.ctrlConfigure(controller);
       }
 
       // Plan decision & tool evaluation.
@@ -361,9 +362,9 @@ async function main() {
         const id = sampleToken(
           logits,
           generated,
-          hasV3Ctrl ? controller : samplingOptions,
+          hasCtrl ? controller : samplingOptions,
           random,
-          hasV3Ctrl ? engine : null,
+          hasCtrl ? engine : null,
         );
         if (id === END) {
           engine.step(id, false);
