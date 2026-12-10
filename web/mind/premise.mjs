@@ -6,8 +6,8 @@ const PERSONAL = [
   // [what the question asks, a pattern that would show the user already said it]
   [/\bwhat(?:'s| is| was)? my (?:name|age|job|address|password|phone number|birthday|favou?rite \w+)\b|\bhow old am i\b|\bwhere do i (?:live|work)\b|\bwhen (?:is|was) my birthday\b/,
     /\bmy (?:name|age|job|address|password|phone|birthday|favou?rite)\b|\bi am \d|\bi'?m \d|\bi (?:live|work)\b|\bcall me\b/],
-  [/\bwhat did i (?:eat|have|drink|cook|buy|do|say|watch)\b/, /\bi (?:ate|had|drank|cooked|bought|did|watched|said)\b/],
-  [/\bwhat am i (?:thinking|doing|holding|wearing)\b/, /\bi(?:'m| am) (?:thinking|doing|holding|wearing)\b/],
+  [/\bwhat did i (?:eat|have for|drink|cook|buy|watch)\b/, /\bi (?:ate|had|drank|cooked|bought|did|watched|said)\b/],
+  [/\bwhat am i (?:thinking(?: of| about)?|holding|wearing)\s*(?:right now|now)?\s*\??$\b/, /\bi(?:'m| am) (?:thinking|doing|holding|wearing)\b/],
   [/\b(?:benim )?ad[iı]m ne\b|\bismim ne\b|\bkac yasindayim\b|\bnerede yasiyorum\b|\bdogum gunum ne\w*\b|\bne yedim\b|\bne icdim\b/,
     /\b(?:benim )?ad[iı]m \p{L}+|\bismim \p{L}+|\byasindayim\b|\b\d+ yasinda|\byasiyorum\b|\byedim\b|\bictim\b/u],
 ];
@@ -23,6 +23,8 @@ const SAY = {
 
 /** @returns {{kind:'personal'|'future', text:string}|null} */
 export function unknowable(text, lang = 'en', turns = []) {
+  // Only a short, plain question qualifies: code, pasted text or a long message carries its own context.
+  if (/```|\n/.test(text) || String(text).split(/\s+/).length > 14) return null;
   const ask = fold(text);
   const said = [ask, ...turns.filter((t) => t.role === 'user').map((t) => fold(t.text))];
   const say = SAY[lang] ?? SAY.en;
