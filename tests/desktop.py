@@ -57,7 +57,7 @@ def launch(pw, launcher, profile, output, offline):
 def generate(page, prompt):
     page.locator('#draft').fill(prompt)
     page.locator('#send').click()
-    expect(page.locator('#snapshot-status')).to_have_text('State saved on this device', timeout=180000)
+    expect(page.locator('#snapshot-status')).to_have_text('State cached', timeout=180000)
     messages = page.locator('.message.assistant .body')
     return messages.last.inner_text() if messages.count() else ''
 
@@ -76,11 +76,17 @@ def main():
                 digest = hashlib.file_digest(f, 'sha256').hexdigest()
             cache = profile / 'weights'
             cache.mkdir()
-            shutil.copyfile(args.seed_cache, cache / (digest + '.q8'))
+            ext = args.seed_cache.suffix.lstrip('.') or 'q4'
+            shutil.copyfile(args.seed_cache, cache / f'{digest}.{ext}')
 
         prompt = 'Which language is spoken in Ankara?'
         with launch(pw, args.launcher, profile, args.output, offline=bool(args.seed_cache)) as page:
-            expect(page.locator('#precision')).to_have_text(f'v{VERSION} · Q8')
+            expect(page.locator('[aria-label="Model"] button[aria-pressed="true"]')).to_contain_text('Franok 2')
+            expect(page.locator('[aria-label="Model"]')).to_contain_text('Franok 2 Logic')
+            expect(page.locator('[aria-label="Weight precision"] button[aria-pressed="true"]')).to_contain_text('Q4')
+            expect(page.locator('[aria-label="Weight precision"]')).to_contain_text('Q8')
+            expect(page.locator('[aria-label="Weight precision"]')).to_contain_text('F16')
+            expect(page.locator('main')).to_contain_text('v2/model.q4')
             answer = generate(page, prompt)
             page.bring_to_front()
             page.screenshot(path=args.output / 'desktop.png', timeout=20000, animations='disabled')
@@ -101,7 +107,7 @@ def main():
             page.locator('[data-view=chat]:visible').first.click()
             generate(page, 'Say hello in Turkish.')
 
-    report = dict(version=VERSION, precision='q8', restarted=True, offline=True,
+    report = dict(version=VERSION, precision='q4', restarted=True, offline=True,
                   saved_transcript=True, saved_model_state=True, word_search=True,
                   trace_and_predict=True, answer_had_text=bool(answer))
     (args.output / 'receipt.json').write_text(json.dumps(report, indent=2) + '\n')
