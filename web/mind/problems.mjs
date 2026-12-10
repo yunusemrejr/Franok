@@ -85,8 +85,8 @@ function lastOf(chunk, plus, minus) {
   }
   return best?.sign ?? 0;
 }
-function itemsLeft(s, L) {
-  if (!/\bhow many\b|\bkac\b/.test(s) || !/\bleft\b|\bremain\w*|\bnow\b|\bin all\b|\baltogether\b|\bkald\w*|\bkalir\b|\bsimdi\b|\bolur\b|\boldu\b|\bkac\b.*\bvar\b/.test(s)) return null;
+function itemsLeft(s, L, cur = '') {
+  if (!/\bhow (?:many|much)\b|\bkac\b|\bne kadar\b/.test(s) || !/\bleft\b|\bremain\w*|\bnow\b|\bin all\b|\baltogether\b|\bkald\w*|\bkalir\b|\bsimdi\b|\bolur\b|\boldu\b|\bkac\b.*\bvar\b/.test(s)) return null;
   const nums = [...s.matchAll(/\b\d+\b/g)];
   if (nums.length < 2 || nums.length > 8) return null;
   const tr = L === 'tr';
@@ -118,7 +118,9 @@ function itemsLeft(s, L) {
   }
   if (total < 0) return null;
   const left = /\bleft\b|\bremain\w*|\bkald\w*|\bkalir\b/.test(s);
-  return out('items', String(total), left ? T(L, `${total} left.`, `${total} tane kalır.`) : T(L, `That makes ${total}.`, `Şimdi ${total} tane olur.`), [`${trace.join(' ')} = ${total}`]);
+  const show = (x) => (cur ? cash(x, L, cur) : String(x));
+  const trail = cur ? trace.map((x) => x.replace(/\d+$/, (n) => show(+n))) : trace;
+  return out('items', show(total), left ? T(L, `${show(total)} left.`, cur ? `${show(total)} kalır.` : `${total} tane kalır.`) : T(L, `That makes ${show(total)}.`, cur ? `Şimdi ${show(total)} olur.` : `Şimdi ${total} tane olur.`), [`${trail.join(' ')} = ${show(total)}`]);
 }
 
 const DIST_UNIT = { km: 1000, kilometer: 1000, kilometers: 1000, kilometre: 1000, kilometres: 1000, m: 1, meter: 1, meters: 1, metre: 1, metres: 1, mile: 1609.344, miles: 1609.344, mi: 1609.344, mil: 1609.344 };
@@ -305,6 +307,7 @@ function interest(ctx, s, L) {
 
 function unitPrice(ctx, s, L) {
   if (/%|\bpercent\b|\byuzde\b/.test(s)) return null;
+  if (/\b(?:hours?|minutes?|days?|weeks?|saat\w*|dakika\w*|gun\w*|hafta\w*)\b/.test(s)) return null;
   if (!/\bcosts?\b|\bprice\b|\bfor\b|\bbuy\b|\bafford\b|\bfiyat|\balin\w*|\beder\b|\btl\b|\blira\b|\bsatin\b|\bkac\b|\bhow (?:much|many)\b/.test(s)) return null;
   const money = moneyValues(s, L);
   const plainAll = [...s.matchAll(/\b\d+(?:[.,]\d+)*\b/g)].filter((m) => !money.some((q) => m.index >= q.index && m.index < q.end));
@@ -644,10 +647,10 @@ function twoSets(s, L) {
   return out('sets', String(union), T(L, `${union} are in at least one group.`, `${union} kişi en az birinde yer alır.`), [`|A ∪ B| = ${a} + ${b} − ${both} = ${union}`], 0.92);
 }
 
-export { num, fmt, trim, cash, out, currencyOf, gcd, nearInt };
+export { num, fmt, cash, out, currencyOf, nearInt };
 
 const FAMILIES = [
-  (ctx, s, L) => sharing(s, L), (ctx, s, L) => itemsLeft(s, L), (ctx, s, L) => speedDistanceTime(s, L), neededAverage,
+  (ctx, s, L) => sharing(s, L), (ctx, s, L) => itemsLeft(s, L, currencyOf(ctx.t)), (ctx, s, L) => speedDistanceTime(s, L), neededAverage,
   percentOfTR, percentChange, interest, percentWork, unitPrice, (ctx, s, L) => ages(s, L), workRate, (ctx, s, L) => ballProbability(s, L),
   diceAndCoins, counting, (ctx, s, L) => consecutive(s, L), (ctx, s, L) => pigeonhole(s, L), (ctx, s, L) => twoSets(s, L),
 ];

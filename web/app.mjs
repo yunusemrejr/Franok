@@ -448,7 +448,8 @@ async function generate(session, answer, config) {
   try {
     const transcript = session.turns.slice(0, -1), asked = transcript.at(-1).text;
     const firstTurn = transcript.length === 1;
-    if (!session.languageChosen && firstTurn) session.lang = guessLanguage(asked) || session.lang;
+    // Unless the language was chosen, each message is answered in its own language when that is clear.
+    if (!session.languageChosen) session.lang = guessLanguage(asked) || session.lang;
     // Exact solvers and sure facts answer before the weights are loaded.
     const kb = config.calculator ? await knowledge().catch(() => null) : null;
     const found = consult({ text: asked, lang: session.lang, state: session.mind || {}, config, kb, force: session.force || {}, turns: transcript });

@@ -6,6 +6,7 @@ import { normalize, fold, spelledNumbers, guessLanguage } from './text.mjs';
 import { calculate } from '../calculator.mjs';
 import * as A from './algebra.mjs';
 import { problemSolver, logicSolver } from './problems.mjs';
+import { schemaSolver } from './schemas.mjs';
 import { dateSolver } from './dates.mjs';
 
 const MAX_LENGTH = 400;
@@ -63,19 +64,19 @@ const plainValue = (node, L) => (isRational(node) ? A.formatQ(node, L) : valueTe
 
 // ---------------------------------------------------------------- context
 
+// Turkish case suffixes glued to a number, with or without an apostrophe ("100un", "240'ın"), are dropped.
+const dropSuffixes = (w, L) => w.replace(/'[a-z]*/g, '').replace(L === 'tr' ? /(\d)(?:nin|nun|in|un|si|su|i|u|yi|yu|ya|ye|dan|den|tan|ten|e|a)(?=[\s?.,!]|$)/g : /$^/, '$1');
+
 function makeContext(text, lang, now) {
   const raw = String(text ?? '');
   if (!raw.trim() || raw.length > MAX_LENGTH) return null;
   const t = normalize(raw).replace(/^\/calc\s+/i, '').replace(/[·∙⋅∗]/g, '*');
   const guess = guessLanguage(t);
   const L = guess ?? (lang === 'tr' ? 'tr' : 'en');
-  // folded text with spelled-out numbers as digits ("a lone one/bir" counts as 1 here)
-  const spelled = spelledNumbers(t, L).replace(/\b(one|bir)\b/gi, '1');
-  const f = fold(t);
-  const w = fold(spelled);
-  // Turkish case suffixes glued to a number, with or without an apostrophe ("100un", "240'ın"), are dropped.
-  const w0 = w.replace(/'[a-z]*/g, '').replace(L === 'tr' ? /(\d)(?:nin|nun|in|un|si|su|i|u|yi|yu|ya|ye|dan|den|tan|ten|e|a)(?=[\s?.,!]|$)/g : /$^/, '$1');
-  return { t, f, w, w0, L, now };
+  // folded text with spelled-out numbers as digits; w and w0 also count a lone one/bir as 1, wb keeps it a word
+  const spelledRaw = spelledNumbers(t, L);
+  const w = fold(spelledRaw.replace(/\b(one|bir)\b/gi, '1'));
+  return { t, f: fold(t), w, w0: dropSuffixes(w, L), wb: dropSuffixes(fold(spelledRaw), L), L, now };
 }
 
 // ---------------------------------------------------------------- arithmetic in words
@@ -1175,7 +1176,7 @@ const lift = (solver) => (ctx) => {
   const r = solver(ctx);
   return r ? reply(ctx, r.kind, r) : null;
 };
-const SOLVERS = [followUp, calculus, equationSolver, numberTheory, wordArithmetic, lift(logicSolver), lift(dateSolver), lift(problemSolver), bareExpression];
+const SOLVERS = [followUp, calculus, equationSolver, numberTheory, wordArithmetic, lift(logicSolver), lift(dateSolver), lift(problemSolver), lift(schemaSolver), bareExpression];
 
 // ---------------------------------------------------------------- longer messages: instructions and rounding
 
@@ -1275,8 +1276,11 @@ export function solve(text, { lang = 'en', state = null, now = new Date() } = {}
   if (!answer && !OPEN_REQUEST.test(parsed.text)) {
     const parts = parsed.text.split(SENTENCE).map((x) => x.trim()).filter(Boolean);
     if (parts.length > 1 && parts.length <= 6) {
-      for (const part of parts) {
-        answer = attempt(part) ?? attempt(stripEnd(part));
+      // a sentence is answered alone only when the others carry no numbers: a dropped price or count would change the problem
+      const numeric = parts.map((x) => /\d/.test(spelledNumbers(x, guessLanguage(x) ?? lang)));
+      for (let i = 0; i < parts.length; i++) {
+        if (numeric.some((hasNumber, j) => hasNumber && j !== i)) continue;
+        answer = attempt(parts[i]) ?? attempt(stripEnd(parts[i]));
         if (answer) break;
       }
     }

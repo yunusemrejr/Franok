@@ -206,7 +206,7 @@ function consultOne({ text, lang, state = {}, config, kb, reading = read(text, l
     // A Python snippet is run, not guessed: a small interpreter answers what it prints or raises.
     try { solved = runPython(text, { lang }); } catch { solved = null; }
     if (solved && solved.confidence >= DIRECT) {
-      out.direct = { text: solved.text, route: 'solve', tool: 'solve', kind: 'python', source: solved.expression, state: {} };
+      out.direct = { text: solved.text, route: 'solve', tool: 'solve', kind: 'python', state: {} };
       return out;
     }
     try { solved = solve(text, { lang, state: state.solve ?? null }); } catch { solved = null; }
@@ -342,7 +342,7 @@ export async function respond({ text, turns, lang, state = {}, force = {}, confi
     return { text: fact.text, route: 'know', kind: fact.kind, checks, state: { know: fact.state ?? null, ask: text }, plan, done: best.done, context };
   }
   const nextState = { ...(fact ? { know: fact.state ?? null } : notes.length && context ? { note: notes[0].id } : {}), ask: text };
-  const grounds = context ? (fact ? [fact.title ?? fact.answer ?? ''] : notes.map((n) => n.terms?.[lang]?.[0] ?? n.id)).filter(Boolean) : [];
+  const grounds = context ? (fact ? [fact.title ?? fact.answer ?? ''] : notes.map((n) => n.id.replace(/-vs-/g, ' vs ').replace(/-/g, ' '))).filter(Boolean) : [];
   return { text: best.text, route, grounds, checks, state: nextState, plan, done: best.done, context,
     uncertain: best.issues.length > 0 || (!context && best.done.lp?.mean < -1.6) };
 }
