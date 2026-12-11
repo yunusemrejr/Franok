@@ -951,6 +951,10 @@ async function generateWebGpuEdge(session, answer, transcript, config, run) {
         const spd = Number.isFinite(d.tokensPerSecond) ? ' · ' + number.format(d.tokensPerSecond) + ' tok/s' : '';
         session.memory = { model: modelKey, speed: Number.isFinite(d.tokensPerSecond) ? d.tokensPerSecond : undefined, position: d.position, note: 'WebGPU' + ttft };
         status(session, d.reason === 'stop' || run.stopped ? 'Generation stopped.' : 'Franok-1 255M (WebGPU)' + spd + ttft);
+        if (!answer.text.trim() && !run.stopped) {
+          answer.text = 'Franok-1 255M did not write a readable reply this time. Ask again in other words, or switch below to Franok 2 (WASM).';
+          answer.route = 'edge-info';
+        }
       }
     });
   } finally { if (frame) cancelAnimationFrame(frame); delete answer.fresh; update(); }

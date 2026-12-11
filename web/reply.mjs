@@ -34,7 +34,7 @@ function plain(parent, text, rich) {
   if (!rich) { parent.append(text); return; }
   for (const part of text.split(inlinePattern)) {
     if (part.startsWith('**') && part.length > 4) { const b = document.createElement('strong'); b.textContent = part.slice(2, -2); parent.append(b); }
-    else if (part.startsWith('`') && part.length > 2) { const c = document.createElement('code'); c.textContent = part.slice(1, -1); parent.append(c); }
+    else if (part.startsWith('`') && part.length > 2 && part.slice(1, -1).trim()) { const c = document.createElement('code'); c.textContent = part.slice(1, -1); parent.append(c); }
     else if (part) parent.append(part);
   }
 }

@@ -176,8 +176,11 @@ function sampleNextToken(logits, generated, {
 } = {}) {
   const vocab = logits.length;
 
-  // 1. Uncertainty abstain logit bias (exact parity with training/franok1/model.py)
+  // 1. Uncertainty abstain logit bias (parity with training/franok1/model.py). `<|abstain|>` is trained as a single
+  //    prefix token that opens a reply, so the bias applies to the first reply token only; applied at every step it
+  //    wins every time and the model emits invisible abstain tokens until the token limit.
   if (
+    generated.length === 0 &&
     Number.isFinite(abstainThreshold) &&
     abstainThreshold < 1.0 &&
     Number.isFinite(uncertainty) &&
@@ -206,6 +209,7 @@ function sampleNextToken(logits, generated, {
   for (const id of DISALLOWED_SPECIAL_IDS) {
     if (id < vocab) logits[id] = -Infinity;
   }
+  if (generated.length > 0 && abstainTokenId >= 0 && abstainTokenId < vocab) logits[abstainTokenId] = -Infinity;
 
   // 4. Find argmax (and maxLogit)
   let maxIdx = EOS_ID;
