@@ -111,7 +111,7 @@
     {
       "id": "franok-1-255m",
       "name": "Franok-1-255M-L3-A215M-MTP-Instruct",
-      "summary": "A small instruction model for local CPU inference in stock llama.cpp (16K context). Built as 8 unique looped Mamba-2 + MQA + MoE layers (256.3M unique / 480.2M unrolled / 215.9M active parameters) with 3×MTP and an abstention head.",
+      "summary": "English instruction model for stock llama.cpp on CPU (MIT license, 16K context). Trained on Colab with a 3-loop (L3) Mamba-2 + MQA + MoE backbone (~255M unique, ~215M active parameters) and 3 Multi-Token Prediction (MTP) heads; unrolled to 16 layers for the Q4 GGUF.",
       "parametersUnique": 256264861,
       "parametersUnrolled": 480198841,
       "parametersActive": 215871480,

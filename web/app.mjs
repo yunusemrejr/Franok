@@ -120,24 +120,6 @@ function renderSwitcher() {
       b.append(name, role);
       b.onclick = () => switchSelection(release.localEdge.id, 'q4');
       modelBox.append(b);
-    } else if (Array.isArray(release.edgeModels) && release.edgeModels.length) {
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.dataset.model = release.edgeModels[0].id;
-      b.setAttribute('aria-pressed', 'false');
-      b.disabled = Boolean(job);
-      const name = document.createElement('span');
-      name.className = 'model-name';
-      name.textContent = 'Franok-1 255M';
-      const role = document.createElement('span');
-      role.className = 'model-role';
-      role.textContent = 'Edge GGUF ↗';
-      b.append(name, role);
-      b.onclick = () => {
-        document.querySelector('.rail [data-view="get"]')?.click();
-        requestAnimationFrame(() => $('edgesection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
-      };
-      modelBox.append(b);
     }
   }
   modelBox.hidden = models.length <= 1;
@@ -238,8 +220,8 @@ if (edgeModels.length && $('edgesection')) {
   $('edgedesc').textContent = primary.summary || '';
   for (const em of edgeModels) {
     const links = [
-      ['Q4', 'GGUF (Q4_K_M) · Hugging Face', https(em.gguf?.url), sizeLabel(em.gguf?.bytes) || ''],
-      ['BF16', 'Native PyTorch · Hugging Face', https(em.huggingfaceUrl), sizeLabel(em.nativeBytes) || ''],
+      ['Q4', 'GGUF for llama.cpp', https(em.gguf?.url), sizeLabel(em.gguf?.bytes) || ''],
+      ['BF16', 'Native PyTorch', https(em.huggingfaceUrl), sizeLabel(em.nativeBytes) || ''],
     ];
     for (const [badge, label, url, meta] of links) {
       if (!url) continue;
@@ -251,12 +233,24 @@ if (edgeModels.length && $('edgesection')) {
       $('edgefiles').append(row);
     }
   }
+  if ($('edgehflink') && https(primary.huggingfaceUrl)) $('edgehflink').href = https(primary.huggingfaceUrl);
   if ($('edgemslink') && https(primary.modelscopeUrl)) $('edgemslink').href = https(primary.modelscopeUrl);
   if (/^[0-9a-f]{64}$/i.test(primary.gguf?.sha256 || '')) {
     $('edgesha').textContent = primary.gguf.sha256;
     $('edgecmd').textContent = primary.command || '';
     $('edgeverify').hidden = false;
   }
+  document.querySelectorAll('.edgecopy').forEach((btn) => {
+    btn.onclick = async () => {
+      const target = $(btn.dataset.copy);
+      if (!target?.textContent) return;
+      try {
+        await navigator.clipboard.writeText(target.textContent);
+        btn.textContent = 'Copied';
+        setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+      } catch { /* clipboard unavailable */ }
+    };
+  });
   $('edgesection').hidden = false;
 }
 function tokenizer() {

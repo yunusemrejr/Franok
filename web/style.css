@@ -252,12 +252,3 @@ input[type='range']::-moz-range-thumb { inline-size: 1.7rem; block-size: 1.7rem;
   .go { position: static; margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
-
-.edgesection { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
-.edgesection h2 { margin-top: 0; overflow-wrap: anywhere; }
-.edgeverify { margin-top: 1.25rem; }
-.edgelabel { margin: 0.9rem 0 0.35rem; font-size: 0.85rem; color: var(--muted); }
-.edgelabel:first-child { margin-top: 0; }
-.edgepre { margin: 0; padding: 0.75rem 0.9rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; overflow-x: auto; font-size: 0.84rem; line-height: 1.5; }
-.edgepre code { background: none; padding: 0; white-space: pre; display: block; }
-.edgelinks { margin-top: 1.25rem; }
