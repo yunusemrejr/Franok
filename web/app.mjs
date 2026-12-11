@@ -33,6 +33,7 @@ const savedModel = localStorage.getItem('franok.model') || '';
 const savedFormat = localStorage.getItem('franok.format') || '';
 let activeModel = resolveModel(release, savedModel);
 let activeFormat = weightFormat(release, activeModel.id, savedFormat);
+let activeLocalEdge = Boolean(release.localEdge?.available && savedModel === release.localEdge.id);
 let activeAsset, modelKey, firstRun;
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 const dates = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
@@ -50,6 +51,7 @@ function modelFileName(asset, fmt, modelId) {
   return modelId && modelId !== 'default' ? modelId + '/' + file : file;
 }
 function loadedLabel() {
+  if (activeLocalEdge && release.localEdge) return release.localEdge.name + ' · Q4_K_M GGUF';
   const name = loadedInfo?.modelName || activeModel.name || 'Franok';
   const modelId = loadedInfo?.model || (release.models ? activeModel.id : '');
   const file = loadedInfo?.file ? (modelId && !loadedInfo.file.includes('/') ? modelId + '/' + loadedInfo.file : loadedInfo.file) : modelFileName(activeAsset, activeFormat, modelId);
@@ -57,16 +59,21 @@ function loadedLabel() {
 }
 function syncModelInfo() {
   activeAsset = activeModel.formats?.[activeFormat];
-  modelKey = [release.version, release.revision, ...(release.models ? [activeModel.id] : []), activeFormat, activeAsset?.sha256].join(':');
+  modelKey = activeLocalEdge
+    ? 'franok-1-255m:q4_k_m'
+    : [release.version, release.revision, ...(release.models ? [activeModel.id] : []), activeFormat, activeAsset?.sha256].join(':');
   const defaultSize = sizeLabel(activeAsset?.bytes);
-  firstRun = release.native
-    ? 'Weights stay on this computer.'
-    : defaultSize ? 'One ' + defaultSize + ' download before your first reply.' : 'Download the model once; replies run locally.';
+  firstRun = activeLocalEdge
+    ? 'Runs locally via llama.cpp (Q4_K_M GGUF, 16K context).'
+    : release.native
+      ? 'Weights stay on this computer.'
+      : defaultSize ? 'One ' + defaultSize + ' download before your first reply.' : 'Download the model once; replies run locally.';
   const badge = $('loaded-model');
-  badge.textContent = (ready ? 'Loaded · ' : 'Not loaded · ') + loadedLabel();
-  badge.dataset.state = ready ? 'loaded' : 'idle';
+  const isReady = activeLocalEdge || ready;
+  badge.textContent = (isReady ? 'Loaded · ' : 'Not loaded · ') + loadedLabel();
+  badge.dataset.state = isReady ? 'loaded' : 'idle';
   const getNav = document.querySelector('.rail [data-view="get"]');
-  if (getNav) getNav.hidden = !!release.native;
+  if (getNav) getNav.hidden = false;
   const facts = [];
   const params = loadedInfo?.parameters ?? activeModel.parameters ?? release.parameters;
   if (Number.isFinite(params) && params > 0) facts.push(number.format(params / 1e6) + ' million parameters');
@@ -83,7 +90,7 @@ function renderSwitcher() {
       const b = document.createElement('button');
       b.type = 'button';
       b.dataset.model = m.id;
-      b.setAttribute('aria-pressed', String(m.id === activeModel.id));
+      b.setAttribute('aria-pressed', String(!activeLocalEdge && m.id === activeModel.id));
       b.disabled = Boolean(job);
       const name = document.createElement('span');
       name.className = 'model-name';
@@ -98,10 +105,44 @@ function renderSwitcher() {
       b.onclick = () => switchSelection(m.id, activeFormat);
       modelBox.append(b);
     }
+    if (release.localEdge?.available) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.model = release.localEdge.id;
+      b.setAttribute('aria-pressed', String(activeLocalEdge));
+      b.disabled = Boolean(job);
+      const name = document.createElement('span');
+      name.className = 'model-name';
+      name.textContent = release.localEdge.name;
+      const role = document.createElement('span');
+      role.className = 'model-role';
+      role.textContent = release.localEdge.role;
+      b.append(name, role);
+      b.onclick = () => switchSelection(release.localEdge.id, 'q4');
+      modelBox.append(b);
+    } else if (Array.isArray(release.edgeModels) && release.edgeModels.length) {
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.dataset.model = release.edgeModels[0].id;
+      b.setAttribute('aria-pressed', 'false');
+      b.disabled = Boolean(job);
+      const name = document.createElement('span');
+      name.className = 'model-name';
+      name.textContent = 'Franok-1 255M';
+      const role = document.createElement('span');
+      role.className = 'model-role';
+      role.textContent = 'Edge GGUF ↗';
+      b.append(name, role);
+      b.onclick = () => {
+        show('get');
+        requestAnimationFrame(() => $('edgesection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+      };
+      modelBox.append(b);
+    }
   }
   modelBox.hidden = models.length <= 1;
   fmtBox.replaceChildren();
-  if (fmts.length > 1) {
+  if (!activeLocalEdge && fmts.length > 1) {
     for (const fmt of fmts) {
       const b = document.createElement('button');
       b.type = 'button';
@@ -116,14 +157,25 @@ function renderSwitcher() {
       fmtBox.append(b);
     }
   }
-  fmtBox.hidden = fmts.length <= 1;
+  fmtBox.hidden = activeLocalEdge || fmts.length <= 1;
   $('modelbar').hidden = view === 'get';
 }
 async function switchSelection(nextModelId, nextFormat) {
   if (job) return;
+  if (release.localEdge?.available && nextModelId === release.localEdge.id) {
+    if (activeLocalEdge) return;
+    activeLocalEdge = true;
+    localStorage.setItem('franok.model', release.localEdge.id);
+    syncModelInfo();
+    renderSwitcher();
+    status(current, loadedLabel() + ' ready on this device.');
+    return;
+  }
+  const wasEdge = activeLocalEdge;
+  activeLocalEdge = false;
   const resolved = resolveModel(release, nextModelId);
   const fmt = weightFormat(release, resolved.id, nextFormat);
-  if (resolved.id === activeModel.id && fmt === activeFormat) return;
+  if (!wasEdge && resolved.id === activeModel.id && fmt === activeFormat) return;
   const prevTokUrl = activeModel.tokenizer || release.tokenizer || './tokenizer.json';
   activeModel = resolved;
   activeFormat = fmt;
@@ -526,6 +578,25 @@ async function generate(session, answer, config) {
   flags(); status(session, run.status);
   try {
     const transcript = session.turns.slice(0, -1), asked = transcript.at(-1).text;
+    if (activeLocalEdge && release.localEdge?.available) {
+      status(session, 'Running Franok-1 255M locally (llama.cpp)…');
+      const resp = await fetch('./api/franok1', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({
+          turns: transcript.map((t) => ({ role: t.role, text: t.text })),
+          maxTokens: config.maxTokens || 160,
+          temperature: config.temperature ?? 0.6,
+        }),
+      });
+      if (!resp.ok) throw Error('Local Franok-1 engine returned HTTP ' + resp.status);
+      const data = await resp.json();
+      answer.text = data.text || '';
+      answer.route = 'local-gguf';
+      const spd = Number.isFinite(data.tokensPerSecond) ? ' · ' + number.format(data.tokensPerSecond) + ' tok/s' : '';
+      status(session, 'Franok-1 255M (local GGUF)' + spd);
+      return;
+    }
     const firstTurn = transcript.length === 1;
     // Unless the language was chosen, each message is answered in its own language when that is clear.
     if (!session.languageChosen) session.lang = guessLanguage(asked) || session.lang;
