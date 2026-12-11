@@ -116,6 +116,14 @@ python3 franok/franok1_cli.py --model-dir work/franok1/out --backend native \
 python3 franok/franok1_cli.py --model-dir work/franok1/out
 ```
 
+## Franok Polish (optional layer for the browser WebGPU runtime)
+
+Franok Polish is a 4-block residual gated-SwiGLU layer (23.6M parameters, 47 MB f16) trained on top of the frozen backbone and mounted before the tied output head (`webgpu/polish.bin`, `webgpu/polish.json`; checkpoint in `polish/`). The website loads it for this model by default and falls back to the plain model if it does not load. The llama.cpp GGUF does not include it.
+
+Measured on 160 held-out prompts (English and Turkish, three decoding seeds, temperature 0.4), against the plain model with the same decode guards: replies shrink from 44 to 18 tokens, correct abstention on unanswerable questions rises from 0% to 47%, and false abstention on answerable questions rises from 0.6% to 21.5%. Facts answered correctly: 2 of 180 against 0 of 180. Polish reshapes the output; it does not add knowledge. Details: `polish/README.md` and `polish/RESULTS.md`.
+
+The scalar uncertainty head does not separate answerable from unanswerable prompts: on a dev split, every threshold that abstained on 90% of unanswerable prompts also abstained on about 77% of answerable ones. The abstention bias is therefore off by default in the browser runtime.
+
 ## Repository
 
 - Hugging Face: `https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct`
