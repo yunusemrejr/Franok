@@ -186,9 +186,8 @@ if (edgeModels.length && $('edgesection')) {
   $('edgedesc').textContent = primary.summary || '';
   for (const em of edgeModels) {
     const links = [
-      ['Q4', 'GGUF Q4_K_M (unrolled 16L) · Hugging Face', https(em.gguf?.url), sizeLabel(em.gguf?.bytes) || ''],
-      ['Q4', 'GGUF Q4_K_M (unrolled 16L) · ModelScope', https(em.modelscopeUrl), sizeLabel(em.gguf?.bytes) || ''],
-      ['BF16', 'Native PyTorch (L3 + 3×MTP) · Hugging Face', https(em.huggingfaceUrl), sizeLabel(em.nativeBytes) || ''],
+      ['Q4', 'GGUF (Q4_K_M) · Hugging Face', https(em.gguf?.url), sizeLabel(em.gguf?.bytes) || ''],
+      ['BF16', 'Native PyTorch · Hugging Face', https(em.huggingfaceUrl), sizeLabel(em.nativeBytes) || ''],
     ];
     for (const [badge, label, url, meta] of links) {
       if (!url) continue;
@@ -200,10 +199,11 @@ if (edgeModels.length && $('edgesection')) {
       $('edgefiles').append(row);
     }
   }
+  if ($('edgemslink') && https(primary.modelscopeUrl)) $('edgemslink').href = https(primary.modelscopeUrl);
   if (/^[0-9a-f]{64}$/i.test(primary.gguf?.sha256 || '')) {
-    $('edgesha').textContent = 'SHA-256: ' + primary.gguf.sha256;
+    $('edgesha').textContent = primary.gguf.sha256;
     $('edgecmd').textContent = primary.command || '';
-    $('edgeshadetails').hidden = false;
+    $('edgeverify').hidden = false;
   }
   $('edgesection').hidden = false;
 }
