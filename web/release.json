@@ -1,5 +1,5 @@
 {
-  "version": "2.1.0",
+  "version": "2.2.0",
   "defaultModel": "v2",
   "default": "q4",
   "revision": "fd3239199d81997c10beca8ba054db4c9b9ab14a",
@@ -98,5 +98,13 @@
   },
   "plan": {
     "hold": 0.45
+  },
+  "thread": {
+    "manifest": "./thread/thread.json",
+    "weights": "./thread/thread.bin",
+    "format": "franok-thread-v1",
+    "bytes": 3950600,
+    "sha256": "c424e8ba345f6de0a1b8929416003e5d29a867bc5c575747f6c010048f187157",
+    "parameters": 3568681
   }
 }

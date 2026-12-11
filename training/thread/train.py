@@ -61,10 +61,10 @@ class Encoder:
         return e.ids, e.offsets
 
 
-def example(row, enc, history=None):
+def example(row, enc, history=None, carry=None):
     history = row['history'] if history is None else history
     turns, labels_by_turn = [], []
-    cw = carry_words(row) if history is row['history'] else set()
+    cw = carry_words(row) if (history is row['history'] if carry is None else carry) else set()
     for t in history:
         ids, offs = enc(t['text'])
         turns.append(('user' if t['role'] == 'user' else 'assistant', ids))
@@ -248,10 +248,10 @@ def main():
     idf_map = {v: float(idf[v]) for v in range(M.VOCAB)}
     weight_vec = torch.tensor(np.clip(idf, 0.5, None), dtype=torch.float32, device=device)
 
-    def make(r, history=None, act=None):
-        e = example(r, enc, history)
+    def make(r, history=None, act=None, keep_carry=False):
+        e = example(r, enc, history, carry=True if keep_carry else None)
         e.update(act=M.ACTS.index(act or r['act']), lang=r['lang'], bow=reply_ids[r['id']], idf=idf_map)
-        if history is not None:
+        if history is not None and not keep_carry:
             e['carry'] = [-1.0 if c < 0 else 0.0 for c in e['carry']]
         return e
 
@@ -267,6 +267,39 @@ def main():
         o = rng.choice(others)
         if o['lang'] == r['lang']:
             train_items.append(make(r, history=o['history'] + [{'role': 'user', 'text': o['message']}, {'role': 'assistant', 'text': o['reply'][:700]}], act='new'))
+    # Short chats. Real conversations with Franok are one or two short exchanges, while most training windows carry
+    # long assistant turns. Half of the follow-ups also appear with only their last exchange and that reply cut to
+    # two sentences, kept only when a word the message refers back to survives the cut.
+    def cut(text):
+        return ' '.join(re.split(r'(?<=[.!?])\s+', text.strip())[:2])[:260]
+
+    def short(h):
+        return [dict(t, text=cut(t['text']) if t['role'] == 'assistant' else t['text']) for t in h[-2:]]
+
+    n_short = 0
+    for r in rows:
+        if held(r) or r['act'] not in M.ACTS or r['act'] in ('new', 'switch') or len(r['history']) < 2 or not reply_ids[r['id']]:
+            continue
+        if rng.random() < 0.5:
+            continue
+        e = make(r, history=short(r['history']), keep_carry=True)
+        if r['act'] in ('follow', 'deeper', 'simpler', 'correct') and not any(c > 0 for c in e['carry']):
+            continue
+        train_items.append(e)
+        n_short += 1
+    # Unrelated questions after a short chat: a self-contained question (a first message, or the teacher's standalone
+    # rewrite of a follow-up) placed after another conversation's last exchange starts a new topic.
+    pool = [r for r in rows if not held(r) and r['act'] in M.ACTS and reply_ids[r['id']] and (r.get('standalone') or not r['history'])]
+    hosts = [r for r in rows if r['history'] and not held(r)]
+    n_new = 0
+    for r in rng.sample(pool, min(len(pool), 16000)):
+        o = rng.choice(hosts)
+        if o['lang'] != r['lang'] or o['id'] == r['id']:
+            continue
+        h = short(o['history'] + [{'role': 'user', 'text': o['message']}, {'role': 'assistant', 'text': o['reply']}])
+        train_items.append(make(dict(r, message=r.get('standalone') or r['message']), history=h, act='new'))
+        n_new += 1
+    log(f'short-chat views {n_short}, unrelated new {n_new}')
     counts = np.bincount([e['act'] for e in train_items], minlength=len(M.ACTS))
     log('train acts ' + json.dumps(dict(zip(M.ACTS, counts.tolist()))) + f' val {len(val_items)}')
     act_weight = torch.tensor((counts.sum() / np.maximum(counts, 1) / len(M.ACTS)) ** 0.5, dtype=torch.float32, device=device)

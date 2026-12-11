@@ -14,7 +14,7 @@ import { buildPrompt } from '../session.mjs';
 import { calculate } from '../calculator.mjs';
 import { unknowable } from './premise.mjs';
 import { runPython } from './pyeval.mjs';
-import { plan as threadPlan, historyIds, relevance, REFER, dropLeadIn, reworkOf, reworkByHand, alreadySaid, changesTopic, textBias, mergeBias } from './converse.mjs';
+import { plan as threadPlan, historyIds, relevance, REFER, dropLeadIn, standsAlone, reworkOf, reworkByHand, alreadySaid, changesTopic, textBias, mergeBias, VERY } from './converse.mjs';
 
 export const KNOWLEDGE_FILES = ['countries', 'elements', 'space', 'works', 'facts', 'notes'];
 export const DIRECT = 0.9, GROUND = 0.6;
@@ -268,7 +268,9 @@ export async function understand({ text, turns, lang, tok, thread = null, readin
   // ("new topic: ...") reads alone; every other one is looked up by its words without the opening thanks or "ok".
   const previous = earlier.filter((t) => t.role === 'assistant').at(-1)?.text ?? '';
   const sure = (...acts) => course.confidence >= 0.5 && acts.includes(course.act);
-  const fresh = sure('new', 'switch') || changesTopic(text);
+  const fresh = changesTopic(text) || (standsAlone(text) && (sure('switch') || (course.act === 'new' && course.confidence >= VERY)));
+  // After a change of topic Thread's word bias still leans on the old topic's words, so it is left out.
+  if (fresh) Object.assign(course, { bias: [], heads: {}, minTokens: 0, topic: null });
   const kind = previous && !fresh ? reworkOf(text) ?? (sure('rewrite') ? 'rephrase' : null) : null;
   const asked = dropLeadIn(fresh ? text : course.standalone);
   return { seen, history, earlier, course, told, checks, previous, kind, fresh, asked };

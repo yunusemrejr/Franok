@@ -12,6 +12,10 @@ It decides how to answer before it writes the first word, and shows you the deci
 ![Franok answering a question, with its plan beside the reply](docs/assets/screen-chat.png)
 ![A chart Franok drew from the numbers in a message](docs/assets/screen-made.png)
 
+## Franok 2.2
+
+Version 2.2 keeps the 2.0 weights and adds Thread, a 3.57-million-parameter network that reads follow-ups and steers the reply. It works with Franok 0.8, Franok 2 and Franok 2 Logic in the browser and Ubuntu app. The app also handles topic changes, requests to rework a reply and repeated answers with or without Thread. On 152 graded turns in 64 held-out conversations, Thread lifts Franok 2 Logic from 88 to 96 and Franok 0.8 from 94 to 97, and leaves Franok 2 level (93 without it, 92 with it); follow-ups and requests for simpler answers gain most. See the [2.2.0 release notes](docs/releases/2.2.0.md) and the [Thread guide](docs/thread.md).
+
 ## Franok 2.1
 
 Version 2.1 keeps the 2.0 weights and adds a layer around them, shared by the browser and the Ubuntu app. Exact solvers, a small Python interpreter and fact tables answer what they can read in full, before the model loads. Explanations are grounded in built-in notes that the decoder steers the model to copy sentence by sentence. Questions about you that you never answered, and outcomes that have not happened yet, get a plain "I can't know that". Every reply is checked for loops, tautologies and dropped facts, and the margin says which path answered. On 180 held-out prompts, Franok 2 passes 123 with the layer and 37 without it. See the [2.1.0 release notes](docs/releases/2.1.0.md).

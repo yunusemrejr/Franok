@@ -42,3 +42,15 @@ assert.ok(alreadySaid('Volcanoes erupt lava and ash.', prev));
 assert.ok(!alreadySaid('Vaccines train the immune system.', prev));
 assert.deepEqual(mergeBias([[20, 1], [21, 2]], [[20, 1.5], [22, 0.5]]), [[21, 2], [20, 1.5], [22, 0.5]]);
 console.log('PASS converse');
+
+{
+  const { standsAlone } = await import('../web/mind/converse.mjs');
+  const cases = [
+    ['How many legs does a spider have?', true], ['What is the capital of Australia?', true], ['Bir üçgenin kaç kenarı vardır?', true],
+    ['What do soap and water do to them?', false], ['Sorry, I meant the animal, not sports equipment.', false],
+    ['Bye for now!', false], ['Sağ ol.', false], ['Onlar ne yer?', false], ['No, the other one.', false],
+    ['Okay, new topic: how does a bicycle stay upright?', true],
+  ];
+  for (const [text, want] of cases) if (standsAlone(text) !== want) { console.error('FAIL standsAlone', text, !want); process.exit(1); }
+  console.log('PASS standsAlone');
+}

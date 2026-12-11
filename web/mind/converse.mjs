@@ -10,10 +10,15 @@
 // Pure functions: the page and the evaluation call them with the same inputs.
 import { fold, words, STOP, contentWords, sentences } from './text.mjs';
 
+export { VERY };
 export const REFER = new Set(['follow', 'deeper', 'simpler', 'correct']);
 const SURE = 0.5;                         // an act below this probability keeps the default handling
+const VERY = 0.8;                         // a "new" reading this sure may drop the earlier turns
 const CARRY = 0.0;                        // a carry logit above this marks a token as referred to
 const BIAS_TOP = 64, BIAS_MAX = 2.2;      // tokens the bias lifts, and the lift of the strongest one
+// The word bias is off: on the dev conversations it added nothing (54 -> 55 of 90, within noise) and after a misread
+// topic change it pulls the old topic's words in. The words head still ranks retries (relevance()).
+const BIAS_ON = false;
 const LETTER = /\p{L}/u;
 const PRONOUN_EN = /\b(it|its|this|that|they|them|their|these|those)\b/i;
 const ASKS_MORE = /\b(why|how|explain|describe|tell me about|what is the difference|compare|neden|niçin|nasıl|açıkla|anlat|farkı)\b/iu;
@@ -31,6 +36,16 @@ const SEP = String.raw`(?:\s*[,.!;:]+|\s+[-–—])`;
 const SWITCHES = new RegExp(String.raw`^\s*(?:${THANKS}${SEP}\s*)?${TURN}${SEP}`, 'iu');
 // "New topic: ...", "Tamam, başka bir soru: ...": the message says itself that it leaves the conversation so far.
 export const changesTopic = (text) => SWITCHES.test(String(text ?? ''));
+// A message may leave the conversation only when it names something of its own and nothing in it points back:
+// "What do soap and water do to them?" and "Sorry, I meant the animal" stay with the earlier turns whatever Thread reads.
+const BACK = new RegExp(at(String.raw`it|its|they|them|their|theirs|these|those|there|he|she|him|her|his|same|o|onu|onun|ona|onlar|onları|onların|onlara|bunu|bunun|buna|bunlar|bunları|şunu|orada|oraya|oradan|aynı`), 'iu');
+const CORRECTS = new RegExp(String.raw`^\s*(?:no|nope|sorry|actually|wait|hayır|yok|pardon|aslında)(?![\p{L}\p{N}])|` + at(String.raw`i meant|i mean|i was asking|not the|demek istedim|kastettim|kastetmiştim|onu demedim|yanlış anladın|yanlış anlaşıldı`), 'iu');
+const FAREWELL = new RegExp(at(String.raw`bye|goodbye|see you|good night|take care|talk later|görüşürüz|hoşça kal|iyi geceler|iyi günler|kendine iyi bak`), 'iu');
+const ONLY_THANKS = new RegExp(String.raw`^\s*(?:${THANKS})[\s,.!?]*$`, 'iu');
+export function standsAlone(text) {
+  const plain = dropLeadIn(String(text ?? ''));
+  return contentWords(plain).length >= 2 && !BACK.test(plain) && !CORRECTS.test(String(text ?? '')) && !FAREWELL.test(plain) && !ONLY_THANKS.test(plain);
+}
 export function dropLeadIn(text) {
   const original = String(text ?? '');
   let rest = original;
@@ -203,7 +218,9 @@ export function plan({ read, history, text, lang, tok, config, bowBias, reading 
   const act = read.top, confidence = read.probs[config.ACTS.indexOf(act)];
   // Evaluation only: parts of the plan left out to measure what each one adds (eval/converse/run.mjs --ablate).
   const off = new Set(config.ABLATE || []);
-  const sure = confidence >= SURE;
+  // follow, deeper, simpler and correct all lean on the earlier turns, so together they make a reading sure.
+  const group = REFER.has(act) ? config.ACTS.reduce((sum, name, i) => sum + (REFER.has(name) ? read.probs[i] : 0), 0) : confidence;
+  const sure = group >= SURE;
   const phrases = history.length ? carried(tok, history, read, config) : [];
   // An unsure reading changes nothing about context or referents: the reply is made as without Thread.
   const refers = sure && REFER.has(act);
@@ -218,9 +235,11 @@ export function plan({ read, history, text, lang, tok, config, bowBias, reading 
     minTokens = 32;
   }
   if (asked.length === 'brief') minTokens = 0;
-  const keep = !sure || off.has('context') ? null : ['new', 'switch', 'rewrite'].includes(act) ? 0 : 2;
+  // Only a sure change of topic drops the earlier turns: a follow-up misread as new must keep its context.
+  const leaves = act === 'rewrite' || (standsAlone(text) && (act === 'switch' || (act === 'new' && confidence >= VERY)));
+  const keep = !sure || off.has('context') ? null : leaves ? 0 : act === 'new' ? null : 2;
   const boost = topic ? tok.encode(' ' + topic).filter((id) => LETTER.test(tok.decode([id]))).slice(0, 6) : [];
-  const bias = act === 'social' || off.has('bias') ? [] : vocabularyBias(tok, read, bowBias, { boost });
+  const bias = act === 'social' || off.has('bias') || !BIAS_ON ? [] : vocabularyBias(tok, read, bowBias, { boost });
   if (off.has('length')) { delete heads.length; minTokens = 0; }
-  return { act, confidence, topic, standalone: standalone(text, topic, lang), keep, heads, bias, minTokens };
+  return { act, confidence: sure ? Math.max(confidence, group) : confidence, topic, standalone: standalone(text, topic, lang), keep, heads, bias, minTokens };
 }
