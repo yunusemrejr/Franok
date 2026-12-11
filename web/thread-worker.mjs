@@ -17,19 +17,23 @@ async function load({ manifest, weights }) {
   const digest = [...new Uint8Array(await crypto.subtle.digest('SHA-256', bytes))].map((b) => b.toString(16).padStart(2, '0')).join('');
   if (typeof spec.sha256 === 'string' && digest !== spec.sha256) throw Error('Thread weights failed their checksum.');
   thread = createThread(spec, bytes);
-  return { config: thread.config, bowBias: Float32Array.from(thread.bowBias) };
+  return { config: thread.config };
 }
 
 self.onmessage = async ({ data }) => {
   try {
     if (data?.type === 'load') {
       loading ??= load(data);
-      const ready = await loading;
-      self.postMessage({ type: 'ready', ...ready });
+      const { config } = await loading;
+      const bowBias = Float32Array.from(thread.bowBias);
+      self.postMessage({ type: 'ready', config, bowBias }, [bowBias.buffer]);
     } else if (data?.type === 'read') {
       if (!thread) throw Error('Thread is not loaded.');
       const r = thread.read({ history: data.history, message: data.message });
-      self.postMessage({ type: 'read', id: data.id, read: { top: r.top, probs: Float32Array.from(r.probs), carry: Float32Array.from(r.carry), bow: Float32Array.from(r.bow) } });
+      const probs = Float32Array.from(r.probs);
+      const carry = Float32Array.from(r.carry);
+      const bow = Float32Array.from(r.bow);
+      self.postMessage({ type: 'read', id: data.id, read: { top: r.top, probs, carry, bow } }, [probs.buffer, carry.buffer, bow.buffer]);
     } else throw Error('Unknown Thread request.');
   } catch (error) {
     if (data?.type === 'load') loading = null;

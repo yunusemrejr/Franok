@@ -108,8 +108,13 @@ body.menu #sidebar { visibility: visible; transform: translateX(0); }
 .body .figure { font: 700 2.5rem/1.1 var(--read); }
 .body .figure-source { color: var(--ink-soft); font: 13px var(--ui); }
 .echo-pointer { padding: .02em .18em; margin: 0 -.18em; border: 0; border-radius: .5em .3em .6em .35em; background: color-mix(in oklch,var(--azure) 55%,transparent); color: inherit; font: inherit; box-decoration-break: clone; }
-.source,.message .made,.message .slot { grid-column: 2; }
+.source,.message .made,.message .slot,.edge-actions { grid-column: 2; }
 .source { justify-self: start; border: 0; background: none; text-decoration: underline; }
+.edge-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: -4px; }
+.edge-actions button { min-height: 36px; padding: 6px 12px; border: 1px solid color-mix(in oklch, var(--ink) 18%, transparent); border-radius: var(--pour-s); background: var(--wash); color: var(--ink); font: 600 13px/1.25 var(--ui); text-align: left; transition: background-color var(--t) var(--ease), border-color var(--t) var(--ease); }
+.edge-actions button:hover:enabled { background: var(--wash-deep); border-color: color-mix(in oklch, var(--ink) 32%, transparent); }
+.edge-actions button.edge-get { background: var(--paper); color: var(--ink-soft); }
+.edge-actions button.edge-get:hover:enabled { background: var(--wash); color: var(--ink); }
 .plan summary { display: grid; gap: 4px; cursor: pointer; list-style: none; }
 .plan summary::-webkit-details-marker { display: none; }
 .plan summary > .blot { width: 132px; height: auto; }
@@ -226,7 +231,9 @@ input[type='range']::-moz-range-thumb { inline-size: 1.7rem; block-size: 1.7rem;
   .message.user .margin { display: none; }
   .message.assistant .body { grid-row: 1; }
   .message.assistant .margin { grid-row: 2; }
-  .message .made,.message .slot,.source { grid-column: 1; }
+  .message .made,.message .slot,.source,.edge-actions { grid-column: 1; }
+  .edge-actions { margin-top: 4px; gap: 6px; }
+  .edge-actions button { max-width: 100%; font-size: 12.5px; }
   .body .figure { font-size: 1.8rem; }
   .plan summary { grid-template-columns: 36px minmax(0,1fr); align-items: center; column-gap: 8px; }
   .plan summary > .blot { grid-row: 1 / 3; width: 36px; }

@@ -3,6 +3,7 @@
 const FORMATS = new Set(['franok-echo-v1', 'franok-echo-v2', 'franok-echo-v3', 'franok-echo-v4']);
 const BITS = { q4: 4, q8: 8, f16: 32, f32: 32 };
 const HALF = new Float32Array(65536);
+const LITTLE_ENDIAN = new Uint8Array(new Uint16Array([1]).buffer)[0] === 1;
 for (let i = 0; i < HALF.length; i++) {
   const sign = i & 0x8000 ? -1 : 1, exp = (i >>> 10) & 31, frac = i & 1023;
   HALF[i] = exp === 31 ? (frac ? NaN : sign * Infinity) : exp === 0 ? sign * frac * 2 ** -24 : sign * (1 + frac / 1024) * 2 ** (exp - 15);
@@ -181,9 +182,15 @@ class Engine {
     else for (const [name, dest] of this.widened) {
       const t = manifest.tensors[name];
       if (t.type !== 'f16') { this.u8.set(source.subarray(t.offset, t.offset + t.bytes), dest); continue; }
-      const n = t.bytes / 2, input = new DataView(source.buffer, source.byteOffset + t.offset, t.bytes);
+      const n = t.bytes / 2, byteOffset = source.byteOffset + t.offset;
       const out = new Float32Array(w.memory.buffer, dest, n);
-      for (let i = 0; i < n; i++) out[i] = HALF[input.getUint16(i * 2, true)];
+      if (LITTLE_ENDIAN && (byteOffset & 1) === 0) {
+        const input = new Uint16Array(source.buffer, byteOffset, n);
+        for (let i = 0; i < n; i++) out[i] = HALF[input[i]];
+      } else {
+        const input = new DataView(source.buffer, byteOffset, t.bytes);
+        for (let i = 0; i < n; i++) out[i] = HALF[input.getUint16(i * 2, true)];
+      }
     }
     this.bindTensors(manifest, base);
     const end = w.setup(align(endWeights, 64)) >>> 0;
@@ -606,18 +613,24 @@ async function startHelpers(engine, module, memory, count) {
 export async function createEngine(wasm, manifest, bytes, options = {}) {
   const wanted = Math.min(8, Math.floor(options.threads ?? 1));
   const shared = typeof SharedArrayBuffer !== 'undefined' && globalThis.crossOriginIsolated !== false;
+  let threadFallback = null;
   if (wanted > 1 && options.threaded && shared) {
+    let threadedEngine = null;
     try {
       const memory = sharedMemory();
       const module = await WebAssembly.compile(options.threaded);
       const instance = await WebAssembly.instantiate(module, { env: { memory } });
-      const engine = new Engine(instance, memory, manifest, bytes, options);
-      await startHelpers(engine, module, memory, wanted - 1);
-      return engine;
-    } catch {
+      threadedEngine = new Engine(instance, memory, manifest, bytes, options);
+      await startHelpers(threadedEngine, module, memory, wanted - 1);
+      return threadedEngine;
+    } catch (err) {
+      threadedEngine?.dispose?.();
       // No shared memory or no compute thread: the single-thread runtime below serves the same results.
+      threadFallback = err?.message || 'unavailable';
     }
   }
   const { instance } = await WebAssembly.instantiate(wasm);
-  return new Engine(instance, null, manifest, bytes, options);
+  const engine = new Engine(instance, null, manifest, bytes, options);
+  if (threadFallback) engine.info.threadFallback = threadFallback;
+  return engine;
 }

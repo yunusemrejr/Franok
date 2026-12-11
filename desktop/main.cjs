@@ -3,8 +3,7 @@ const path = require('node:path'),
   fs = require('node:fs'),
   fsp = fs.promises;
 const { createHash, randomUUID } = require('node:crypto');
-const { execFile } = require('node:child_process');
-const os = require('node:os');
+const { Franok1Runtime } = require('./franok1_runtime.cjs');
 const { Readable } = require('node:stream');
 const { pathToFileURL } = require('node:url');
 const root = path.resolve(__dirname, '..'),
@@ -21,86 +20,19 @@ function parseWeightRoute(name) {
   return null;
 }
 
-function findLocalFranok1() {
-  const home = os.homedir();
-  const ggufName = 'Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf';
-  const ggufCandidates = [
-    path.join(root, 'work', 'franok1', 'out', ggufName),
-    ...(app ? [path.join(app.getPath('userData'), 'weights', ggufName)] : []),
-  ];
-  const gguf = ggufCandidates.find((p) => fs.existsSync(p)) || null;
-  const cliCandidates = [
-    process.env.FRANOK1_LLAMA_CLI,
-    path.join(home, '.local', 'lib', 'franok1', 'llama-cli'),
-    '/tmp/llama.cpp/build/bin/llama-cli',
-    '/usr/local/bin/llama-cli',
-    '/usr/bin/llama-cli',
-  ].filter(Boolean);
-  const cli = cliCandidates.find((p) => fs.existsSync(p)) || null;
-  return { gguf, cli, available: Boolean(gguf && cli) };
-}
-
-function cleanLlamaOutput(raw) {
-  let text = String(raw || '');
-  const marker = '<|assistant|>';
-  const idx = text.lastIndexOf(marker);
-  if (idx >= 0) text = text.slice(idx + marker.length);
-  for (const stop of ['\n[ Prompt:', '\nExiting...']) {
-    const cut = text.indexOf(stop);
-    if (cut >= 0) text = text.slice(0, cut);
-  }
-  text = text.trim();
-  if (text.endsWith('<|end|>')) text = text.slice(0, -'<|end|>'.length).trimEnd();
-  return text;
-}
-
-function runLocalFranok1(turns, maxTokens = 128, temp = 0.6) {
-  const { gguf, cli, available } = findLocalFranok1();
-  if (!available) return Promise.reject(Error('Local Franok-1 GGUF or llama-cli not found.'));
-  let prompt = '<|bos|>';
-  for (const t of Array.isArray(turns) ? turns.slice(-8) : []) {
-    if (!t || typeof t.text !== 'string' || !t.text.trim()) continue;
-    prompt += (t.role === 'assistant' ? '<|assistant|>' : '<|user|>') + t.text.trim() + '<|end|>';
-  }
-  prompt += '<|assistant|>';
-  const env = { ...process.env };
-  const cliDir = path.dirname(cli);
-  env.LD_LIBRARY_PATH = env.LD_LIBRARY_PATH ? `${cliDir}:${env.LD_LIBRARY_PATH}` : cliDir;
-  const started = Date.now();
-  const nTok = Math.max(8, Math.min(512, Number(maxTokens) || 128));
-  const temperature = Math.max(0, Math.min(1.5, Number.isFinite(Number(temp)) ? Number(temp) : 0.6));
-  return new Promise((resolve, reject) => {
-    execFile(
-      cli,
-      [
-        '-ngl', '0', '-t', '6', '-m', gguf, '-c', '16384', '-ctk', 'q8_0', '-ctv', 'q8_0',
-        '-n', String(nTok), '-p', prompt, '--temp', String(temperature),
-        '--no-display-prompt', '--simple-io', '--special', '--color', 'off', '-st',
-      ],
-      { env, timeout: 120000, maxBuffer: 4 * 1024 * 1024 },
-      (err, stdout, stderr) => {
-        if (err) return reject(Error((stderr || err.message || 'llama-cli failed').slice(-800)));
-        const elapsedMs = Date.now() - started;
-        const m = /Generation:\s*([0-9.]+)\s*t\/s/.exec(stdout + '\n' + stderr);
-        resolve({
-          text: cleanLlamaOutput(stdout),
-          tokensPerSecond: m ? Number(m[1]) : null,
-          elapsedMs,
-        });
-      },
-    );
-  });
-}
+const franok1 = new Franok1Runtime(() => (app ? path.join(app.getPath('userData'), 'weights') : null));
 
 function rewriteRelease(raw) {
   const build = structuredClone(raw || {});
   build.native = true;
-  const local1 = findLocalFranok1();
+  const local1 = franok1.status();
   build.localEdge = {
     id: 'franok-1-255m',
     name: 'Franok-1 255M',
     role: 'Local GGUF · 16K ctx',
     available: local1.available,
+    streaming: true,
+    backend: local1.backend,
   };
   const models = build.models && typeof build.models === 'object' && !Array.isArray(build.models) ? build.models : null;
   if (models && Object.keys(models).length) {
@@ -362,6 +294,7 @@ async function weights(modelId, format) {
   });
 }
 if (app && protocol) {
+  app.on('before-quit', () => franok1.shutdown());
   if (!app.requestSingleInstanceLock()) {
     app.quit();
   } else {
@@ -373,10 +306,21 @@ if (app && protocol) {
           const u = new URL(req.url),
             name = decodeURIComponent(u.pathname.slice(1));
           if (u.hostname !== 'app') return new Response('Missing', { status: 404 });
-          if (name === 'api/franok1' && req.method === 'POST') {
-            const body = await req.json().catch(() => ({}));
-            const result = await runLocalFranok1(body.turns, body.maxTokens, body.temperature);
-            return Response.json(result);
+          if (name === 'api/franok1' || name.startsWith('api/franok1/')) {
+            try {
+              if (name === 'api/franok1/status' && req.method === 'GET') return Response.json(franok1.status());
+              if (name === 'api/franok1/warmup' && req.method === 'POST') return Response.json(await franok1.warmup());
+              if ((name === 'api/franok1' || name === 'api/franok1/stream') && req.method === 'POST') {
+                const body = await req.json().catch(() => null);
+                if (!body || typeof body !== 'object' || !Array.isArray(body.turns)) return Response.json({ error: 'Invalid request body' }, { status: 400 });
+                if (!franok1.status().available) return Response.json({ error: 'Local Franok-1 model or runtime unavailable' }, { status: 503 });
+                if (name.endsWith('/stream')) return franok1.streamCompletion(body.turns, body, req.signal);
+                return Response.json(await franok1.complete(body.turns, body, req.signal));
+              }
+              return Response.json({ error: 'Unknown Franok-1 route' }, { status: 404 });
+            } catch (e) {
+              return Response.json({ error: e.name === 'AbortError' ? 'Request aborted' : 'Local Franok-1 runtime unavailable' }, { status: e.name === 'AbortError' ? 400 : 503 });
+            }
           }
           if (req.method !== 'GET') return new Response('Missing', { status: 404 });
           if (name === 'release.json') return Response.json(rewriteRelease(release()));
@@ -405,5 +349,7 @@ if (app && protocol) {
     app.on('window-all-closed', () => app.quit());
   }
 }
+
+process.on('exit', () => franok1.shutdown());
 
 module.exports = { parseWeightRoute, rewriteRelease, resolveAsset, resolveManifestPath };

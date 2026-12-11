@@ -284,11 +284,11 @@ static void quantize_vector(const float *src, u32 K, u32 fmt, u32 v) {
                                         wasm_i32x4_extadd_pairwise_i16x8(wasm_i16x8_extadd_pairwise_i8x16(up)));
             wasm_v128_store(corr + 4 * g, wasm_i32x4_neg(wasm_i32x4_shl(sum, 3)));
         } else {
-            v128_t zero = wasm_i8x16_splat(0);
-            wasm_v128_store(pos + 32 * g, wasm_i8x16_max(lo, zero));
-            wasm_v128_store(pos + 32 * g + 16, wasm_i8x16_max(up, zero));
-            wasm_v128_store(neg + 32 * g, wasm_i8x16_max(wasm_i8x16_neg(lo), zero));
-            wasm_v128_store(neg + 32 * g + 16, wasm_i8x16_max(wasm_i8x16_neg(up), zero));
+            /* Store |a| in [0, 127] and its sign mask (0x00 or 0xff) so dot_q8 needs 2 DOT16s instead of 4. */
+            wasm_v128_store(pos + 32 * g, wasm_i8x16_abs(lo));
+            wasm_v128_store(pos + 32 * g + 16, wasm_i8x16_abs(up));
+            wasm_v128_store(neg + 32 * g, wasm_i8x16_shr(lo, 7));
+            wasm_v128_store(neg + 32 * g + 16, wasm_i8x16_shr(up, 7));
         }
 #else
         (void)fmt;
@@ -335,9 +335,10 @@ INLINE v128_t dot_q4(Wg w, u32 v, u32 g) {
     return wasm_i32x4_add(wasm_i32x4_extadd_pairwise_i16x8(pairs), wasm_v128_load(a_corr + 4 * ((u64)v * ags + g)));
 }
 INLINE v128_t dot_q8(Wg w, u32 v, u32 g) {
-    const i8 *pa = a_pos + (u64)v * kstride + 32 * g, *na = a_neg + (u64)v * kstride + 32 * g;
-    v128_t lo = wasm_i16x8_sub(DOT16(w.a, wasm_v128_load(pa)), DOT16(w.a, wasm_v128_load(na)));
-    v128_t hi = wasm_i16x8_sub(DOT16(w.b, wasm_v128_load(pa + 16)), DOT16(w.b, wasm_v128_load(na + 16)));
+    const i8 *aa = a_pos + (u64)v * kstride + 32 * g, *sg = a_neg + (u64)v * kstride + 32 * g;
+    v128_t s0 = wasm_v128_load(sg), s1 = wasm_v128_load(sg + 16);
+    v128_t lo = DOT16(wasm_i8x16_sub_sat(wasm_v128_xor(w.a, s0), s0), wasm_v128_load(aa));
+    v128_t hi = DOT16(wasm_i8x16_sub_sat(wasm_v128_xor(w.b, s1), s1), wasm_v128_load(aa + 16));
     return wasm_i32x4_add(wasm_i32x4_extadd_pairwise_i16x8(lo), wasm_i32x4_extadd_pairwise_i16x8(hi));
 }
 #else

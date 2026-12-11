@@ -18,12 +18,15 @@ const files = {
   './franok-relaxed.wasm': fs.readFileSync(path.join(root, 'web/franok-relaxed.wasm')),
 };
 const events = [];
-let wake;
+const fetchLog = [];
+let wake, lastTransfer = [];
 globalThis.location = { href: 'http://localhost/' };
-globalThis.postMessage = (message) => (events.push(message), wake?.());
+globalThis.postMessage = (message, transfer = []) => (events.push(message), (lastTransfer = transfer), wake?.());
 globalThis.onmessage = null;
 globalThis.fetch = async (url) => {
-  const body = files['./' + new URL(url, location.href).pathname.slice(1)];
+  const key = './' + new URL(url, location.href).pathname.slice(1);
+  fetchLog.push(key);
+  const body = files[key];
   if (!body) return { ok: false, status: 404 };
   const bytes = new Uint8Array(typeof body === 'string' ? Buffer.from(body) : body);
   return {
@@ -93,6 +96,7 @@ assert(['stop', 'end'].includes(halted.hit.reason) && halted.hit.generated < 400
 const dTokens = [...prompt, ...halted.seen.filter((e) => e.type === 'token').map((t) => t.id), ...(halted.hit.reason === 'end' ? [2] : [])];
 const { hit: snap } = await send({ type: 'snapshot', session: 'd' }, 'snapshot');
 assert(snap.bytes instanceof ArrayBuffer);
+assert(lastTransfer.includes(snap.bytes), 'snapshot transfers ArrayBuffer zero-copy');
 assert.equal(snap.position, dTokens.length);
 const { hit: restored } = await send({ type: 'restore', session: 'e', bytes: snap.bytes.slice(0) }, 'restored');
 assert.equal(restored.position, snap.position);
@@ -159,5 +163,28 @@ assert.equal(changed.hit.prefilled, oldTurn.length);
 assert.deepEqual(planOf(changed), planOf(freshForced));
 assert.deepEqual(replyOf(changed), replyOf(freshForced));
 await assert.rejects(ask('bad-force', oldTurn, { force: { length: 4 } }), /Invalid forced Plan class/);
-console.log('worker protocol ok: Plan, hold, continue, force, Sense, sessions, stop, snapshot, predict, trace');
+
+// Verify overlapped weight fetch (matching asset.sha256), reload disposal, and mismatch fallback.
+const q4Manifest = JSON.parse(files['./model-q4.json'].toString());
+files['./release.json'] = JSON.stringify({
+  default: 'q4',
+  native: true,
+  defaultModel: 'm1',
+  models: {
+    m1: { name: 'M1', default: 'q4', formats: { q4: { manifest: './model-q4.json', url: './model.q4', bytes: q4Manifest.bytes, sha256: q4Manifest.sha256 } } },
+    m2: { name: 'M2', default: 'q4', formats: { q4: { manifest: './model-q4.json', url: './model.q4', bytes: q4Manifest.bytes, sha256: '0'.repeat(64) } } },
+  },
+});
+fetchLog.length = 0;
+const { hit: overlapReady } = await send({ type: 'load', model: 'm1', format: 'q4' }, 'ready');
+assert.equal(overlapReady.model, 'm1');
+assert.equal(fetchLog.filter((u) => u === './model.q4').length, 1, 'matching asset.sha256 downloads weights once (overlapped)');
+fetchLog.length = 0;
+const { hit: fallbackReady } = await send({ type: 'load', model: 'm2', format: 'q4' }, 'ready');
+assert.equal(fallbackReady.model, 'm2');
+assert(fetchLog.filter((u) => u === './model.q4').length >= 1, 'mismatched asset.sha256 falls back cleanly to manifest.sha256');
+const afterReload = await ask('reloaded', prompt);
+assert.equal(afterReload.hit.prefilled, prompt.length);
+
+console.log('worker protocol ok: Plan, hold, continue, force, Sense, sessions, stop, snapshot, predict, trace, overlap-reload');
 process.exit(0);
