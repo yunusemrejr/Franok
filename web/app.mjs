@@ -134,7 +134,7 @@ function renderSwitcher() {
       role.textContent = 'Edge GGUF ↗';
       b.append(name, role);
       b.onclick = () => {
-        show('get');
+        document.querySelector('.rail [data-view="get"]')?.click();
         requestAnimationFrame(() => $('edgesection')?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
       };
       modelBox.append(b);
