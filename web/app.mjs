@@ -41,6 +41,7 @@ let activeEdge = Boolean(defaultEdgeId && (!savedModel || savedModel === default
 let activeLocalEdge = Boolean(activeEdge && release.localEdge?.available);
 let localEdgeWarm = 'idle', localEdgeWarmPromise = null;
 let activeAsset, modelKey, firstRun;
+let franok1Client = null, franok1Ready = false;
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 const dates = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const sizeLabel = (bytes) => Number.isFinite(bytes) && bytes > 0 ? number.format(bytes / 1e6) + ' MB' : '';
@@ -94,18 +95,23 @@ function syncModelInfo() {
   const defaultSize = sizeLabel(activeAsset?.bytes);
   firstRun = activeLocalEdge
     ? 'Runs locally via llama.cpp (Q4_K_M GGUF, 16K context).'
+    : activeEdge && defaultEdge?.webgpu
+      ? 'One ' + sizeLabel(defaultEdge.webgpu.bytes) + ' WebGPU download before your first reply (cached in browser).'
     : activeEdge
       ? 'Runs locally in the Franok desktop app or llama.cpp. Pick Franok 2 in the dropdown for in-browser chat.'
       : release.native
         ? 'Weights stay on this computer.'
         : defaultSize ? 'One ' + defaultSize + ' download before your first reply.' : 'Download the model once; replies run locally.';
   const badge = $('loaded-model');
-  const isReady = activeLocalEdge || (!activeEdge && ready);
+  const isReady = activeLocalEdge || (activeEdge && franok1Ready) || (!activeEdge && ready);
   if (activeLocalEdge) {
     badge.textContent = localEdgeWarm === 'server' ? 'Ready · llama-server' : 'Ready · local GGUF';
     badge.title = localEdgeWarm === 'server'
       ? 'Franok-1 255M warm in llama-server (16K context)'
       : 'Franok-1 255M local GGUF via llama.cpp (16K context)';
+  } else if (activeEdge && defaultEdge?.webgpu) {
+    badge.textContent = franok1Ready ? 'Loaded · ' + defaultEdge.name + ' · WebGPU' : 'WebGPU · ' + sizeLabel(defaultEdge.webgpu.bytes);
+    badge.title = defaultEdge.name + ' · WebGPU';
   } else if (activeEdge) {
     badge.textContent = 'Desktop / llama.cpp · ' + (sizeLabel(defaultEdge?.gguf?.bytes) || 'GGUF');
     badge.title = loadedLabel();
@@ -136,7 +142,7 @@ function renderSwitcher() {
   if (defaultEdge) {
     allOptions.push({
       id: defaultEdge.id,
-      label: defaultEdge.name + (release.localEdge?.available ? ' (Default · Local)' : ' (Default · GGUF)'),
+      label: defaultEdge.name + (release.localEdge?.available ? ' (Default · Local)' : defaultEdge.webgpu ? ' (Default · WebGPU)' : ' (Default · GGUF)'),
     });
   }
   for (const m of models) {
@@ -180,6 +186,7 @@ function renderSwitcher() {
 function applyBrowserModel(nextModelId, nextFormat) {
   const wasEdge = activeEdge;
   activeEdge = false;
+  if (wasEdge) { franok1Client?.dispose(); franok1Client = null; franok1Ready = false; }
   const resolved = resolveModel(release, nextModelId);
   const fmt = weightFormat(release, resolved.id, nextFormat);
   if (!wasEdge && resolved.id === activeModel.id && fmt === activeFormat) return false;
@@ -222,7 +229,7 @@ async function switchSelection(nextModelId, nextFormat) {
     if (activeLocalEdge) warmupLocalEdge();
     status(current, activeLocalEdge
       ? defaultEdge.name + ' ready on this device (llama.cpp).'
-      : defaultEdge.name + ' selected. Runs in local Franok app or llama.cpp — pick Franok 2 in the dropdown for in-browser chat.');
+      : defaultEdge.webgpu ? defaultEdge.name + ' selected for WebGPU.' : defaultEdge.name + ' selected for local use.');
     return;
   }
   if (!applyBrowserModel(nextModelId, nextFormat)) return;
@@ -582,7 +589,10 @@ function paint() {
   $('messages').replaceChildren(rows); $('stream').scrollTop = empty ? 0 : $('stream').scrollHeight;
   $('find').disabled = empty;
   if (view === 'chat') $('viewname').textContent = title(current);
-  status(current, job?.session === current ? job.status : !activeEdge && ready ? loadedLabel() + ' ready on this device.' : firstRun);
+  status(current, job?.session === current ? job.status
+    : activeEdge && !activeLocalEdge && franok1Ready && defaultEdge ? defaultEdge.name + ' ready on WebGPU.'
+    : !activeEdge && ready ? loadedLabel() + ' ready on this device.'
+    : firstRun);
   readout(current); flags(); history(); strip();
 }
 function discardWorker(error) {
@@ -628,6 +638,7 @@ function stop() {
   if (job?.session !== current || !job.generating || job.finishing) return;
   job.stopped = true; flags(); status(current, 'Stopping…');
   if (job.abort) job.abort.abort();
+  if (job.franok1) job.franok1.stop();
   if (pending?.expected === 'done') worker?.postMessage({ type: 'stop' });
 }
 function promptMap(ids, turns) {
@@ -844,6 +855,106 @@ async function generateLocalEdge(session, answer, transcript, config, run) {
     update();
   }
 }
+async function generateWebGpuEdge(session, answer, transcript, config, run) {
+  const dropClient = () => {
+    const c = franok1Client;
+    franok1Client = null;
+    franok1Ready = false;
+    try { c?.dispose?.(); } catch {}
+    syncModelInfo();
+  };
+  if (!franok1Client) {
+    const { createFranok1Client } = await import('./franok1-worker.mjs');
+    const transport = createFranok1Client();
+    const request = (type, payload, onEvent) => new Promise((resolve, reject) => {
+      let settled = false;
+      const fail = (err) => {
+        if (settled) return;
+        settled = true;
+        if (err?.code === 'device-lost' || type === 'load') dropClient();
+        reject(err);
+      };
+      transport.onmessage = ({ data }) => {
+        if (data.type === 'error') {
+          const error = Error(data.message || 'WebGPU inference failed.');
+          error.code = data.code;
+          fail(error);
+        } else if (data.type === (type === 'load' ? 'ready' : 'done')) {
+          if (settled) return;
+          settled = true;
+          onEvent?.(data);
+          resolve(data);
+        } else onEvent?.(data);
+      };
+      transport.onerror = (event) => {
+        dropClient();
+        fail(Error(event?.message || 'WebGPU worker failed.'));
+      };
+      transport.postMessage({ type, ...payload });
+    });
+    franok1Client = {
+      load: (payload, progress) => request('load', payload, progress),
+      generate: (payload, event) => request('generate', payload, event),
+      stop: () => transport.postMessage({ type: 'stop' }),
+      dispose: () => transport.terminate(),
+    };
+  }
+  try {
+    if (!franok1Ready) {
+      const gpu = defaultEdge.webgpu;
+      await franok1Client.load({ manifestUrl: gpu.manifest, tokenizerUrl: gpu.tokenizer, baseUrl: gpu.baseUrl }, (d) => {
+        if (d.type === 'download') { resting.pour(d.pct / 100); status(session, 'Downloading Franok-1 WebGPU · ' + d.pct + '%'); }
+      });
+      franok1Ready = true; resting.pour(null); syncModelInfo();
+    }
+  } catch (err) {
+    resting.pour(null);
+    dropClient();
+    if (err?.code !== 'no-webgpu') throw err;
+    answer.text = 'WebGPU is not available in this browser for Franok-1-255M-L3-A215M-MTP-Instruct. Use Chrome/Edge/Safari with WebGPU, run locally in the Franok desktop app / llama.cpp, or switch below to Franok 2 (WASM).';
+    answer.route = 'edge-info';
+    status(session, 'WebGPU unavailable — switch to Franok 2 (WASM) below.');
+    return;
+  }
+  let frame = 0, painted = 0, count = 0, began = 0, position = 0, nextReadout = 0;
+  const update = () => {
+    frame = 0;
+    if (session !== current) return;
+    const stream = $('stream'), follow = stream.scrollHeight - stream.scrollTop - stream.clientHeight < 100;
+    const body = $('messages').lastElementChild?.querySelector('.body');
+    answer.fresh = painted; painted = answer.text.length;
+    if (body) writeBody(body, answer, true);
+    if (follow) stream.scrollTop = stream.scrollHeight;
+    readout(session);
+  };
+  run.generating = true; run.franok1 = franok1Client; flags();
+  try {
+    await franok1Client.generate({ session: session.id, turns: transcript.map(t => ({ role: t.role, text: t.text })), maxTokens: config.maxNew || 160, temperature: config.temperature ?? 0.6, topP: config.topP ?? 0.9 }, (d) => {
+      if (d.type === 'prefill') {
+        position = (Number.isFinite(d.reused) ? d.reused : 0) + (Number.isFinite(d.done) ? d.done : 0);
+        if (!run.stopped) status(session, 'Reading prompt · ' + d.done + ' / ' + d.total);
+      }
+      if (d.type === 'token') {
+        const now = performance.now(); if (!count) began = now; count++;
+        answer.text += d.text || '';
+        if (now >= nextReadout) {
+          const speed = count > 1 && now > began ? (count - 1) * 1000 / (now - began) : undefined;
+          session.memory = { model: modelKey, position: position + count, speed };
+          if (!run.stopped) status(session, Number.isFinite(speed) ? 'Franok-1 255M (WebGPU) · ' + number.format(speed) + ' tok/s' : 'Writing with Franok-1 255M (WebGPU)…');
+          nextReadout = now + 120;
+        }
+        if (!frame) frame = requestAnimationFrame(update);
+      }
+      if (d.type === 'done') {
+        answer.route = 'webgpu';
+        const ttft = Number.isFinite(d.ttftMs) ? ' · ' + Math.round(d.ttftMs) + ' ms TTFT' : '';
+        const spd = Number.isFinite(d.tokensPerSecond) ? ' · ' + number.format(d.tokensPerSecond) + ' tok/s' : '';
+        session.memory = { model: modelKey, speed: Number.isFinite(d.tokensPerSecond) ? d.tokensPerSecond : undefined, position: d.position, note: 'WebGPU' + ttft };
+        status(session, d.reason === 'stop' || run.stopped ? 'Generation stopped.' : 'Franok-1 255M (WebGPU)' + spd + ttft);
+      }
+    });
+  } finally { if (frame) cancelAnimationFrame(frame); delete answer.fresh; update(); }
+}
 async function generate(session, answer, config) {
   const run = job = { session, status: 'Preparing your message…' };
   flags(); status(session, run.status);
@@ -869,6 +980,10 @@ async function generate(session, answer, config) {
     }
     if (activeLocalEdge && release.localEdge?.available) {
       await generateLocalEdge(session, answer, transcript, config, run);
+      return;
+    }
+    if (activeEdge && !activeLocalEdge && defaultEdge?.webgpu) {
+      await generateWebGpuEdge(session, answer, transcript, config, run);
       return;
     }
     if (activeEdge && !activeLocalEdge) {

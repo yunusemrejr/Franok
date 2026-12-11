@@ -1,0 +1,1275 @@
+{
+  "format": "franok1-webgpu-q4-soa-v1",
+  "config": {
+    "vocab_size": 16384,
+    "d_model": 960,
+    "tie_word_embeddings": true,
+    "rms_norm_eps": 1e-05,
+    "mamba_expand": 2,
+    "mamba_n_heads": 30,
+    "mamba_d_head": 64,
+    "mamba_d_state": 64,
+    "mamba_d_conv": 4,
+    "mamba_n_groups": 1,
+    "mamba_chunk_size": 64,
+    "n_head": 15,
+    "n_kv_head": 1,
+    "head_dim": 64,
+    "rope_theta": 500000.0,
+    "max_position_embeddings": 16384,
+    "num_local_experts": 4,
+    "num_experts_per_tok": 1,
+    "d_exp": 1792,
+    "d_shared": 896,
+    "n_loop": 3,
+    "entry_layer_types": [
+      "mamba",
+      "mamba"
+    ],
+    "core_layer_types": [
+      "mamba",
+      "mamba",
+      "mamba",
+      "attention"
+    ],
+    "exit_layer_types": [
+      "mamba",
+      "attention"
+    ],
+    "n_mtp_heads": 3,
+    "d_mtp": 1280,
+    "pad_token_id": 0,
+    "bos_token_id": 1,
+    "eos_token_id": 2,
+    "think_start_id": 8,
+    "think_end_id": 9,
+    "abstain_token_id": 10,
+    "moe_aux_loss_coef": 0.01,
+    "mtp_loss_weight": 0.3,
+    "uncertainty_loss_weight": 0.1,
+    "qat_group_size": 32,
+    "initializer_range": 0.02,
+    "architectures": [
+      "Franok1ForCausalLM"
+    ],
+    "model_type": "franok1",
+    "param_counts": {
+      "unique_params": 256264861,
+      "unique_backbone_params": 239663580,
+      "unrolled_params": 480198841,
+      "unrolled_backbone_params": 463597560,
+      "active_params_per_token": 215871480,
+      "mtp_params": 16600320,
+      "uncertainty_params": 961
+    },
+    "virtual_layers": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      2,
+      3,
+      4,
+      5,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7
+    ]
+  },
+  "totalBytes": 150205444,
+  "shards": {
+    "global": {
+      "file": "global.bin",
+      "bytes": 9838084,
+      "sha256": "280b493c884f5e8239dc9301e90970051199dfa15f8a105d1388f473c3134ff5",
+      "tensors": {
+        "embed_tokens": {
+          "type": "q4",
+          "shape": [
+            16384,
+            960
+          ],
+          "qsOffset": 0,
+          "qsBytes": 7864320,
+          "scalesOffset": 7864320,
+          "scalesBytes": 1966080
+        },
+        "norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 9830400,
+          "bytes": 3840
+        },
+        "uncertainty_weight": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 9834240,
+          "bytes": 3840
+        },
+        "uncertainty_bias": {
+          "type": "f32",
+          "shape": [
+            1
+          ],
+          "offset": 9838080,
+          "bytes": 4
+        }
+      }
+    },
+    "layer-0": {
+      "file": "layer-0.bin",
+      "bytes": 18138880,
+      "sha256": "c17e3b0c25ac4727f2fe305ff0b3c0239cc02c98832247227ca0534a40d9646d",
+      "tensors": {
+        "input_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 0,
+          "bytes": 3840
+        },
+        "post_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 3840,
+          "bytes": 3840
+        },
+        "router": {
+          "type": "f32",
+          "shape": [
+            4,
+            960
+          ],
+          "offset": 7680,
+          "bytes": 15360
+        },
+        "moe_in": {
+          "type": "q4",
+          "shape": [
+            4,
+            3584,
+            960
+          ],
+          "qsOffset": 23040,
+          "qsBytes": 6881280,
+          "scalesOffset": 6904320,
+          "scalesBytes": 1720320
+        },
+        "moe_out": {
+          "type": "q4",
+          "shape": [
+            4,
+            960,
+            1792
+          ],
+          "qsOffset": 8624640,
+          "qsBytes": 3440640,
+          "scalesOffset": 12065280,
+          "scalesBytes": 860160
+        },
+        "shared_in": {
+          "type": "q4",
+          "shape": [
+            1792,
+            960
+          ],
+          "qsOffset": 12925440,
+          "qsBytes": 860160,
+          "scalesOffset": 13785600,
+          "scalesBytes": 215040
+        },
+        "shared_out": {
+          "type": "q4",
+          "shape": [
+            960,
+            896
+          ],
+          "qsOffset": 14000640,
+          "qsBytes": 430080,
+          "scalesOffset": 14430720,
+          "scalesBytes": 107520
+        },
+        "in_proj": {
+          "type": "q4",
+          "shape": [
+            3998,
+            960
+          ],
+          "qsOffset": 14538240,
+          "qsBytes": 1919040,
+          "scalesOffset": 16457472,
+          "scalesBytes": 479760
+        },
+        "out_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            1920
+          ],
+          "qsOffset": 16937472,
+          "qsBytes": 921600,
+          "scalesOffset": 17859072,
+          "scalesBytes": 230400
+        },
+        "conv_w": {
+          "type": "f32",
+          "shape": [
+            2048,
+            4
+          ],
+          "offset": 18089472,
+          "bytes": 32768
+        },
+        "conv_b": {
+          "type": "f32",
+          "shape": [
+            2048
+          ],
+          "offset": 18122240,
+          "bytes": 8192
+        },
+        "dt_bias": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130432,
+          "bytes": 120
+        },
+        "A_log": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130688,
+          "bytes": 120
+        },
+        "D": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130944,
+          "bytes": 120
+        },
+        "mamba_norm": {
+          "type": "f32",
+          "shape": [
+            1920
+          ],
+          "offset": 18131200,
+          "bytes": 7680
+        }
+      },
+      "type": "mamba"
+    },
+    "layer-1": {
+      "file": "layer-1.bin",
+      "bytes": 18138880,
+      "sha256": "fd0c63f549f1dfc228fc60e89bd0fb3aaa577394a9c35b3bc9b87fb24c1f2b1b",
+      "tensors": {
+        "input_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 0,
+          "bytes": 3840
+        },
+        "post_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 3840,
+          "bytes": 3840
+        },
+        "router": {
+          "type": "f32",
+          "shape": [
+            4,
+            960
+          ],
+          "offset": 7680,
+          "bytes": 15360
+        },
+        "moe_in": {
+          "type": "q4",
+          "shape": [
+            4,
+            3584,
+            960
+          ],
+          "qsOffset": 23040,
+          "qsBytes": 6881280,
+          "scalesOffset": 6904320,
+          "scalesBytes": 1720320
+        },
+        "moe_out": {
+          "type": "q4",
+          "shape": [
+            4,
+            960,
+            1792
+          ],
+          "qsOffset": 8624640,
+          "qsBytes": 3440640,
+          "scalesOffset": 12065280,
+          "scalesBytes": 860160
+        },
+        "shared_in": {
+          "type": "q4",
+          "shape": [
+            1792,
+            960
+          ],
+          "qsOffset": 12925440,
+          "qsBytes": 860160,
+          "scalesOffset": 13785600,
+          "scalesBytes": 215040
+        },
+        "shared_out": {
+          "type": "q4",
+          "shape": [
+            960,
+            896
+          ],
+          "qsOffset": 14000640,
+          "qsBytes": 430080,
+          "scalesOffset": 14430720,
+          "scalesBytes": 107520
+        },
+        "in_proj": {
+          "type": "q4",
+          "shape": [
+            3998,
+            960
+          ],
+          "qsOffset": 14538240,
+          "qsBytes": 1919040,
+          "scalesOffset": 16457472,
+          "scalesBytes": 479760
+        },
+        "out_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            1920
+          ],
+          "qsOffset": 16937472,
+          "qsBytes": 921600,
+          "scalesOffset": 17859072,
+          "scalesBytes": 230400
+        },
+        "conv_w": {
+          "type": "f32",
+          "shape": [
+            2048,
+            4
+          ],
+          "offset": 18089472,
+          "bytes": 32768
+        },
+        "conv_b": {
+          "type": "f32",
+          "shape": [
+            2048
+          ],
+          "offset": 18122240,
+          "bytes": 8192
+        },
+        "dt_bias": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130432,
+          "bytes": 120
+        },
+        "A_log": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130688,
+          "bytes": 120
+        },
+        "D": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130944,
+          "bytes": 120
+        },
+        "mamba_norm": {
+          "type": "f32",
+          "shape": [
+            1920
+          ],
+          "offset": 18131200,
+          "bytes": 7680
+        }
+      },
+      "type": "mamba"
+    },
+    "layer-2": {
+      "file": "layer-2.bin",
+      "bytes": 18138880,
+      "sha256": "6030b712a7a717689c0e8958c0e544bae0c14475d50719a60dadbc635cadbca5",
+      "tensors": {
+        "input_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 0,
+          "bytes": 3840
+        },
+        "post_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 3840,
+          "bytes": 3840
+        },
+        "router": {
+          "type": "f32",
+          "shape": [
+            4,
+            960
+          ],
+          "offset": 7680,
+          "bytes": 15360
+        },
+        "moe_in": {
+          "type": "q4",
+          "shape": [
+            4,
+            3584,
+            960
+          ],
+          "qsOffset": 23040,
+          "qsBytes": 6881280,
+          "scalesOffset": 6904320,
+          "scalesBytes": 1720320
+        },
+        "moe_out": {
+          "type": "q4",
+          "shape": [
+            4,
+            960,
+            1792
+          ],
+          "qsOffset": 8624640,
+          "qsBytes": 3440640,
+          "scalesOffset": 12065280,
+          "scalesBytes": 860160
+        },
+        "shared_in": {
+          "type": "q4",
+          "shape": [
+            1792,
+            960
+          ],
+          "qsOffset": 12925440,
+          "qsBytes": 860160,
+          "scalesOffset": 13785600,
+          "scalesBytes": 215040
+        },
+        "shared_out": {
+          "type": "q4",
+          "shape": [
+            960,
+            896
+          ],
+          "qsOffset": 14000640,
+          "qsBytes": 430080,
+          "scalesOffset": 14430720,
+          "scalesBytes": 107520
+        },
+        "in_proj": {
+          "type": "q4",
+          "shape": [
+            3998,
+            960
+          ],
+          "qsOffset": 14538240,
+          "qsBytes": 1919040,
+          "scalesOffset": 16457472,
+          "scalesBytes": 479760
+        },
+        "out_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            1920
+          ],
+          "qsOffset": 16937472,
+          "qsBytes": 921600,
+          "scalesOffset": 17859072,
+          "scalesBytes": 230400
+        },
+        "conv_w": {
+          "type": "f32",
+          "shape": [
+            2048,
+            4
+          ],
+          "offset": 18089472,
+          "bytes": 32768
+        },
+        "conv_b": {
+          "type": "f32",
+          "shape": [
+            2048
+          ],
+          "offset": 18122240,
+          "bytes": 8192
+        },
+        "dt_bias": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130432,
+          "bytes": 120
+        },
+        "A_log": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130688,
+          "bytes": 120
+        },
+        "D": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130944,
+          "bytes": 120
+        },
+        "mamba_norm": {
+          "type": "f32",
+          "shape": [
+            1920
+          ],
+          "offset": 18131200,
+          "bytes": 7680
+        }
+      },
+      "type": "mamba"
+    },
+    "layer-3": {
+      "file": "layer-3.bin",
+      "bytes": 18138880,
+      "sha256": "2b40cd982018ed786eef80f9bc750b232df64389f5f0c8eeca0065e2f488a73b",
+      "tensors": {
+        "input_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 0,
+          "bytes": 3840
+        },
+        "post_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 3840,
+          "bytes": 3840
+        },
+        "router": {
+          "type": "f32",
+          "shape": [
+            4,
+            960
+          ],
+          "offset": 7680,
+          "bytes": 15360
+        },
+        "moe_in": {
+          "type": "q4",
+          "shape": [
+            4,
+            3584,
+            960
+          ],
+          "qsOffset": 23040,
+          "qsBytes": 6881280,
+          "scalesOffset": 6904320,
+          "scalesBytes": 1720320
+        },
+        "moe_out": {
+          "type": "q4",
+          "shape": [
+            4,
+            960,
+            1792
+          ],
+          "qsOffset": 8624640,
+          "qsBytes": 3440640,
+          "scalesOffset": 12065280,
+          "scalesBytes": 860160
+        },
+        "shared_in": {
+          "type": "q4",
+          "shape": [
+            1792,
+            960
+          ],
+          "qsOffset": 12925440,
+          "qsBytes": 860160,
+          "scalesOffset": 13785600,
+          "scalesBytes": 215040
+        },
+        "shared_out": {
+          "type": "q4",
+          "shape": [
+            960,
+            896
+          ],
+          "qsOffset": 14000640,
+          "qsBytes": 430080,
+          "scalesOffset": 14430720,
+          "scalesBytes": 107520
+        },
+        "in_proj": {
+          "type": "q4",
+          "shape": [
+            3998,
+            960
+          ],
+          "qsOffset": 14538240,
+          "qsBytes": 1919040,
+          "scalesOffset": 16457472,
+          "scalesBytes": 479760
+        },
+        "out_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            1920
+          ],
+          "qsOffset": 16937472,
+          "qsBytes": 921600,
+          "scalesOffset": 17859072,
+          "scalesBytes": 230400
+        },
+        "conv_w": {
+          "type": "f32",
+          "shape": [
+            2048,
+            4
+          ],
+          "offset": 18089472,
+          "bytes": 32768
+        },
+        "conv_b": {
+          "type": "f32",
+          "shape": [
+            2048
+          ],
+          "offset": 18122240,
+          "bytes": 8192
+        },
+        "dt_bias": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130432,
+          "bytes": 120
+        },
+        "A_log": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130688,
+          "bytes": 120
+        },
+        "D": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130944,
+          "bytes": 120
+        },
+        "mamba_norm": {
+          "type": "f32",
+          "shape": [
+            1920
+          ],
+          "offset": 18131200,
+          "bytes": 7680
+        }
+      },
+      "type": "mamba"
+    },
+    "layer-4": {
+      "file": "layer-4.bin",
+      "bytes": 18138880,
+      "sha256": "ac325a8c6d3f11e60b63e177a6c5e3d00bf5dada8ac93d9c8df3697717578eaf",
+      "tensors": {
+        "input_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 0,
+          "bytes": 3840
+        },
+        "post_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 3840,
+          "bytes": 3840
+        },
+        "router": {
+          "type": "f32",
+          "shape": [
+            4,
+            960
+          ],
+          "offset": 7680,
+          "bytes": 15360
+        },
+        "moe_in": {
+          "type": "q4",
+          "shape": [
+            4,
+            3584,
+            960
+          ],
+          "qsOffset": 23040,
+          "qsBytes": 6881280,
+          "scalesOffset": 6904320,
+          "scalesBytes": 1720320
+        },
+        "moe_out": {
+          "type": "q4",
+          "shape": [
+            4,
+            960,
+            1792
+          ],
+          "qsOffset": 8624640,
+          "qsBytes": 3440640,
+          "scalesOffset": 12065280,
+          "scalesBytes": 860160
+        },
+        "shared_in": {
+          "type": "q4",
+          "shape": [
+            1792,
+            960
+          ],
+          "qsOffset": 12925440,
+          "qsBytes": 860160,
+          "scalesOffset": 13785600,
+          "scalesBytes": 215040
+        },
+        "shared_out": {
+          "type": "q4",
+          "shape": [
+            960,
+            896
+          ],
+          "qsOffset": 14000640,
+          "qsBytes": 430080,
+          "scalesOffset": 14430720,
+          "scalesBytes": 107520
+        },
+        "in_proj": {
+          "type": "q4",
+          "shape": [
+            3998,
+            960
+          ],
+          "qsOffset": 14538240,
+          "qsBytes": 1919040,
+          "scalesOffset": 16457472,
+          "scalesBytes": 479760
+        },
+        "out_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            1920
+          ],
+          "qsOffset": 16937472,
+          "qsBytes": 921600,
+          "scalesOffset": 17859072,
+          "scalesBytes": 230400
+        },
+        "conv_w": {
+          "type": "f32",
+          "shape": [
+            2048,
+            4
+          ],
+          "offset": 18089472,
+          "bytes": 32768
+        },
+        "conv_b": {
+          "type": "f32",
+          "shape": [
+            2048
+          ],
+          "offset": 18122240,
+          "bytes": 8192
+        },
+        "dt_bias": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130432,
+          "bytes": 120
+        },
+        "A_log": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130688,
+          "bytes": 120
+        },
+        "D": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130944,
+          "bytes": 120
+        },
+        "mamba_norm": {
+          "type": "f32",
+          "shape": [
+            1920
+          ],
+          "offset": 18131200,
+          "bytes": 7680
+        }
+      },
+      "type": "mamba"
+    },
+    "layer-5": {
+      "file": "layer-5.bin",
+      "bytes": 15767040,
+      "sha256": "b52f072a4f6cf6cac43f984d056bd6e9cca9d2ddbbf12a11285ebf5013d55d2e",
+      "tensors": {
+        "input_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 0,
+          "bytes": 3840
+        },
+        "post_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 3840,
+          "bytes": 3840
+        },
+        "router": {
+          "type": "f32",
+          "shape": [
+            4,
+            960
+          ],
+          "offset": 7680,
+          "bytes": 15360
+        },
+        "moe_in": {
+          "type": "q4",
+          "shape": [
+            4,
+            3584,
+            960
+          ],
+          "qsOffset": 23040,
+          "qsBytes": 6881280,
+          "scalesOffset": 6904320,
+          "scalesBytes": 1720320
+        },
+        "moe_out": {
+          "type": "q4",
+          "shape": [
+            4,
+            960,
+            1792
+          ],
+          "qsOffset": 8624640,
+          "qsBytes": 3440640,
+          "scalesOffset": 12065280,
+          "scalesBytes": 860160
+        },
+        "shared_in": {
+          "type": "q4",
+          "shape": [
+            1792,
+            960
+          ],
+          "qsOffset": 12925440,
+          "qsBytes": 860160,
+          "scalesOffset": 13785600,
+          "scalesBytes": 215040
+        },
+        "shared_out": {
+          "type": "q4",
+          "shape": [
+            960,
+            896
+          ],
+          "qsOffset": 14000640,
+          "qsBytes": 430080,
+          "scalesOffset": 14430720,
+          "scalesBytes": 107520
+        },
+        "q_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            960
+          ],
+          "qsOffset": 14538240,
+          "qsBytes": 460800,
+          "scalesOffset": 14999040,
+          "scalesBytes": 115200
+        },
+        "k_proj": {
+          "type": "q4",
+          "shape": [
+            64,
+            960
+          ],
+          "qsOffset": 15114240,
+          "qsBytes": 30720,
+          "scalesOffset": 15144960,
+          "scalesBytes": 7680
+        },
+        "v_proj": {
+          "type": "q4",
+          "shape": [
+            64,
+            960
+          ],
+          "qsOffset": 15152640,
+          "qsBytes": 30720,
+          "scalesOffset": 15183360,
+          "scalesBytes": 7680
+        },
+        "o_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            960
+          ],
+          "qsOffset": 15191040,
+          "qsBytes": 460800,
+          "scalesOffset": 15651840,
+          "scalesBytes": 115200
+        }
+      },
+      "type": "attention"
+    },
+    "layer-6": {
+      "file": "layer-6.bin",
+      "bytes": 18138880,
+      "sha256": "4428fecae9769c1e1d9bd84bf00ba507ec4c321d6da81fdad99c7b60ae7e6ca0",
+      "tensors": {
+        "input_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 0,
+          "bytes": 3840
+        },
+        "post_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 3840,
+          "bytes": 3840
+        },
+        "router": {
+          "type": "f32",
+          "shape": [
+            4,
+            960
+          ],
+          "offset": 7680,
+          "bytes": 15360
+        },
+        "moe_in": {
+          "type": "q4",
+          "shape": [
+            4,
+            3584,
+            960
+          ],
+          "qsOffset": 23040,
+          "qsBytes": 6881280,
+          "scalesOffset": 6904320,
+          "scalesBytes": 1720320
+        },
+        "moe_out": {
+          "type": "q4",
+          "shape": [
+            4,
+            960,
+            1792
+          ],
+          "qsOffset": 8624640,
+          "qsBytes": 3440640,
+          "scalesOffset": 12065280,
+          "scalesBytes": 860160
+        },
+        "shared_in": {
+          "type": "q4",
+          "shape": [
+            1792,
+            960
+          ],
+          "qsOffset": 12925440,
+          "qsBytes": 860160,
+          "scalesOffset": 13785600,
+          "scalesBytes": 215040
+        },
+        "shared_out": {
+          "type": "q4",
+          "shape": [
+            960,
+            896
+          ],
+          "qsOffset": 14000640,
+          "qsBytes": 430080,
+          "scalesOffset": 14430720,
+          "scalesBytes": 107520
+        },
+        "in_proj": {
+          "type": "q4",
+          "shape": [
+            3998,
+            960
+          ],
+          "qsOffset": 14538240,
+          "qsBytes": 1919040,
+          "scalesOffset": 16457472,
+          "scalesBytes": 479760
+        },
+        "out_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            1920
+          ],
+          "qsOffset": 16937472,
+          "qsBytes": 921600,
+          "scalesOffset": 17859072,
+          "scalesBytes": 230400
+        },
+        "conv_w": {
+          "type": "f32",
+          "shape": [
+            2048,
+            4
+          ],
+          "offset": 18089472,
+          "bytes": 32768
+        },
+        "conv_b": {
+          "type": "f32",
+          "shape": [
+            2048
+          ],
+          "offset": 18122240,
+          "bytes": 8192
+        },
+        "dt_bias": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130432,
+          "bytes": 120
+        },
+        "A_log": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130688,
+          "bytes": 120
+        },
+        "D": {
+          "type": "f32",
+          "shape": [
+            30
+          ],
+          "offset": 18130944,
+          "bytes": 120
+        },
+        "mamba_norm": {
+          "type": "f32",
+          "shape": [
+            1920
+          ],
+          "offset": 18131200,
+          "bytes": 7680
+        }
+      },
+      "type": "mamba"
+    },
+    "layer-7": {
+      "file": "layer-7.bin",
+      "bytes": 15767040,
+      "sha256": "d5b2afd7fc26e430d57fdea0bc18be77020201928044c9852754bf42e2931d6b",
+      "tensors": {
+        "input_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 0,
+          "bytes": 3840
+        },
+        "post_norm": {
+          "type": "f32",
+          "shape": [
+            960
+          ],
+          "offset": 3840,
+          "bytes": 3840
+        },
+        "router": {
+          "type": "f32",
+          "shape": [
+            4,
+            960
+          ],
+          "offset": 7680,
+          "bytes": 15360
+        },
+        "moe_in": {
+          "type": "q4",
+          "shape": [
+            4,
+            3584,
+            960
+          ],
+          "qsOffset": 23040,
+          "qsBytes": 6881280,
+          "scalesOffset": 6904320,
+          "scalesBytes": 1720320
+        },
+        "moe_out": {
+          "type": "q4",
+          "shape": [
+            4,
+            960,
+            1792
+          ],
+          "qsOffset": 8624640,
+          "qsBytes": 3440640,
+          "scalesOffset": 12065280,
+          "scalesBytes": 860160
+        },
+        "shared_in": {
+          "type": "q4",
+          "shape": [
+            1792,
+            960
+          ],
+          "qsOffset": 12925440,
+          "qsBytes": 860160,
+          "scalesOffset": 13785600,
+          "scalesBytes": 215040
+        },
+        "shared_out": {
+          "type": "q4",
+          "shape": [
+            960,
+            896
+          ],
+          "qsOffset": 14000640,
+          "qsBytes": 430080,
+          "scalesOffset": 14430720,
+          "scalesBytes": 107520
+        },
+        "q_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            960
+          ],
+          "qsOffset": 14538240,
+          "qsBytes": 460800,
+          "scalesOffset": 14999040,
+          "scalesBytes": 115200
+        },
+        "k_proj": {
+          "type": "q4",
+          "shape": [
+            64,
+            960
+          ],
+          "qsOffset": 15114240,
+          "qsBytes": 30720,
+          "scalesOffset": 15144960,
+          "scalesBytes": 7680
+        },
+        "v_proj": {
+          "type": "q4",
+          "shape": [
+            64,
+            960
+          ],
+          "qsOffset": 15152640,
+          "qsBytes": 30720,
+          "scalesOffset": 15183360,
+          "scalesBytes": 7680
+        },
+        "o_proj": {
+          "type": "q4",
+          "shape": [
+            960,
+            960
+          ],
+          "qsOffset": 15191040,
+          "qsBytes": 460800,
+          "scalesOffset": 15651840,
+          "scalesBytes": 115200
+        }
+      },
+      "type": "attention"
+    }
+  }
+}

@@ -11,9 +11,18 @@ const MODEL = 'Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf';
 const root = path.resolve(__dirname, '..');
 const threads = Math.max(2, Math.min(8, Math.floor(os.cpus().length / 2) || 4));
 const clamp = (n, fallback, min, max) => Number.isFinite(Number(n)) && n != null ? Math.max(min, Math.min(max, Number(n))) : fallback;
-function buildPrompt(turns, maxBytes = Infinity) {
+function stripControlTags(s) {
+  let out = String(s || '');
+  const re = /<\|(?:bos|end|user|assistant|system|en|tr|abstain|pad|reserved_\d+)\|>/g;
+  for (let prev = null; out !== prev; ) {
+    prev = out;
+    out = out.replace(re, '');
+  }
+  return out;
+}
+function buildPrompt(turns, maxBytes = 48000) {
   const valid = (Array.isArray(turns) ? turns : []).filter(t => t && ['user', 'assistant'].includes(t.role) && typeof t.text === 'string' && t.text.trim()).slice(-16);
-  const sanitize = s => s.trim().slice(0, 8000).replace(/<\|(?:bos|end|user|assistant)\|>/g, '');
+  const sanitize = s => stripControlTags(s.trim().slice(0, 8000));
   const parts = valid.map(t => `<|${t.role}|>${sanitize(t.text)}<|end|>`);
   const join = list => '<|bos|>' + list.join('') + '<|assistant|>';
   while (parts.length > 1 && Buffer.byteLength(join(parts), 'utf8') > maxBytes) parts.shift();
@@ -52,8 +61,8 @@ class Franok1Runtime {
     const findMode = (list, mode) => list.filter(Boolean).find(p => { try { fs.accessSync(p, mode); return true; } catch { return false; } }) || null;
     const bin = path.join(os.homedir(), '.local', 'lib', 'franok1');
     const gguf = findMode([path.join(root, 'work', 'franok1', 'out', MODEL), dir && path.join(dir, MODEL)], fs.constants.R_OK);
-    const server = findMode([process.env.FRANOK1_LLAMA_SERVER, path.join(bin, 'llama-server'), '/tmp/llama.cpp/build/bin/llama-server', '/usr/local/bin/llama-server', '/usr/bin/llama-server'], fs.constants.X_OK);
-    const cli = findMode([process.env.FRANOK1_LLAMA_CLI, path.join(bin, 'llama-cli'), '/tmp/llama.cpp/build/bin/llama-cli', '/usr/local/bin/llama-cli', '/usr/bin/llama-cli'], fs.constants.X_OK);
+    const server = findMode([process.env.FRANOK1_LLAMA_SERVER, path.join(bin, 'llama-server'), '/usr/local/bin/llama-server', '/usr/bin/llama-server'], fs.constants.X_OK);
+    const cli = findMode([process.env.FRANOK1_LLAMA_CLI, path.join(bin, 'llama-cli'), '/usr/local/bin/llama-cli', '/usr/bin/llama-cli'], fs.constants.X_OK);
     const backend = gguf && server ? 'llama-server' : gguf && cli ? 'llama-cli' : 'none';
     return this.discovery = { gguf, server, cli, available: backend !== 'none', backend };
   }
@@ -150,7 +159,7 @@ class Franok1Runtime {
           if (nl >= 0 && pending.length - nl < 16) size = Math.min(size, nl);
         }
         let text = pending.slice(0, size); pending = pending.slice(size);
-        text = text.replace(/<\|(?:bos|end|user|assistant)\|>/g, '');
+        text = stripControlTags(text);
         if (!emitted) text = text.trimStart();
         if (text) { emitted = true; onToken?.(text); }
       };

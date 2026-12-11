@@ -124,6 +124,10 @@ async function fetchModel(requestedModel, requestedFormat, gen) {
     cachePromise,
     speculativePromise,
   ]);
+  if (stale()) {
+    if (speculative?.ok && speculative.result.response) speculative.result.response.body?.cancel?.().catch(() => {});
+    throw Error('Model load was superseded.');
+  }
   const manifestSha = typeof manifest.sha256 === 'string' ? manifest.sha256.toLowerCase() : '';
   let bytes, hit = false, cacheKey = cacheKeyFor(url, manifestSha);
   const shaMatches = Boolean(knownSha && manifestSha && knownSha === manifestSha);
@@ -155,18 +159,21 @@ async function fetchModel(requestedModel, requestedFormat, gen) {
     }
   }
   if (!bytes) {
+    if (stale()) throw Error('Model load was superseded.');
     const loaded = await loadWeights(url, manifestSha, manifest.bytes, cache);
+    if (stale()) { loaded.response?.body?.cancel?.().catch(() => {}); throw Error('Model load was superseded.'); }
     ({ hit, key: cacheKey } = loaded);
     bytes = loaded.bytes ?? await download(loaded.response, manifest.bytes);
   }
+  if (stale()) throw Error('Model load was superseded.');
   if ((await hex(bytes)) !== manifestSha) {
     await cache?.delete(cacheKey);
     throw Error('Weight checksum mismatch. Please retry.');
   }
   if (!hit && cache) await cache.put(cacheKey, new Response(bytes)).catch(() => {});
-  if (stale()) return;
+  if (stale()) throw Error('Model load was superseded.');
   const nextEngine = await createEngine(build.single, manifest, bytes, { threads: build.threads, threaded: build.threaded });
-  if (stale()) { nextEngine.dispose?.(); return; }
+  if (stale()) { nextEngine.dispose?.(); throw Error('Model load was superseded.'); }
   engine?.dispose?.();
   engine = nextEngine;
   const ctrl = manifest.format === 'franok-echo-v3' || manifest.format === 'franok-echo-v4';
@@ -189,7 +196,7 @@ function load(model, format, reload = false) {
   loadedKey = key;
   const prev = loading ? loading.catch(() => {}) : Promise.resolve();
   const next = prev.then(() => {
-    if (gen !== loadGen) return;
+    if (gen !== loadGen) throw Error('Model load was superseded.');
     return fetchModel(model, format, gen);
   }).catch((e) => {
     if (loading === next) { loading = null; loadedKey = null; }

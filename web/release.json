@@ -112,7 +112,7 @@
     {
       "id": "franok-1-255m",
       "name": "Franok-1-255M-L3-A215M-MTP-Instruct",
-      "summary": "English instruction model for local CPU inference (~95 tok/s, ~412 MB RAM at 16K context, MIT license). Stock llama.cpp runs the Q4 GGUF backbone; 3×MTP lookahead and abstention run in the PyTorch safetensors checkpoint.",
+      "summary": "English instruction model with a 150 MB deduplicated WebGPU Q4 copy in the browser and local llama.cpp GGUF inference (~95 tok/s, 16K context, MIT license).",
       "parametersUnique": 256264861,
       "parametersUnrolled": 480198841,
       "parametersActive": 215871480,
@@ -120,7 +120,15 @@
       "contextLength": 16384,
       "huggingfaceUrl": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct",
       "modelscopeUrl": "https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct",
-      "hfRevision": "8b719b21a2527085ced080b2ff5e48e019912247",
+      "hfRevision": "0dd95a670892a5f263ae7f9b12beb67aa06d683c",
+      "webgpu": {
+        "format": "franok1-webgpu-q4-soa-v1",
+        "manifest": "./franok1/model-q4.json",
+        "tokenizer": "./franok1/tokenizer.json",
+        "baseUrl": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/0dd95a670892a5f263ae7f9b12beb67aa06d683c/webgpu/",
+        "bytes": 150205444,
+        "shards": 9
+      },
       "gguf": {
         "file": "Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf",
         "quant": "Q4_K_M",
