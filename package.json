@@ -11,7 +11,8 @@
     "start": "electron .",
     "install:ubuntu": "bash desktop/install.sh",
     "package:ubuntu": "python3 desktop/package.py",
-    "build:wasm": "bash runtime/build.sh"
+    "build:wasm": "bash runtime/build.sh",
+    "franok1": "python3 franok/franok1_cli.py"
   },
   "devDependencies": {
     "electron": "45.3.4"

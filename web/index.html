@@ -378,6 +378,7 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
             <section class="guide-part" aria-labelledby="g-history">
               <h2 id="g-history">How the design got here</h2>
               <p>Versions 0.1 to 0.5 used a different design: 314 million parameters, where each layer sent every token to one of eight feed-forward banks chosen by a fixed rotation rule. Only about 50 million weights worked on any one token. Version 0.6 replaced it with the three-memory design. The download fell from 196 MB to 34.9 MB, and the judged conversation score rose from 14 to 29 of 50. Version 0.7 kept that network, froze it, and added the three circuits: 419,884 numbers on top of 48.5 million. The <a href="https://youtu.be/XtNThi_pBjM">two-minute film</a> explains the earlier banked design.</p>
+              <p><strong>Franok-1-255M-L3-A215M-MTP-Instruct</strong> is a standalone native-CPU GGUF edge model trained in the same repository: 8 unique layers unrolled into 16 virtual layers (12 Mamba-2 + 4 MQA with RoPE base 500,000, 16K context), 1 shared + 4 top-1 routed MoE experts per block (256.3M unique / 215.9M active parameters), 3 Multi-Token Prediction lookahead heads, and a final-layer scalar uncertainty head for <code>&lt;|abstain|&gt;</code>. Run the Q4_K_M GGUF directly in stock <code>llama.cpp</code> or open the native PyTorch checkpoint via <code>npm run franok1</code>.</p>
             </section>
           </div>
           <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/architecture.md">Architecture guide</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/training.md">Training guide</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/data.md">Training data</a><a href="https://huggingface.co/yunusemrejr/Franok">Franok on Hugging Face</a></div>
@@ -403,7 +404,17 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
           <h2>Model files</h2>
           <p>Q4 is the smaller file; Q8 keeps more precision.</p>
           <div id="weightfiles" class="filelist"></div>
-          <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok">Source on GitHub</a><a href="https://huggingface.co/yunusemrejr/Franok">Files on Hugging Face</a></div>
+          <div id="edgesection" class="edgesection" hidden>
+            <h2>Franok-1-255M-L3-A215M-MTP-Instruct</h2>
+            <p id="edgedesc"></p>
+            <div id="edgefiles" class="filelist"></div>
+            <details id="edgeshadetails" class="edgedetails" hidden>
+              <summary>SHA-256 and llama.cpp command</summary>
+              <pre class="edgepre"><code id="edgesha"></code></pre>
+              <pre class="edgepre"><code id="edgecmd"></code></pre>
+            </details>
+          </div>
+          <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok">GitHub repository</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/franok-1.md">Franok-1 model card</a></div>
         </section>
       </main>
     </div>

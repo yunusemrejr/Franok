@@ -252,3 +252,10 @@ input[type='range']::-moz-range-thumb { inline-size: 1.7rem; block-size: 1.7rem;
   .go { position: static; margin-left: auto; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+.edgesection { margin-top: 2rem; padding-top: 1.5rem; border-top: 1px solid var(--line); }
+.edgesection h2 { margin-top: 0; overflow-wrap: anywhere; }
+.edgedetails { margin: 1rem 0 0; padding: 0; }
+.edgedetails summary { all: unset; cursor: pointer; color: var(--muted); font-size: 0.9rem; text-decoration: underline; display: inline-block; }
+.edgepre { margin: 0.5rem 0 0; padding: 0.65rem 0.85rem; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; font-size: 0.8rem; line-height: 1.45; }
+.edgepre code { background: none; padding: 0; white-space: pre-wrap; overflow-wrap: anywhere; word-break: break-word; display: block; }

@@ -1,0 +1,127 @@
+---
+license: mit
+language:
+- en
+pipeline_tag: text-generation
+tasks:
+- text-generation
+frameworks:
+- pytorch
+tags:
+- mamba2
+- moe
+- hybrid
+- mtp
+- gguf
+- llama.cpp
+- franok
+---
+
+# Franok-1-255M-L3-A215M-MTP-Instruct
+
+**Franok-1-255M-L3-A215M-MTP-Instruct** is a looped hybrid Mamba-2 + Multi-Query Attention (MQA) Mixture-of-Experts instruction model with Multi-Token Prediction (MTP) lookahead heads and a learned scalar uncertainty head for calibrated abstention.
+
+## Architecture
+
+- **Parameters**: 256.3M unique parameters (8 unique layers unrolled into 16 virtual layers via `L=3` core weight-tying).
+- **Virtual layer schedule (16 layers)**: 2 entry layers (`[Mamba-2, Mamba-2]`), 4 weight-tied core layers (`[Mamba-2, Mamba-2, Mamba-2, MQA]`) iterated 3 times, and 2 exit layers (`[Mamba-2, MQA]`) — **12 Mamba-2 + 4 MQA** virtual layers in total.
+- **Attention**: MQA with RoPE base `500,000` and `16,384`-token context length.
+- **Feed-forward / MoE**: 1 shared SwiGLU expert + 4 top-1 routed MoE experts per block.
+- **Multi-Token Prediction (MTP)**: 3 chained MTP lookahead heads for 4-token parallel speculative draft/verify.
+- **Abstention head**: Final-layer scalar uncertainty head biasing `<|abstain|>` logits above threshold.
+- **Tokenizer & embeddings**: 16,384-token Franok BPE vocabulary (`d_model=960`) with tied input/output embeddings.
+
+### Architectural & Runtime Note
+
+Stock `llama.cpp` executes the unrolled 16-layer `granitehybrid` Q4_K_M GGUF backbone (`~313 MiB` nominal; this artifact is `313.82 MiB`, `329,067,520` bytes). 4-token MTP parallel speculative draft/verify and final-layer scalar uncertainty head logit biasing are not part of the `granitehybrid` GGUF graph and run in the native PyTorch checkpoint (`native_hf/`).
+
+## Measured Parameter Counts
+
+| Metric | Value |
+| --- | --- |
+| Unique parameters | 256,264,861 |
+| Unrolled 16-layer parameters | 480,198,841 |
+| Active parameters per token | 215,871,480 |
+
+## Training Telemetry
+
+All values below are read directly from `metrics.json`.
+
+- **Hardware**: NVIDIA A100-SXM4-40GB
+- **Total wall time**: not measured
+- **Export time**: 20.2 s
+- **Verification time**: not measured
+
+| Stage | Steps | Tokens | Duration | Final losses |
+| --- | --- | --- | --- | --- |
+| `pretrain` | 321 | 21,037,056 | 776.1 s | `lm_loss`=4.1682, `mtp_loss`=4.5356, `aux_loss`=1.0099 |
+| `anneal` | 101 | 6,619,136 | 334.2 s | `lm_loss`=3.8807, `mtp_loss`=4.3204, `aux_loss`=1.0063 |
+| `longctx` | 28 | 1,835,008 | 223.0 s | `lm_loss`=3.5469, `mtp_loss`=4.0651, `aux_loss`=1.0150 |
+| `sft` | 193 | 50,992 | 200.4 s | `loss`=2.9457, `uncertainty_loss`=0.2274 |
+| `dpo` | 110 | 64,199 | 140.8 s | `loss`=0.2339, `uncertainty_loss`=0.5463 |
+
+## Verification & Benchmarks
+
+All values below are read directly from `verify_report.json` (`not measured` when absent or not run).
+
+| Check | Result |
+| --- | --- |
+| `llama-bench` prompt processing (pp128, CPU) | 176.06 +/- 54.61 tok/s |
+| `llama-bench` token generation (tg64, CPU) | 55.13 +/- 23.58 tok/s |
+| `llama-bench` short peak RSS | 381.7 MiB (390,888 KiB) |
+| `llama-bench` 16K context prefill (pp16384, q8_0 KV) | not measured |
+| `llama-bench` 16K context peak RSS | 411.8 MiB (421,652 KiB) |
+| 16K Needle-in-a-Haystack | 0/3 passed (depth=0.1: fail (1953 tok), depth=0.5: fail (1952 tok), depth=0.9: fail (1953 tok)) |
+| Reasoning probes accuracy | 1/3 |
+| Reasoning `<think>` activation | 0/3 |
+| Abstention uncertainty AUC | 1.0000 |
+| Abstention accuracy @ threshold 0.5 | 0.5000 |
+| Abstention `<|abstain|>` emission accuracy | 0.5000 |
+| Native PyTorch MTP `draft_verify_step` smoke | accepted_drafts=0, emitted=1, uncertainty_prob=0.9734 |
+
+## Files & Checksums
+
+| File | Size | SHA-256 |
+| --- | --- | --- |
+| `Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf` | 313.82 MiB (329,067,520 B) | `ca29b2b08f83ec6551c42e14b1dcab902fcb06f11661c6f62d2c8dc24c72e761` |
+| `native_hf/config.json` | 0.00 MiB (1,339 B) | `11c7287f377f971fd899edfc0094921c1e34b8e324bcd97cd2e4566dca213f8d` |
+| `native_hf/model.safetensors` | 488.80 MiB (512,544,234 B) | `cb6969ae49da962bfcebb2e9f558d82f2c993fc46f5d71070c6859ed20d50c4a` |
+| `native_hf/tokenizer.json` | 1.10 MiB (1,149,576 B) | `829f80f29d2a35b576473260af691e552c55500f8de06d7f47d46c797bbeeec0` |
+| `native_hf/tokenizer_config.json` | 0.00 MiB (3,825 B) | `d9de32191f411f00a97ec39cf602a41fc384803fb4caffe47e5977666c198620` |
+| `metrics.json` | 0.00 MiB (1,747 B) | `bc0a5347f925c055e52d2216d081f60bf8e0aa7a6101bddf37382e978537d17d` |
+| `verify_report.json` | 0.05 MiB (52,303 B) | `175b944dbb31b481fd7a6ff113db88a565c93f4cda9d95a8d4bf00b79dbfc5de` |
+
+## Usage
+
+### 1. Run with `llama.cpp` (`llama-cli`)
+
+```bash
+llama-cli -ngl 0 -m Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf \
+  -c 16384 -ctk q8_0 -ctv q8_0 \
+  -p "<|bos|><|user|>What is 17 + 25?<|end|><|assistant|>" \
+  -n 128 --temp 0 --special
+```
+
+### 2. Run with Franok Local CLI (`franok/franok1_cli.py`)
+
+```bash
+# Auto backend (uses llama-cli GGUF if available, otherwise native PyTorch)
+python3 franok/franok1_cli.py --model-dir work/franok1/out --prompt "What is 17 + 25?"
+
+# Native PyTorch backend (4-token MTP draft/verify + scalar uncertainty abstention head)
+python3 franok/franok1_cli.py --model-dir work/franok1/out --backend native \
+  --uncertainty-threshold 0.5 --prompt "What is 17 + 25?"
+
+# Interactive REPL
+python3 franok/franok1_cli.py --model-dir work/franok1/out
+```
+
+## Repository
+
+- Hugging Face: `https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct`
+- ModelScope: `https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct`
+- GGUF SHA-256: `ca29b2b08f83ec6551c42e14b1dcab902fcb06f11661c6f62d2c8dc24c72e761`
+
+## License
+
+MIT

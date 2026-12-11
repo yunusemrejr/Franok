@@ -106,5 +106,28 @@
     "bytes": 3950600,
     "sha256": "c424e8ba345f6de0a1b8929416003e5d29a867bc5c575747f6c010048f187157",
     "parameters": 3568681
-  }
+  },
+  "edgeModels": [
+    {
+      "id": "franok-1-255m",
+      "name": "Franok-1-255M-L3-A215M-MTP-Instruct",
+      "summary": "Looped Mamba-2 + MQA + MoE hybrid (256.3M unique / 480.2M unrolled / 215.9M active parameters, 16K context, 3×MTP + uncertainty head). Stock llama.cpp runs the unrolled 16-layer Q4_K_M GGUF on CPU.",
+      "parametersUnique": 256264861,
+      "parametersUnrolled": 480198841,
+      "parametersActive": 215871480,
+      "nativeBytes": 512544234,
+      "contextLength": 16384,
+      "huggingfaceUrl": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct",
+      "modelscopeUrl": "https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct",
+      "hfRevision": "8b719b21a2527085ced080b2ff5e48e019912247",
+      "gguf": {
+        "file": "Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf",
+        "quant": "Q4_K_M",
+        "bytes": 329067520,
+        "sha256": "ca29b2b08f83ec6551c42e14b1dcab902fcb06f11661c6f62d2c8dc24c72e761",
+        "url": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/8b719b21a2527085ced080b2ff5e48e019912247/Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf"
+      },
+      "command": "llama-cli -ngl 0 -m Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf -c 16384 -ctk q8_0 -ctv q8_0 -p \"<|bos|><|user|>Hello!<|end|><|assistant|>\""
+    }
+  ]
 }
