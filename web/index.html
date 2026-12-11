@@ -77,7 +77,9 @@
           <span class="wordmark" aria-hidden="true"><svg><use href="#mark" /></svg>Franok</span>
           <span id="viewname">New conversation</span>
           <div class="modelbar" id="modelbar" hidden>
-            <div class="model-switch" id="model-switch" role="group" aria-label="Model" hidden></div>
+            <div class="model-switch" id="model-switch" hidden>
+              <select id="model-select" class="model-select" aria-label="Model"></select>
+            </div>
             <div class="format-switch" id="format-switch" role="group" aria-label="Weight precision" hidden></div>
             <span id="loaded-model" class="loaded-model" aria-live="polite"></span>
           </div>
@@ -89,8 +91,8 @@
         <section id="chat" aria-label="Conversation" class="empty">
           <div id="stream" tabindex="0" aria-label="Messages">
             <div id="welcome">
-              <h1>A language model that runs in this tab.</h1>
-              <p>Franok decides how to answer before it writes the first word, and shows you the decision. It speaks English and Turkish, and nothing you type leaves this device.</p>
+              <h1>A language model that runs on your device.</h1>
+              <p>Franok-1-255M-L3-A215M-MTP-Instruct is the default local edge model (16K context, llama.cpp Q4 GGUF). Switch to Franok 2 or Franok 2 Logic in the model dropdown for in-browser WebAssembly chat in English and Turkish.</p>
               <ul id="starts" aria-label="Things to try"></ul>
             </div>
             <div id="messages"></div>
@@ -401,10 +403,7 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
             <summary>Verify the installer</summary>
             <code id="debsha"></code>
           </details>
-          <h2>Model files</h2>
-          <p>Q4 is the smaller file; Q8 keeps more precision.</p>
-          <div id="weightfiles" class="filelist"></div>
-          <div id="edgesection" class="edgesection" hidden>
+          <div id="edgesection" class="edgesection edgesection-primary" hidden>
             <h2>Franok-1-255M-L3-A215M-MTP-Instruct</h2>
             <p id="edgedesc"></p>
             <div id="edgefiles" class="filelist"></div>
@@ -418,8 +417,11 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
                 <pre class="edgepre"><code id="edgecmd"></code></pre>
               </div>
             </div>
-            <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/franok-1.md">Model card (GitHub)</a><a id="edgehflink" href="https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct">Hugging Face</a><a id="edgemslink" href="https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct">ModelScope</a><a href="https://github.com/yunusemrejr/Franok">GitHub</a></div>
+            <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/franok-1.md">GitHub</a><a id="edgehflink" href="https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct">Hugging Face</a><a id="edgemslink" href="https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct">ModelScope</a></div>
           </div>
+          <h2 class="othermodels-head">Other models (in-browser WASM)</h2>
+          <p>Franok 2 and Franok 2 Logic run directly in a browser tab. Q4 is the smaller file; Q8 keeps more precision.</p>
+          <div id="weightfiles" class="filelist"></div>
         </section>
       </main>
     </div>

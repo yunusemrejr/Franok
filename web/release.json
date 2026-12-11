@@ -1,6 +1,7 @@
 {
   "version": "2.2.0",
   "defaultModel": "v2",
+  "defaultEdgeModel": "franok-1-255m",
   "default": "q4",
   "revision": "fd3239199d81997c10beca8ba054db4c9b9ab14a",
   "architectureWindow": 1024,
@@ -111,7 +112,7 @@
     {
       "id": "franok-1-255m",
       "name": "Franok-1-255M-L3-A215M-MTP-Instruct",
-      "summary": "English instruction model for stock llama.cpp on CPU (MIT license, 16K context). Trained on Colab with a 3-loop (L3) Mamba-2 + MQA + MoE backbone (~255M unique, ~215M active parameters) and 3 Multi-Token Prediction (MTP) heads; unrolled to 16 layers for the Q4 GGUF.",
+      "summary": "English instruction model for local CPU inference (~95 tok/s, ~412 MB RAM at 16K context, MIT license). Stock llama.cpp runs the Q4 GGUF backbone; 3×MTP lookahead and abstention run in the PyTorch safetensors checkpoint.",
       "parametersUnique": 256264861,
       "parametersUnrolled": 480198841,
       "parametersActive": 215871480,
@@ -127,7 +128,7 @@
         "sha256": "ca29b2b08f83ec6551c42e14b1dcab902fcb06f11661c6f62d2c8dc24c72e761",
         "url": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/8b719b21a2527085ced080b2ff5e48e019912247/Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf"
       },
-      "command": "llama-cli -ngl 0 -m Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf -c 16384 -ctk q8_0 -ctv q8_0 -p \"<|bos|><|user|>Hello!<|end|><|assistant|>\""
+      "command": "llama-cli -m Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf \\\n  -c 16384 -ctk q8_0 -ctv q8_0 -cnv"
     }
   ]
 }

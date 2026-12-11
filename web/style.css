@@ -43,15 +43,14 @@ svg { width: 20px; height: 20px; flex: none; }
 .toolbar .wordmark,#viewname { display: none; }
 .modelbar { display: flex; flex-wrap: nowrap; align-items: center; gap: 4px 10px; flex: 1; min-width: 0; }
 .model-switch,.format-switch { display: flex; flex-wrap: nowrap; align-items: center; gap: 2px 4px; min-width: 0; flex: none; }
-.model-switch button { display: grid; gap: 1px; align-items: baseline; padding: 4px 8px; border: 0; border-radius: var(--pour-s); background: none; text-align: left; max-width: 100%; transition: background-color var(--t) var(--ease); }
-.model-switch button:hover:enabled,.format-switch button:hover:enabled { background: var(--wash); }
-.model-switch .model-name { font-size: 13.5px; line-height: 1.2; white-space: nowrap; }
-.model-switch .model-role { font-size: 11px; font-weight: 400; line-height: 1.2; color: var(--ink-soft); white-space: nowrap; }
+.model-switch { flex: 0 1 auto; max-width: 24rem; }
+.model-select { appearance: none; min-width: 0; max-width: 100%; min-height: 34px; padding: 4px 28px 4px 11px; border: 0; border-radius: var(--pour-s); background-color: var(--wash); color: var(--ink); font: 600 13px/1.25 var(--ui); text-overflow: ellipsis; cursor: pointer; background-image: linear-gradient(45deg, transparent 50%, var(--ink-soft) 50%), linear-gradient(135deg, var(--ink-soft) 50%, transparent 50%); background-position: calc(100% - 14px) 52%, calc(100% - 9px) 52%; background-size: 5px 5px, 5px 5px; background-repeat: no-repeat; transition: background-color var(--t) var(--ease); }
+.model-select:hover:enabled { background-color: var(--wash-deep); }
+.model-select:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
 .format-switch { padding-left: 4px; }
-.format-switch button { min-width: 30px; min-height: 28px; padding: 3px 7px; border: 0; border-radius: var(--pour-s); background: none; font-size: 11.5px; letter-spacing: .01em; white-space: nowrap; transition: background-color var(--t) var(--ease), color var(--t) var(--ease); }
-.model-switch button,.format-switch button { color: var(--ink-soft); font-weight: 450; }
-.model-switch button[aria-pressed='true'],.format-switch button[aria-pressed='true'] { background: var(--wash); color: var(--ink); }
-.model-switch button[aria-pressed='true'] .model-name,.format-switch button[aria-pressed='true'] { color: var(--ink); font-weight: 700; }
+.format-switch button { min-width: 30px; min-height: 28px; padding: 3px 7px; border: 0; border-radius: var(--pour-s); background: none; font-size: 11.5px; letter-spacing: .01em; white-space: nowrap; color: var(--ink-soft); font-weight: 450; transition: background-color var(--t) var(--ease), color var(--t) var(--ease); }
+.format-switch button:hover:enabled { background: var(--wash); }
+.format-switch button[aria-pressed='true'] { background: var(--wash); color: var(--ink); font-weight: 700; }
 .loaded-model { display: inline-flex; align-items: center; gap: 7px; margin-left: auto; padding-left: 6px; color: var(--ink); font-size: 12px; font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .loaded-model::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; border: 1.75px solid var(--ink-soft); box-sizing: border-box; }
 .loaded-model[data-state='loaded'] { color: var(--ink); font-weight: 700; }
@@ -211,14 +210,13 @@ input[type='range']::-moz-range-thumb { inline-size: 1.7rem; block-size: 1.7rem;
   .rail #theme,.rail #menu { width: 36px; height: 40px; }
   .toolbar { width: 100%; display: grid; grid-template-columns: minmax(0,1fr) auto; padding: 2px 8px 4px; gap: 1px 6px; border-bottom: 1px solid color-mix(in oklch, var(--ink) 8%, transparent); }
   .modelbar { display: contents; }
-  .model-switch { grid-column: 1 / -1; flex-wrap: wrap; gap: 2px 6px; }
-  .model-switch .model-role { display: block; font-size: 10px; }
+  .model-switch { grid-column: 1 / -1; max-width: 100%; }
+  .model-select { width: 100%; font-size: 13px; }
   .format-switch { grid-column: 1; padding-left: 0; flex-wrap: wrap; }
   .loaded-model { grid-column: 1 / -1; margin-left: 0; padding: 1px 6px; font-size: 11px; }
   .tools { grid-column: 2; grid-row: 2; }
   .model-switch[hidden] ~ .format-switch { grid-row: 1; }
   .toolbar:has(.model-switch[hidden]) .tools { grid-row: 1; }
-  .model-switch button { min-height: 28px; padding: 2px 6px; }
   .format-switch button { min-height: 30px; padding: 2px 6px; font-size: 11px; }
   #stream { padding: 4px 12px; }
   #welcome { padding: 11rem 0 16px; }
