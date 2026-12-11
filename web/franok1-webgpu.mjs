@@ -883,6 +883,174 @@ function makeStorage(device, label, bytes, extraUsage = 0) {
   });
 }
 
+// Polish v1 stores packed f16 weights; unpack to f32 for accumulation without
+// requiring the optional shader-f16 feature on adapters that can run the base.
+const POLISH_D = 960;
+const POLISH_H = 2048;
+const POLISH_MAX_BLOCKS = 8;
+const POLISH_EPS = 1e-5;
+const polishBytes = (blocks) => blocks * (3 * POLISH_D * POLISH_H * 2 + 2048 + 256);
+
+const WGSL_POLISH_NORM = /* wgsl */ `
+@group(0) @binding(0) var<storage, read> x: array<f32>;
+@group(0) @binding(1) var<storage, read> w: array<u32>;
+@group(0) @binding(2) var<storage, read_write> u: array<vec2<f32>>;
+var<workgroup> squares: array<f32, 128>;
+@compute @workgroup_size(128)
+fn main(@builtin(local_invocation_index) lane: u32) {
+  var sum = 0.0;
+  for (var i = lane; i < ${POLISH_D}u; i += 128u) { sum += x[i] * x[i]; }
+  squares[lane] = sum;
+  for (var stride = 64u; stride > 0u; stride >>= 1u) {
+    workgroupBarrier();
+    if (lane < stride) { squares[lane] += squares[lane + stride]; }
+  }
+  workgroupBarrier();
+  let inv_rms = inverseSqrt(squares[0] / ${POLISH_D}.0 + ${POLISH_EPS});
+  for (var j = lane; j < ${POLISH_D / 2}u; j += 128u) {
+    let pair = vec2<f32>(x[j * 2u], x[j * 2u + 1u]);
+    u[j] = (pair * inv_rms) * unpack2x16float(w[j]);
+  }
+}`;
+
+const WGSL_POLISH_GATE_UP = /* wgsl */ `
+@group(0) @binding(0) var<storage, read> u: array<vec2<f32>>;
+@group(0) @binding(1) var<storage, read> gate: array<u32>;
+@group(0) @binding(2) var<storage, read> up: array<u32>;
+@group(0) @binding(3) var<storage, read_write> act: array<f32>;
+var<workgroup> partial: array<vec2<f32>, 128>;
+@compute @workgroup_size(32, 4)
+fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) local: vec3<u32>) {
+  let row = wg.x * 4u + local.y;
+  let lane = local.x;
+  let slot = local.y * 32u + lane;
+  let offset = row * ${POLISH_D / 2}u;
+  var g = 0.0;
+  var v = 0.0;
+  for (var i = lane; i < ${POLISH_D / 2}u; i += 32u) {
+    let x = u[i];
+    g += dot(x, unpack2x16float(gate[offset + i]));
+    v += dot(x, unpack2x16float(up[offset + i]));
+  }
+  partial[slot] = vec2<f32>(g, v);
+  for (var stride = 16u; stride > 0u; stride >>= 1u) {
+    workgroupBarrier();
+    if (lane < stride) { partial[slot] += partial[slot + stride]; }
+  }
+  if (lane == 0u) {
+    let gv = partial[slot];
+    act[row] = (gv.x / (1.0 + exp(-gv.x))) * gv.y;
+  }
+}`;
+
+const WGSL_POLISH_DOWN = /* wgsl */ `
+@group(0) @binding(0) var<storage, read> act: array<vec2<f32>>;
+@group(0) @binding(1) var<storage, read> down: array<u32>;
+@group(0) @binding(2) var<storage, read> x: array<f32>;
+@group(0) @binding(3) var<storage, read> alpha: array<u32>;
+@group(0) @binding(4) var<storage, read_write> out: array<f32>;
+var<workgroup> partial: array<f32, 128>;
+@compute @workgroup_size(32, 4)
+fn main(@builtin(workgroup_id) wg: vec3<u32>, @builtin(local_invocation_id) local: vec3<u32>) {
+  let row = wg.x * 4u + local.y;
+  let lane = local.x;
+  let slot = local.y * 32u + lane;
+  let offset = row * ${POLISH_H / 2}u;
+  var sum = 0.0;
+  for (var i = lane; i < ${POLISH_H / 2}u; i += 32u) {
+    sum += dot(act[i], unpack2x16float(down[offset + i]));
+  }
+  partial[slot] = sum;
+  for (var stride = 16u; stride > 0u; stride >>= 1u) {
+    workgroupBarrier();
+    if (lane < stride) { partial[slot] += partial[slot + stride]; }
+  }
+  if (lane == 0u) { out[row] = x[row] + unpack2x16float(alpha[0]).x * partial[slot]; }
+}`;
+
+export function validatePolishManifest(manifest) {
+  const { config, bytes, sha256, file, tensors } = manifest || {};
+  if (manifest?.format !== 'franok1-polish-v1' || config?.d_model !== POLISH_D ||
+      config.hidden !== POLISH_H || !Number.isInteger(config.blocks) || config.blocks < 1 || config.blocks > POLISH_MAX_BLOCKS || config.eps !== POLISH_EPS) {
+    throw new Error('Unsupported Franok-1 Polish manifest or config.');
+  }
+  if (bytes !== polishBytes(config.blocks) || typeof sha256 !== 'string' || !/^[0-9a-f]{64}$/i.test(sha256) || file !== 'polish.bin') {
+    throw new Error('Invalid Franok-1 Polish file size, SHA-256, or filename.');
+  }
+  const shapes = {
+    'norm.weight': [POLISH_D], 'gate.weight': [POLISH_H, POLISH_D],
+    'up.weight': [POLISH_H, POLISH_D], 'down.weight': [POLISH_D, POLISH_H], alpha: [1],
+  };
+  const ranges = [];
+  for (let i = 0; i < config.blocks; i++) {
+    for (const [suffix, shape] of Object.entries(shapes)) {
+      const name = `blocks.${i}.${suffix}`;
+      const t = tensors?.[name];
+      const size = 2 * shape.reduce((a, b) => a * b);
+      if (t?.dtype !== 'f16' || t.bytes !== size || !Array.isArray(t.shape) ||
+          t.shape.length !== shape.length || !shape.every((n, j) => t.shape[j] === n) ||
+          !Number.isSafeInteger(t.offset) || t.offset < 0 || t.offset % 256 !== 0 || t.offset + align4(size) > bytes) {
+        throw new Error(`Invalid Franok-1 Polish tensor ${name}.`);
+      }
+      ranges.push([t.offset, t.offset + align4(size)]);
+    }
+  }
+  ranges.sort((a, b) => a[0] - b[0]);
+  if (ranges.some(([start], i) => i > 0 && start < ranges[i - 1][1])) {
+    throw new Error('Franok-1 Polish tensors overlap.');
+  }
+  return manifest;
+}
+
+async function createPolishPass(device, manifest, bytes, input, own) {
+  validatePolishManifest(manifest);
+  if (!(bytes instanceof Uint8Array) || bytes.byteLength !== manifest.bytes) {
+    throw new Error('Franok-1 Polish binary length is invalid.');
+  }
+  const [norm, gateUp, down] = await Promise.all([
+    compilePipeline(device, 'polish-rmsnorm', WGSL_POLISH_NORM),
+    compilePipeline(device, 'polish-gate-up', WGSL_POLISH_GATE_UP),
+    compilePipeline(device, 'polish-down', WGSL_POLISH_DOWN),
+  ]);
+  const weights = own(device.createBuffer({ label: 'polish-weights', size: bytes.byteLength,
+    usage: GPUBufferUsage.STORAGE, mappedAtCreation: true }));
+  new Uint8Array(weights.getMappedRange()).set(bytes);
+  weights.unmap();
+  const u = own(makeStorage(device, 'polish-u', POLISH_D * 4));
+  const activation = own(makeStorage(device, 'polish-activation', POLISH_H * 4));
+  // Blocks ping-pong between two buffers: a block never writes the buffer it reads.
+  const pingPong = [own(makeStorage(device, 'polish-residual', POLISH_D * 4)), own(makeStorage(device, 'polish-output', POLISH_D * 4))];
+  const buf = (buffer) => ({ buffer });
+  const bind = (pipeline, resources) => device.createBindGroup({ layout: pipeline.getBindGroupLayout(0),
+    entries: resources.map((resource, binding) => ({ binding, resource })) });
+  const blocks = Array.from({ length: manifest.config.blocks }, (_, i) => {
+    const w = (suffix) => {
+      const { offset, bytes: size } = manifest.tensors[`blocks.${i}.${suffix}`];
+      return { buffer: weights, offset, size: align4(size) };
+    };
+    const x = buf(i === 0 ? input : pingPong[(i - 1) % 2]);
+    const out = buf(pingPong[i % 2]);
+    return [
+      bind(norm, [x, w('norm.weight'), buf(u)]),
+      bind(gateUp, [buf(u), w('gate.weight'), w('up.weight'), buf(activation)]),
+      bind(down, [buf(activation), w('down.weight'), x, w('alpha'), out]),
+    ];
+  });
+  return { output: pingPong[(manifest.config.blocks - 1) % 2], encode(pass) {
+    for (const [normBg, gateUpBg, downBg] of blocks) {
+      pass.setPipeline(norm);
+      pass.setBindGroup(0, normBg);
+      pass.dispatchWorkgroups(1);
+      pass.setPipeline(gateUp);
+      pass.setBindGroup(0, gateUpBg);
+      pass.dispatchWorkgroups(POLISH_H / 4);
+      pass.setPipeline(down);
+      pass.setBindGroup(0, downBg);
+      pass.dispatchWorkgroups(POLISH_D / 4);
+    }
+  } };
+}
+
 // ---------------------------------------------------------------------------
 // Franok1WebGPU engine
 // ---------------------------------------------------------------------------
@@ -1039,7 +1207,7 @@ export class Franok1WebGPU {
 
       // Allocate activation & state buffers.
       const xBuf = track(makeStorage(device, 'x', cfg.dModel * 4));
-      const xnBuf = track(makeStorage(device, 'xn', cfg.dModel * 4));
+      const xnBuf = track(makeStorage(device, 'xn', cfg.dModel * 4, GPUBufferUsage.COPY_DST));
       const projBuf = track(makeStorage(device, 'mamba-proj', cfg.inProjDim * 4));
       const convOutBuf = track(makeStorage(device, 'mamba-conv-out', cfg.convDim * 4));
       const yGatedBuf = track(makeStorage(device, 'mamba-y-gated', cfg.dInner * 4));
@@ -1152,13 +1320,14 @@ export class Franok1WebGPU {
         { buffer: uNormModel },
       ], 'bg-final-norm');
 
-      const bgLmHead = bg(pipelines.q4Matvec, [
-        { buffer: xnBuf },
+      const makeLmHead = (input) => bg(pipelines.q4Matvec, [
+        { buffer: input },
         bufRes(gBuf, tEmbed.qsOffset, tEmbed.qsBytes),
         bufRes(gBuf, tEmbed.scalesOffset, tEmbed.scalesBytes),
         { buffer: logitsBuf },
         { buffer: uMvLmHead },
       ], 'bg-lm-head');
+      const bgLmHead = makeLmHead(xnBuf);
 
       const bgUnc = bg(pipelines.uncertainty, [
         { buffer: xnBuf },
@@ -1307,7 +1476,10 @@ export class Franok1WebGPU {
         attnSlotUniforms,
         bgEmbed,
         bgFinalNorm,
+        xnBuf,
+        makeLmHead,
         bgLmHead,
+        polish: null,
         bgUnc,
         bgSharedSwiglu,
         bgMoeSwiglu,
@@ -1420,7 +1592,46 @@ export class Franok1WebGPU {
     this.sessionTokens = [];
   }
 
-  _encodeTokenPasses(encoder, needLogits) {
+  async mountPolish(manifest, bytes) {
+    this._ensureReady();
+    if (this.config.dModel !== POLISH_D || this._busy || this.polish) {
+      throw new Error('Cannot mount Polish on this engine.');
+    }
+    const buffers = [];
+    const device = this.device;
+    const filters = ['validation', 'out-of-memory', 'internal'];
+    for (const filter of filters) device.pushErrorScope(filter);
+    let polish;
+    let failure;
+    try {
+      polish = await createPolishPass(device, manifest, bytes, this.xnBuf, (b) => { buffers.push(b); return b; });
+      polish.bgLmHead = this.makeLmHead(polish.output);
+    } catch (error) {
+      failure = error;
+    } finally {
+      const errors = await Promise.allSettled(filters.map(() => device.popErrorScope()));
+      failure ??= errors.flatMap((r) => r.status === 'fulfilled' ? [r.value] : [r.reason]).find(Boolean);
+      if (failure || this._disposed) for (const buffer of buffers) buffer.destroy();
+    }
+    if (failure) throw new Error(`Polish GPU setup failed: ${failure.message || failure}`);
+    this._ensureReady();
+    this.ownedBuffers.push(...buffers);
+    this.polish = polish;
+  }
+
+  _encodeHeads(pass, usePolish) {
+    const polish = usePolish ? this.polish : null;
+    if (polish) polish.encode(pass);
+    pass.setPipeline(this.pipelines.q4Matvec);
+    pass.setBindGroup(0, polish?.bgLmHead ?? this.bgLmHead);
+    pass.dispatchWorkgroups(this.wgLmHead);
+
+    pass.setPipeline(this.pipelines.uncertainty);
+    pass.setBindGroup(0, this.bgUnc);
+    pass.dispatchWorkgroups(1);
+  }
+
+  _encodeTokenPasses(encoder, needLogits, usePolish) {
     const p = this.pipelines;
     const pass = encoder.beginComputePass();
 
@@ -1516,25 +1727,18 @@ export class Franok1WebGPU {
       pass.dispatchWorkgroups(this.wgMoeOut);
     }
 
-    // 3. Final norm + tied LM head + uncertainty head (only when logits requested)
+    // Polish changes only the tied head input; uncertainty still reads xnBuf.
     if (needLogits) {
       pass.setPipeline(p.rmsnorm);
       pass.setBindGroup(0, this.bgFinalNorm);
       pass.dispatchWorkgroups(1);
-
-      pass.setPipeline(p.q4Matvec);
-      pass.setBindGroup(0, this.bgLmHead);
-      pass.dispatchWorkgroups(this.wgLmHead);
-
-      pass.setPipeline(p.uncertainty);
-      pass.setBindGroup(0, this.bgUnc);
-      pass.dispatchWorkgroups(1);
+      this._encodeHeads(pass, usePolish);
     }
 
     pass.end();
   }
 
-  async _runBatch(tokenIds, needLogits) {
+  async _runBatch(tokenIds, needLogits, usePolish) {
     const count = tokenIds.length;
     if (count === 0) return null;
     if (count > PREFILL_BATCH) throw new Error(`Batch size ${count} exceeds ${PREFILL_BATCH}.`);
@@ -1563,7 +1767,7 @@ export class Franok1WebGPU {
       const encoder = this.device.createCommandEncoder({ label: count > 1 ? 'prefill-batch' : 'decode-step' });
       for (let i = 0; i < count; i++) {
         encoder.copyBufferToBuffer(this.prefillParamsBuf, i * 16, this.curStepUniform, 0, 16);
-        this._encodeTokenPasses(encoder, needLogits && i === count - 1);
+        this._encodeTokenPasses(encoder, needLogits && i === count - 1, usePolish);
       }
 
       if (needLogits) {
@@ -1595,11 +1799,11 @@ export class Franok1WebGPU {
     }
   }
 
-  async step(tokenId, needLogits = true) {
-    return this._runBatch([tokenId], Boolean(needLogits));
+  async step(tokenId, needLogits = true, usePolish = true) {
+    return this._runBatch([tokenId], Boolean(needLogits), usePolish);
   }
 
-  async prefill(tokenIds, needLogits = true, onChunk = null) {
+  async prefill(tokenIds, needLogits = true, onChunk = null, usePolish = true) {
     if (!tokenIds || tokenIds.length === 0) return null;
     this._ensureReady();
     this._ensureCapacity(this.pos + tokenIds.length);
@@ -1609,7 +1813,7 @@ export class Franok1WebGPU {
       const end = Math.min(at + PREFILL_BATCH, total);
       const isLast = end === total;
       const slice = Array.isArray(tokenIds) ? tokenIds.slice(at, end) : Array.from(tokenIds.subarray(at, end));
-      result = await this._runBatch(slice, Boolean(needLogits) && isLast);
+      result = await this._runBatch(slice, Boolean(needLogits) && isLast, usePolish);
       if (onChunk) {
         const keepGoing = await onChunk(end, total);
         if (keepGoing === false) break;

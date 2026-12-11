@@ -1,13 +1,18 @@
 // WebGPU download & inference worker + reusable main-thread controller for Franok-1.
-import { Franok1WebGPU, probeWebGPU, DEFAULT_MAX_CTX } from './franok1-webgpu.mjs';
+import { Franok1WebGPU, probeWebGPU, DEFAULT_MAX_CTX, validatePolishManifest } from './franok1-webgpu.mjs';
 import { Franok1Tokenizer } from './franok1-tokenizer.mjs';
 
 const CACHE_NAME = 'franok-webgpu-v1';
 const SHARD_CONCURRENCY = 2;
 const DEFAULT_REPEAT_PENALTY = 1.1;
-const DEFAULT_ABSTAIN_THRESHOLD = 0.5;
-const DEFAULT_ABSTAIN_BIAS_SCALE = 10.0;
+// The uncertainty head does not separate answerable from unanswerable prompts: on a dev split every threshold that
+// abstains on 90% of unanswerable prompts also abstains on ~77% of answerable ones (work/v9/STATE.md). Bias off by default.
+const DEFAULT_ABSTAIN_THRESHOLD = 1.0;
+const DEFAULT_ABSTAIN_BIAS_SCALE = 0;
 const REPEAT_WINDOW = 128;
+const LOOP_WINDOW = 24;
+const DEFAULT_TEMPERATURE = 0.4;
+const DEFAULT_TOP_P = 0.9;
 
 // Special token IDs in Franok-1 tokenizer (0..15):
 // 0=pad, 1=bos, 2=end, 3=user, 4=assistant, 5=en, 6=tr, 7=system,
@@ -45,8 +50,8 @@ function normalizeBaseUrl(baseUrl, manifestUrl) {
   return resolveUrl(manifestUrl);
 }
 
-async function fetchJson(url, label) {
-  const res = await fetch(url);
+async function fetchJson(url, label, signal) {
+  const res = await fetch(url, { signal });
   if (!res.ok) throw new Error(`${label} failed with HTTP ${res.status}.`);
   return res.json();
 }
@@ -110,64 +115,33 @@ async function streamDownload(response, expectedBytes, onBytes) {
   return out;
 }
 
-function createStreamDecoder(tokenizer) {
-  const hasPieces = Array.isArray(tokenizer?.pieces);
-  const textDecoder = hasPieces ? new TextDecoder('utf-8') : null;
-  const ids = [];
-  let emittedText = '';
-
-  return {
-    push(id) {
-      if (hasPieces) {
-        const piece = tokenizer.pieces[id];
-        if (piece instanceof Uint8Array) {
-          const chunk = textDecoder.decode(piece, { stream: true });
-          emittedText += chunk;
-          return chunk;
-        }
-        if (typeof piece === 'string') {
-          emittedText += piece;
-          return piece;
-        }
+export function createReplyDecoder(tokenizer, guards = true) {
+  const decoder = tokenizer.createStreamDecoder();
+  let prefix = '';
+  let text = '';
+  const append = (piece) => {
+    if (guards && !text) {
+      if (!/[^\s`]/u.test(piece)) {
+        prefix += piece;
+        return '';
       }
-      ids.push(id);
-      if (typeof tokenizer?.decode === 'function') {
-        const full = tokenizer.decode(ids, { skipSpecialTokens: false });
-        // Hold back incomplete trailing UTF-8 replacement character until next byte arrives.
-        const safeFull = full.endsWith('\uFFFD') ? full.slice(0, -1) : full;
-        if (safeFull.length > emittedText.length && safeFull.startsWith(emittedText)) {
-          const delta = safeFull.slice(emittedText.length);
-          emittedText = safeFull;
-          return delta;
-        }
-      }
-      return '';
-    },
-    flush() {
-      if (hasPieces) {
-        const tail = textDecoder.decode();
-        emittedText += tail;
-        return tail;
-      }
-      if (typeof tokenizer?.decode === 'function' && ids.length) {
-        const full = tokenizer.decode(ids, { skipSpecialTokens: false });
-        if (full.length > emittedText.length && full.startsWith(emittedText)) {
-          const delta = full.slice(emittedText.length);
-          emittedText = full;
-          return delta;
-        }
-      }
-      return '';
-    },
-    get text() {
-      return emittedText;
-    },
+      piece = prefix + piece;
+      prefix = '';
+    }
+    text += piece;
+    return piece;
   };
+  return { push: (id) => append(decoder.push(id)), flush: () => append(decoder.flush()), get text() { return text; } };
 }
 
-function sampleNextToken(logits, generated, {
-  temperature = 0.6,
-  topP = 0.9,
+export function isReplyLoop(generated) {
+  return generated.length >= LOOP_WINDOW && new Set(generated.slice(-LOOP_WINDOW)).size <= 3;
+}
+
+export function sampleNextToken(logits, generated, {
+  temperature = DEFAULT_TEMPERATURE,
+  topP = DEFAULT_TOP_P,
+  guards = true,
   repeatPenalty = DEFAULT_REPEAT_PENALTY,
   uncertainty = 0,
   abstainThreshold = DEFAULT_ABSTAIN_THRESHOLD,
@@ -192,15 +166,22 @@ function sampleNextToken(logits, generated, {
     logits[abstainTokenId] += shift;
   }
 
-  // 2. Repetition penalty over recent generated non-special tokens
-  if (Number.isFinite(repeatPenalty) && repeatPenalty > 1.0 && generated.length > 0) {
-    const start = Math.max(0, generated.length - REPEAT_WINDOW);
-    const seen = new Set();
-    for (let i = start; i < generated.length; i++) {
-      const id = generated[i];
-      if (id >= 16 && id < vocab && !seen.has(id)) {
+  if (guards) {
+    if (Number.isFinite(repeatPenalty) && repeatPenalty > 1.0) {
+      const seen = new Set();
+      for (let i = generated.length - 1, count = 0; i >= 0 && count < REPEAT_WINDOW; i--) {
+        const id = generated[i];
+        if (id < 16 || id >= vocab) continue;
+        count++;
+        if (seen.has(id)) continue;
         seen.add(id);
         logits[id] = logits[id] > 0 ? logits[id] / repeatPenalty : logits[id] * repeatPenalty;
+      }
+    }
+    const suffix = generated.length - 2;
+    for (let i = 0; i < suffix; i++) {
+      if (generated[i] === generated[suffix] && generated[i + 1] === generated[suffix + 1]) {
+        logits[generated[i + 2]] = -Infinity;
       }
     }
   }
@@ -222,12 +203,12 @@ function sampleNextToken(logits, generated, {
     }
   }
 
-  const temp = Math.max(0, Number.isFinite(temperature) ? temperature : 0.6);
+  const temp = Math.max(0, Number.isFinite(temperature) ? temperature : DEFAULT_TEMPERATURE);
   if (temp <= 1e-4 || !Number.isFinite(maxVal)) return maxIdx;
 
   // 5. Softmax + top-p (nucleus) sampling
   const invTemp = 1.0 / temp;
-  const pCut = Math.min(1.0, Math.max(1e-4, Number.isFinite(topP) ? topP : 0.9));
+  const pCut = Math.min(1.0, Math.max(1e-4, Number.isFinite(topP) ? topP : DEFAULT_TOP_P));
   let sumExp = 0.0;
   const probs = new Float32Array(vocab);
   for (let i = 0; i < vocab; i++) {
@@ -242,6 +223,7 @@ function sampleNextToken(logits, generated, {
   if (pCut >= 0.9999) {
     let r = Math.random() * sumExp;
     for (let i = 0; i < vocab; i++) {
+      if (probs[i] === 0) continue;
       r -= probs[i];
       if (r <= 0) return i;
     }
@@ -304,7 +286,7 @@ export function createFranok1Controller(emit) {
     const tokenizerUrl = resolveUrl(data.tokenizerUrl || './franok1/tokenizer.json');
     const baseUrl = normalizeBaseUrl(data.baseUrl, manifestUrl);
     const maxCtxReq = data.maxCtx || DEFAULT_MAX_CTX;
-    const key = `${manifestUrl}|${tokenizerUrl}|${baseUrl}|${maxCtxReq}`;
+    const key = JSON.stringify([manifestUrl, tokenizerUrl, baseUrl, maxCtxReq, data.polishUrl, data.polish]);
 
     if (engine && !data.force && loadedKey === key && loadedReadyPayload) {
       emit('ready', loadedReadyPayload);
@@ -344,7 +326,9 @@ export function createFranok1Controller(emit) {
     const nextTokenizer = new Franok1Tokenizer(tokSpec);
     const shardsMeta = manifest.shards || {};
     const shardEntries = Object.entries(shardsMeta);
-    const totalBytes = shardEntries.reduce((sum, [, s]) => sum + (s.bytes || 0), 0);
+    const polishSpec = data.polishUrl ?? data.polish ?? manifest.polish;
+    const baseBytes = shardEntries.reduce((sum, [, s]) => sum + (s.bytes || 0), 0);
+    let totalBytes = baseBytes;
     const loadedByShard = new Map(shardEntries.map(([k]) => [k, 0]));
     let lastPct = -1;
     let lastEmitAt = 0;
@@ -362,9 +346,9 @@ export function createFranok1Controller(emit) {
       }
     };
 
-    const loadShardBytes = async (shardKey, shardMeta, signal) => {
+    const loadShardBytes = async (shardKey, shardMeta, signal, shardBase = baseUrl, strictSha = false) => {
       if (isStale()) throw new Error('Model load was superseded.');
-      const shardUrl = resolveUrl(shardMeta.file, baseUrl);
+      const shardUrl = resolveUrl(shardMeta.file, shardBase);
       const expectedSha = typeof shardMeta.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(shardMeta.sha256)
         ? shardMeta.sha256.toLowerCase()
         : '';
@@ -378,7 +362,7 @@ export function createFranok1Controller(emit) {
           const ab = await hit.arrayBuffer();
           const sizeOk = !Number.isInteger(expectedBytes) || ab.byteLength === expectedBytes;
           const actualSha = expectedSha ? await sha256Hex(ab) : null;
-          const shaOk = !expectedSha || !actualSha || actualSha === expectedSha;
+          const shaOk = !expectedSha || actualSha === expectedSha || (!strictSha && !actualSha);
           if (sizeOk && shaOk) {
             loadedByShard.set(shardKey, ab.byteLength);
             reportProgress(false);
@@ -399,9 +383,8 @@ export function createFranok1Controller(emit) {
 
       if (expectedSha) {
         const actualSha = await sha256Hex(bytes);
-        if (actualSha && actualSha !== expectedSha) {
-          throw new Error(`SHA-256 mismatch for shard "${shardKey}": expected ${expectedSha.slice(0, 12)}..., got ${actualSha.slice(0, 12)}...`);
-        }
+        if (strictSha && !actualSha) throw new Error(`SHA-256 verification is unavailable for ${shardKey}.`);
+        if (actualSha && actualSha !== expectedSha) throw new Error(`SHA-256 mismatch for shard "${shardKey}".`);
       }
 
       if (cache) {
@@ -412,14 +395,50 @@ export function createFranok1Controller(emit) {
       return bytes;
     };
 
+    const polishAbort = new AbortController();
+    let polishError = null;
+    const polishFailed = (error) => {
+      polishError = error?.message || String(error);
+      loadedByShard.delete('polish');
+      totalBytes = baseBytes;
+      reportProgress();
+    };
+    const loadPolish = async () => {
+      if (!polishSpec) return null;
+      const signal = AbortSignal.any([polishAbort.signal, AbortSignal.timeout(30_000)]);
+      const path = typeof polishSpec === 'string' ? polishSpec : polishSpec.manifest;
+      const inline = polishSpec.format === 'franok1-polish-v1';
+      if (!inline && (typeof path !== 'string' || !path)) throw new Error('Polish manifest URL is missing.');
+      const polishUrl = inline ? baseUrl : resolveUrl(path, baseUrl);
+      const meta = validatePolishManifest(inline ? polishSpec : await fetchJson(polishUrl, 'Polish manifest', signal));
+      if ((polishSpec.bytes != null && polishSpec.bytes !== meta.bytes) ||
+          (polishSpec.sha256 != null && String(polishSpec.sha256).toLowerCase() !== meta.sha256.toLowerCase())) {
+        throw new Error('Polish metadata does not match the release.');
+      }
+      totalBytes += meta.bytes;
+      reportProgress();
+      const bytes = await loadShardBytes('polish', meta, signal, polishUrl, true);
+      return { meta, bytes };
+    };
     reportProgress(true);
-    const nextEngine = await Franok1WebGPU.create(manifest, loadShardBytes, {
-      maxCtx: maxCtxReq,
-      concurrency: SHARD_CONCURRENCY,
-    });
-    if (isStale()) {
-      nextEngine.dispose();
-      return;
+    const pendingPolish = loadPolish().catch((error) => { polishFailed(error); return null; });
+    let nextEngine;
+    try {
+      nextEngine = await Franok1WebGPU.create(manifest, loadShardBytes, {
+        maxCtx: maxCtxReq,
+        concurrency: SHARD_CONCURRENCY,
+      });
+      if (isStale()) return;
+      const polish = await pendingPolish;
+      if (isStale()) return;
+      if (polish) {
+        try { await nextEngine.mountPolish(polish.meta, polish.bytes); }
+        catch (error) { polishFailed(error); }
+      }
+      if (isStale()) return;
+    } finally {
+      polishAbort.abort();
+      if (isStale()) nextEngine?.dispose();
     }
 
     reportProgress(true);
@@ -431,6 +450,8 @@ export function createFranok1Controller(emit) {
       adapter: nextEngine.adapterInfo || probe.info,
       totalBytes,
       maxCtx: nextEngine.maxCtx,
+      polish: Boolean(nextEngine.polish),
+      ...(polishError && { polishError }),
     };
     emit('ready', loadedReadyPayload);
   }
@@ -458,8 +479,10 @@ export function createFranok1Controller(emit) {
       }
 
       const maxTokens = Math.max(1, Math.min(4096, Math.floor(Number(data.maxTokens) || 256)));
-      const temperature = data.temperature !== undefined ? Number(data.temperature) : 0.6;
-      const topP = data.topP !== undefined ? Number(data.topP) : 0.9;
+      const temperature = data.temperature !== undefined ? Number(data.temperature) : DEFAULT_TEMPERATURE;
+      const topP = data.topP !== undefined ? Number(data.topP) : DEFAULT_TOP_P;
+      const guards = data.guards !== false;
+      const usePolish = data.polish !== false && Boolean(engine.polish);
       const repeatPenalty = data.repeatPenalty !== undefined ? Number(data.repeatPenalty) : DEFAULT_REPEAT_PENALTY;
       const abstainThreshold = data.abstainThreshold != null ? Number(data.abstainThreshold) : DEFAULT_ABSTAIN_THRESHOLD;
       const abstainBiasScale = data.abstainBiasScale !== undefined ? Number(data.abstainBiasScale) : DEFAULT_ABSTAIN_BIAS_SCALE;
@@ -505,7 +528,7 @@ export function createFranok1Controller(emit) {
           prefilled = done;
           emit('prefill', { done, total });
           return !stopped;
-        });
+        }, usePolish);
         if (res && !stopped) {
           logits = res.logits;
           uncertainty = res.uncertainty;
@@ -514,7 +537,7 @@ export function createFranok1Controller(emit) {
         emit('prefill', { done: 0, total: 0 });
       }
 
-      const decoder = createStreamDecoder(tokenizer);
+      const decoder = createReplyDecoder(tokenizer, guards);
       const generated = [];
       const tDecodeStart = performance.now();
       let ttftMs = null;
@@ -530,6 +553,7 @@ export function createFranok1Controller(emit) {
           const tokId = sampleNextToken(logits, generated, {
             temperature,
             topP,
+            guards,
             repeatPenalty,
             uncertainty,
             abstainThreshold,
@@ -548,15 +572,20 @@ export function createFranok1Controller(emit) {
 
           generated.push(tokId);
           const piece = decoder.push(tokId);
-          if (ttftMs === null) ttftMs = performance.now() - tStart;
+          if (piece && ttftMs === null) ttftMs = performance.now() - tStart;
           emit('token', { id: tokId, text: piece });
 
-          const isLast = stepIdx + 1 === maxTokens || stopped;
-          const next = await engine.step(tokId, !isLast);
+          const looping = guards && isReplyLoop(generated);
+          const isLast = stepIdx + 1 === maxTokens || stopped || looping;
+          const next = await engine.step(tokId, !isLast, usePolish);
           liveTokens.push(tokId);
 
           if (stopped) {
             reason = 'stop';
+            break;
+          }
+          if (looping) {
+            reason = 'loop';
             break;
           }
           if (!isLast && next) {
@@ -588,6 +617,7 @@ export function createFranok1Controller(emit) {
         position: engine?.pos ?? 0,
         reason,
         uncertainty,
+        polish: usePolish,
       });
     } finally {
       busy = false;

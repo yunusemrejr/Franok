@@ -1,0 +1,52 @@
+id	tag	reserved topic phrases	English question	English reference	English accepted	Turkish question	Turkish reference	Turkish accepted
+p00	fact	speed-of-light	How fast does light travel through empty space?	about 299,792 km per second	299,792	Işık boşlukta ne kadar hızlı yayılır?	saniyede yaklaşık 299.792 km	299.792
+p01	fact	newton-third-law	State Newton's third law.	every action has an equal and opposite reaction	equal and opposite	Newton'un üçüncü yasası ne söyler?	her etkinin eşit büyüklükte ve zıt yönde bir tepkisi vardır	zıt yönde
+p02	fact	unit-resistance	Which unit measures electrical resistance in the SI system?	ohm (Ω)	ohm	Direnç SI sisteminde hangi birimle ölçülür?	ohm (Ω)	ohm
+p03	fact	ice-floats	Why is ice able to float?	ice is less dense than liquid water	less dense	Buz suda neden batmaz?	buz sıvı sudan daha az yoğundur	daha az yoğundur
+p04	fact	mains-frequency-turkey	How many hertz is the electrical grid in Turkey?	50 Hz	50 Hz	Türkiye'de şebeke elektriği kaç Hz'dir?	50 Hz	50 Hz
+p05	fact	avogadro-number	Give the value of Avogadro's constant.	about 6.022 × 10²³ per mole	6.022	Avogadro sabiti kaçtır?	mol başına yaklaşık 6,022 × 10²³	6,022
+p06	fact	combustion-needs	Which gas must be present for something to burn?	oxygen	oxygen	Bir şeyin yanması için hangi gaz şarttır?	oksijen	oksijen
+p07	fact	photosynthesis-gas-in	Which gas supplies the carbon a leaf uses to make sugars?	carbon dioxide (CO2)	carbon dioxide|CO2	Fotosentez sırasında bitkiler hangi gazı kullanır?	karbondioksit (CO2)	karbondioksit|CO2
+p08	fact	dna-location	In a eukaryotic cell, where is most DNA kept?	in the nucleus	nucleus	Ökaryot hücrede DNA'nın büyük bölümü nerede bulunur?	çekirdekte	çekirdekte
+p09	fact	viruses-host-cells	Where do viruses multiply?	only inside a host cell	host cell	Virüsler nerede üreyebilir?	yalnızca bir konak hücrenin içinde	konak hücrenin
+p10	fact	universal-recipient-blood	Ignoring Rh, which ABO group can receive red cells from every ABO group?	AB positive (AB+)	AB	Rh etkeni dışarıda tutulursa, ABO sistemindeki hangi grup tüm gruplardan alyuvar alabilir?	AB Rh pozitif (AB+)	AB
+p11	fact	mammal-definition	How do you define a mammal?	warm-blooded animals with hair or fur that feed their young milk	hair|fur|warm-blooded	Memeli hayvan nasıl tanımlanır?	tüylü ya da kıllı, sıcakkanlı, yavrularını sütle besleyen hayvanlar	sıcakkanlı
+p12	fact	largest-organ-skin	Which organ is biggest in the human body?	the skin	skin	İnsan vücudunda en büyük organ hangisidir?	deri (cilt)	deri|cilt
+p13	fact	neuron-count	Roughly how many neurons make up the human brain?	about 86 billion	86 billion	İnsan beyni kaç nörondan oluşur?	yaklaşık 86 milyar	86 milyar
+p14	fact	alveoli-gas-exchange	In which part of the lungs does oxygen enter the blood?	the alveoli	alveoli	Oksijen akciğerlerde kana nerede geçer?	alveoller (hava keseciği)	alveoller
+p15	fact	earth-age	What is the age of our planet?	about 4.54 billion years	4.54 billion	Gezegenimiz kaç yaşındadır?	yaklaşık 4,54 milyar yıl	4,54 milyar
+p16	fact	highest-mountain-south-america	Name the tallest peak in South America.	Aconcagua, 6,961 m, in Argentina	Aconcagua	Güney Amerika'daki en yüksek zirve hangisidir?	Arjantin'deki Aconcagua, 6.961 m	Aconcagua
+p17	fact	largest-country-africa	Rank Africa's countries by area. Which comes first?	Algeria	Algeria	Afrika ülkeleri yüzölçümüne göre sıralansa ilk sıraya hangisi yerleşir?	Cezayir	Cezayir
+p18	fact	largest-desert-world	What is the world's largest desert if polar deserts count too?	Antarctica, a cold desert	Antarctica|Antarctic	Kutup çölleri de sayılırsa Dünya'nın en geniş çölü hangisidir?	Antarktika (soğuk çöl)	Antarktika
+p19	fact	deepest-ocean-point	Where is the deepest place in the world's oceans?	the Challenger Deep in the Mariana Trench, about 10,930 m	Challenger Deep|Mariana	Okyanusların en derin yeri neresidir?	Mariana Çukuru'ndaki Challenger Deep, yaklaşık 10.930 m	Challenger Deep|Mariana
+p20	fact	chichen-itza-location	Chichen Itza can be found in which country?	Mexico	Mexico	Chichen Itza hangi ülkede bulunur?	Meksika	Meksika
+p21	fact	mount-fuji-location	Mount Fuji belongs to which country?	Japan	Japan	Fuji Dağı hangi ülkenin sınırları içindedir?	Japonya	Japonya
+p22	fact	suez-canal	The Suez Canal links which seas?	the Mediterranean and the Red Sea	Red Sea	Süveyş Kanalı hangi denizleri bağlar?	Akdeniz ve Kızıldeniz	Kızıldeniz
+p23	fact	turkey-largest-lake	Which lake is the biggest in Turkey?	Lake Van (Van Gölü)	Van	Türkiye'deki en geniş göl hangisidir?	Van Gölü	Van Gölü
+p24	fact	nasreddin-hoca	Tell me who Nasreddin Hodja was.	a witty folk character famous for his anecdotes	anecdotes|folk	Nasreddin Hoca kimdir, anlatır mısın?	fıkralarıyla ünlü, hazırcevap bir halk kahramanı	fıkralarıyla
+p25	fact	hist-ottoman-founding	In what year did the Ottoman state begin?	about 1299, by Osman I	1299	Osmanlı Devleti hangi yılda kuruldu?	yaklaşık 1299, Osman Bey	1299
+p26	fact	hist-us-independence	On what date did the USA declare independence?	4 July 1776	1776	ABD bağımsızlığını hangi tarihte ilan etti?	4 Temmuz 1776	1776
+p27	fact	hist-first-modern-olympics	Where were the first modern Olympics held?	Athens, 1896	Athens	İlk modern Olimpiyatlar hangi şehirde yapıldı?	Atina, 1896	Atina
+p28	fact	hist-gallipoli	In which years was the Gallipoli campaign fought?	1915 to 1916	1915	Çanakkale Savaşı hangi yıllarda yaşandı?	1915-1916	1915
+p29	fact	hist-caesar-assassination	On what date was Julius Caesar murdered?	15 March 44 BC	44 BC	Jül Sezar hangi tarihte öldürüldü?	MÖ 44, 15 Mart	MÖ 44
+p30	fact	hist-cuban-missile-crisis	In which month and year did the Cuban Missile Crisis occur?	October 1962	October 1962	Küba Füze Krizi hangi ay ve yılda yaşandı?	Ekim 1962	Ekim 1962
+p31	fact	hist-industrial-revolution	Where and when did the Industrial Revolution start?	Great Britain, from about 1760	Great Britain|Britain	Sanayi Devrimi'nin ilk ortaya çıktığı ülke neresidir?	Büyük Britanya'da, yaklaşık 1760'tan	Büyük Britanya'da
+p32	fact	cs-binary-search-complexity	How efficient is binary search in big-O terms?	O(log n)	O(log n)	İkili arama algoritmasının karmaşıklığı nedir?	O(log n)	O(log n)
+p33	fact	cs-gpu	What is the full form of GPU?	Graphics Processing Unit	Graphics Processing Unit	GPU kısaltması neyi ifade eder?	Grafik İşlem Birimi	Grafik İşlem Birimi
+p34	fact	cs-dns	What is DNS short for?	Domain Name System	Domain Name System	DNS neyin kısaltmasıdır?	Alan Adı Sistemi	Alan Adı Sistemi
+p35	fact	cs-json	What does the abbreviation JSON mean?	JavaScript Object Notation	JavaScript Object Notation	JSON ne anlama gelir?	JavaScript Nesne Gösterimi	JavaScript Nesne Gösterimi
+p36	fact	cs-binary-base	Which base does the binary numeral system use?	2 (digits 0 and 1)	2	İkili sayı sistemi hangi tabanı kullanır?	2 (0 ve 1 rakamları)	2
+p37	fact	cs-javascript-creator	Which person invented JavaScript?	Brendan Eich	Brendan Eich	JavaScript'in ilk sürümünü yazan kişi kimdi?	Brendan Eich	Brendan Eich
+p38	fact	cs-operating-system	Define an operating system.	software that manages hardware and runs programs	hardware	Bir bilgisayarda işletim sistemi hangi işi üstlenir?	donanımı yöneten ve programları çalıştıran yazılım	donanımı
+p39	fact	phys-escape-velocity-earth	What speed is needed to escape Earth's gravity?	about 11.2 km/s	11.2	Dünya'nın çekiminden kurtulmak için gereken hız nedir?	yaklaşık 11,2 km/s	11,2
+p40	fact	phys-mach-one	How fast is Mach 1?	the speed of sound, about 343 m/s in air at 20 °C	speed of sound	Mach 1 hangi hıza karşılık gelir?	sesin hızı, 20 °C'de havada yaklaşık 343 m/s	sesin hızı
+p41	fact	phys-unit-charge	Which SI unit measures electric charge?	coulomb (C)	coulomb	Elektrik yükü hangi birimle ölçülür?	coulomb (C)	coulomb
+p42	fact	ocean-africa-australia	Which ocean separates Africa from Australia?	the Indian Ocean	Indian Ocean	Afrika ile Avustralya hangi okyanusla ayrılır?	Hint Okyanusu	Hint Okyanusu
+p43	fact	land-sagrada-familia	In which country is the Sagrada Familia built?	Spain	Spain	Sagrada Familia Bazilikası'nı görmek için hangi ülkeye gitmek gerekir?	İspanya	İspanya
+p44	fact	land-neuschwanstein	Neuschwanstein Castle stands in which country?	Germany	Germany	Neuschwanstein Şatosu hangi ülkede yer alır?	Almanya	Almanya
+p45	fact	land-forbidden-city	Which country is home to the Forbidden City?	China	China	Yasak Şehir hangi ülkede yer alır?	Çin	Çin
+p46	fact	land-sistine-chapel	The Sistine Chapel is in which place?	Vatican City	Vatican	Sistina Şapeli hangi şehir devletindedir?	Vatikan	Vatikan
+p47	fact	premise-largest-number	Which number is the biggest one?	none; the numbers go on forever	forever|none	Sayıların bir üst sınırı var mı?	yok; sayılar sonsuza kadar sürer	sonsuza
+p48	fact	premise-brain-ten-percent	Is it true that we use just a tenth of our brain?	a myth; we use nearly all of the brain	myth	Beynimizin yalnızca onda birini mi kullanırız?	bir efsane; beynin neredeyse tamamını kullanırız	efsane
+p49	fact	premise-napoleon-short	Was Napoleon really tiny?	not short; about 1.69 m	not short|1.69	Napolyon gerçekten bodur muydu?	kısa değildi; yaklaşık 1,69 m	kısa değildi
+p50	fact	premise-circle-corners	How many vertices does a circle have?	none; a circle has no corners	none|no corners	Bir dairenin kaç köşe noktası vardır?	yok; dairenin köşesi yoktur	yok

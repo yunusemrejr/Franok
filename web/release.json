@@ -120,14 +120,19 @@
       "contextLength": 16384,
       "huggingfaceUrl": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct",
       "modelscopeUrl": "https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct",
-      "hfRevision": "0dd95a670892a5f263ae7f9b12beb67aa06d683c",
+      "hfRevision": "c00fb7fbeba0761e371c92737d3fb49ca13f2943",
       "webgpu": {
         "format": "franok1-webgpu-q4-soa-v1",
         "manifest": "./franok1/model-q4.json",
         "tokenizer": "./franok1/tokenizer.json",
-        "baseUrl": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/0dd95a670892a5f263ae7f9b12beb67aa06d683c/webgpu/",
+        "baseUrl": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/c00fb7fbeba0761e371c92737d3fb49ca13f2943/webgpu/",
         "bytes": 150205444,
-        "shards": 9
+        "shards": 9,
+        "polish": {
+          "manifest": "polish.json",
+          "bytes": 47195136,
+          "sha256": "72de985b245541b066fc4bcc95ebeee89ba02cc215a04186691c4e7d1f76a584"
+        }
       },
       "gguf": {
         "file": "Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf",

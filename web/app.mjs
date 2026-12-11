@@ -42,6 +42,12 @@ let activeLocalEdge = Boolean(activeEdge && release.localEdge?.available);
 let localEdgeWarm = 'idle', localEdgeWarmPromise = null;
 let activeAsset, modelKey, firstRun;
 let franok1Client = null, franok1Ready = false;
+const polishRelease = defaultEdge?.webgpu?.polish;
+const franok1Polish = polishRelease?.manifest && Number.isSafeInteger(polishRelease.bytes) &&
+  polishRelease.bytes > 0 && /^[0-9a-f]{64}$/i.test(polishRelease.sha256) ? polishRelease : undefined;
+const franok1Backend = () => franok1Ready?.polish ? 'WebGPU + Polish' : 'WebGPU';
+const sessionSettings = (raw) => settings(activeEdge && !activeLocalEdge && defaultEdge?.webgpu
+  ? { temperature: 0.4, topP: 0.9, ...raw } : raw);
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 const dates = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const sizeLabel = (bytes) => Number.isFinite(bytes) && bytes > 0 ? number.format(bytes / 1e6) + ' MB' : '';
@@ -93,10 +99,11 @@ function syncModelInfo() {
     ? defaultEdgeId + ':q4_k_m'
     : [release.version, release.revision, ...(release.models ? [activeModel.id] : []), activeFormat, activeAsset?.sha256].join(':');
   const defaultSize = sizeLabel(activeAsset?.bytes);
+  const edgeBytes = (defaultEdge?.webgpu?.bytes || 0) + (franok1Polish?.bytes || 0);
   firstRun = activeLocalEdge
     ? 'Runs locally via llama.cpp (Q4_K_M GGUF, 16K context).'
     : activeEdge && defaultEdge?.webgpu
-      ? 'One ' + sizeLabel(defaultEdge.webgpu.bytes) + ' WebGPU download before your first reply (cached in browser).'
+      ? 'One ' + sizeLabel(edgeBytes) + ' WebGPU download before your first reply (cached in browser).'
     : activeEdge
       ? 'Runs locally in the Franok desktop app or llama.cpp. Pick Franok 2 in the dropdown for in-browser chat.'
       : release.native
@@ -110,8 +117,8 @@ function syncModelInfo() {
       ? 'Franok-1 255M warm in llama-server (16K context)'
       : 'Franok-1 255M local GGUF via llama.cpp (16K context)';
   } else if (activeEdge && defaultEdge?.webgpu) {
-    badge.textContent = franok1Ready ? 'Loaded · ' + defaultEdge.name + ' · WebGPU' : 'WebGPU · ' + sizeLabel(defaultEdge.webgpu.bytes);
-    badge.title = defaultEdge.name + ' · WebGPU';
+    badge.textContent = franok1Ready ? 'Loaded · ' + defaultEdge.name + ' · ' + franok1Backend() : 'WebGPU · ' + sizeLabel(edgeBytes);
+    badge.title = defaultEdge.name + ' · ' + franok1Backend() + (franok1Ready?.polishError ? ' (Polish unavailable)' : '');
   } else if (activeEdge) {
     badge.textContent = 'Desktop / llama.cpp · ' + (sizeLabel(defaultEdge?.gguf?.bytes) || 'GGUF');
     badge.title = loadedLabel();
@@ -216,7 +223,7 @@ async function switchAndSend(modelId, fallbackIndex) {
   current.turns.push(answer);
   save();
   paint();
-  generate(current, answer, settings(current.options));
+  generate(current, answer, sessionSettings(current.options));
 }
 async function switchSelection(nextModelId, nextFormat) {
   if (job) return;
@@ -590,7 +597,7 @@ function paint() {
   $('find').disabled = empty;
   if (view === 'chat') $('viewname').textContent = title(current);
   status(current, job?.session === current ? job.status
-    : activeEdge && !activeLocalEdge && franok1Ready && defaultEdge ? defaultEdge.name + ' ready on WebGPU.'
+    : activeEdge && !activeLocalEdge && franok1Ready && defaultEdge ? defaultEdge.name + ' ready on ' + franok1Backend() + '.'
     : !activeEdge && ready ? loadedLabel() + ' ready on this device.'
     : firstRun);
   readout(current); flags(); history(); strip();
@@ -902,10 +909,11 @@ async function generateWebGpuEdge(session, answer, transcript, config, run) {
   try {
     if (!franok1Ready) {
       const gpu = defaultEdge.webgpu;
-      await franok1Client.load({ manifestUrl: gpu.manifest, tokenizerUrl: gpu.tokenizer, baseUrl: gpu.baseUrl }, (d) => {
+      franok1Ready = await franok1Client.load({ manifestUrl: gpu.manifest, tokenizerUrl: gpu.tokenizer, baseUrl: gpu.baseUrl, polish: franok1Polish }, (d) => {
         if (d.type === 'download') { resting.pour(d.pct / 100); status(session, 'Downloading Franok-1 WebGPU · ' + d.pct + '%'); }
       });
-      franok1Ready = true; resting.pour(null); syncModelInfo();
+      if (franok1Ready.polishError) console.warn('Franok-1 is using base WebGPU:', franok1Ready.polishError);
+      resting.pour(null); syncModelInfo();
     }
   } catch (err) {
     resting.pour(null);
@@ -929,7 +937,7 @@ async function generateWebGpuEdge(session, answer, transcript, config, run) {
   };
   run.generating = true; run.franok1 = franok1Client; flags();
   try {
-    await franok1Client.generate({ session: session.id, turns: transcript.map(t => ({ role: t.role, text: t.text })), maxTokens: config.maxNew || 160, temperature: config.temperature ?? 0.6, topP: config.topP ?? 0.9 }, (d) => {
+    await franok1Client.generate({ session: session.id, turns: transcript.map(t => ({ role: t.role, text: t.text })), maxTokens: config.maxNew || 160, temperature: config.temperature, topP: config.topP }, (d) => {
       if (d.type === 'prefill') {
         position = (Number.isFinite(d.reused) ? d.reused : 0) + (Number.isFinite(d.done) ? d.done : 0);
         if (!run.stopped) status(session, 'Reading prompt · ' + d.done + ' / ' + d.total);
@@ -940,17 +948,20 @@ async function generateWebGpuEdge(session, answer, transcript, config, run) {
         if (now >= nextReadout) {
           const speed = count > 1 && now > began ? (count - 1) * 1000 / (now - began) : undefined;
           session.memory = { model: modelKey, position: position + count, speed };
-          if (!run.stopped) status(session, Number.isFinite(speed) ? 'Franok-1 255M (WebGPU) · ' + number.format(speed) + ' tok/s' : 'Writing with Franok-1 255M (WebGPU)…');
+          const runtime = 'Franok-1 255M (' + franok1Backend() + ')';
+          if (!run.stopped) status(session, Number.isFinite(speed) ? runtime + ' · ' + number.format(speed) + ' tok/s' : 'Writing with ' + runtime + '…');
           nextReadout = now + 120;
         }
         if (!frame) frame = requestAnimationFrame(update);
       }
       if (d.type === 'done') {
         answer.route = 'webgpu';
+        answer.text = d.text;
         const ttft = Number.isFinite(d.ttftMs) ? ' · ' + Math.round(d.ttftMs) + ' ms TTFT' : '';
         const spd = Number.isFinite(d.tokensPerSecond) ? ' · ' + number.format(d.tokensPerSecond) + ' tok/s' : '';
-        session.memory = { model: modelKey, speed: Number.isFinite(d.tokensPerSecond) ? d.tokensPerSecond : undefined, position: d.position, note: 'WebGPU' + ttft };
-        status(session, d.reason === 'stop' || run.stopped ? 'Generation stopped.' : 'Franok-1 255M (WebGPU)' + spd + ttft);
+        const backend = franok1Backend();
+        session.memory = { model: modelKey, speed: Number.isFinite(d.tokensPerSecond) ? d.tokensPerSecond : undefined, position: d.position, note: backend + ttft };
+        status(session, d.reason === 'stop' || run.stopped ? 'Generation stopped.' : 'Franok-1 255M (' + backend + ')' + spd + ttft);
         if (!answer.text.trim() && !run.stopped) {
           answer.text = 'Franok-1 255M did not write a readable reply this time. Ask again in other words, or switch below to Franok 2 (WASM).';
           answer.route = 'edge-info';
@@ -1133,7 +1144,7 @@ $('composer').onsubmit = (event) => {
   event.preventDefault();
   const text = $('draft').value.trim();
   if (!text || job) return;
-  const config = settings(current.options), recall = recallMessage(text, current.turns, current.lang);
+  const config = sessionSettings(current.options), recall = recallMessage(text, current.turns, current.lang);
   current.turns.push({ role: 'user', text, at: Date.now() }); current.draft = '';
   if (recall) {
     current.turns.push({ role: 'assistant', text: recall.text, sources: recall.sources, tool: 'recall', at: Date.now() });
@@ -1246,10 +1257,10 @@ function fillPrefs(o) {
   $('calc').checked = o.calculator; $('enter').checked = o.enterSends;
   $('systemhint').textContent = 'Changing the prompt means Franok has to read this conversation again.';
 }
-$('controls').onclick = () => { fillPrefs(settings(current.options)); $('prefs').showModal(); };
+$('controls').onclick = () => { fillPrefs(sessionSettings(current.options)); $('prefs').showModal(); };
 $('temp').oninput = () => ($('tempout').value = Number($('temp').value).toFixed(2));
 $('topp').oninput = () => ($('pout').value = Number($('topp').value).toFixed(2));
-$('resetprefs').onclick = () => fillPrefs(settings());
+$('resetprefs').onclick = () => fillPrefs(sessionSettings());
 $('prefsform').onsubmit = async (e) => {
   e.preventDefault();
   const sys = $('sysprompt').value.trim();

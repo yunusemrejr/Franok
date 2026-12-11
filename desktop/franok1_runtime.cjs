@@ -48,7 +48,7 @@ function cleanLlamaOutput(raw) {
 }
 function envFor(binary) { return { ...process.env, LD_LIBRARY_PATH: [path.dirname(binary), process.env.LD_LIBRARY_PATH].filter(Boolean).join(':') }; }
 function abortError() { return Object.assign(new Error('Request aborted'), { name: 'AbortError' }); }
-function settings(opts = {}) { return { n_predict: Math.floor(clamp(opts.maxTokens, 128, 8, 1024)), temperature: clamp(opts.temperature, 0.6, 0, 1.5), top_p: clamp(opts.topP, 0.9, 0.1, 1), repeat_penalty: 1.1, stop: ['<|end|>', '<|user|>', '<|bos|>'], cache_prompt: true }; }
+function settings(opts = {}) { return { n_predict: Math.floor(clamp(opts.maxTokens, 128, 8, 1024)), temperature: clamp(opts.temperature, 0.4, 0, 1.5), top_p: clamp(opts.topP, 0.9, 0.1, 1), repeat_penalty: 1.1, repeat_last_n: 128, dry_multiplier: 0.8, dry_base: 1.75, dry_allowed_length: 3, logit_bias: [[10, false]], stop: ['<|end|>', '<|user|>', '<|bos|>'], cache_prompt: true }; }
 function metrics(data, started, first, backend) {
   const timings = data.timings || {};
   return { text: cleanLlamaOutput(data.content || ''), tokensPerSecond: timings.predicted_per_second ?? null, ttftMs: first == null ? null : first - started, elapsedMs: Date.now() - started, tokensCached: timings.cache_n ?? data.tokens_cached ?? null, tokensEvaluated: data.tokens_evaluated ?? timings.prompt_n ?? null, tokensPredicted: data.tokens_predicted ?? timings.predicted_n ?? null, backend };
