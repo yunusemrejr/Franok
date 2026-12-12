@@ -144,6 +144,20 @@
             <p>Auto checks your conversation, local reference notes and exact solvers. Sources only skips free generation. Model only sends the conversation directly to the selected runtime. Generated text can be inaccurate, even when it sounds confident.</p>
             <p>Start a message with <b>Source:</b> or <b>Kaynak:</b> and paste a passage. Ask a question on the next line or in a later message. Start with “According to the source” or “Metne göre” to limit the search to the latest passage. “Forget the source” stops lookup and keeps the original message in your history.</p>
             <p>For some English and Turkish questions, Franok-1 uses a 1.25 MB specialist. It shows a short answer only when it matches a local reference. Open the reference below the reply to check the original question and explanation.</p>
+            <h2>Look up a word</h2>
+            <p>Try “Define barometer” or “Kırağı ne demek?” in Auto or Sources only. You can also compare two terms. The browser downloads a small index and opens the dictionary for that language on demand. Your words stay on this device.</p>
+            <details id="dictionary-credits" class="local-reference">
+              <summary>Dictionary sources and licenses</summary>
+              <p>Open English Wordnet 2025+ · 151,708 entries · 8.4 MB. Turkish WordNet KeNet · 81,629 entries · 3.7 MB. Indexes add up to 0.4 MB. Both dictionaries are bundled with the Ubuntu app.</p>
+              <p>English entries adapted from Open English Wordnet and Princeton WordNet under CC BY 4.0. Turkish entries adapted from KeNet by O. Bakay and colleagues under CC BY-SA 4.0. Franok groups meanings by word and displays selected definitions.</p>
+              <p><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/lexicons.md" target="_blank" rel="noopener">Credits, licenses and source files</a></p>
+                <p>This software and database is being provided to you, the LICENSEE, by the Open English Wordnet team under the Creative Commons Attribution 4.0 International License (CC-BY 4.0).</p>
+                <p>Open English Wordnet 2023 Copyright 2023 by the Open English Wordnet team.</p>
+                <p>Permission to use, copy, modify and distribute this software and database and its documentation for any purpose and without fee or royalty is hereby granted, provided that you agree to comply with the following copyright notice and statements, including the disclaimer, and that the same appear on ALL copies of the software, database and documentation, including modifications that you make for internal use or for distribution.</p>
+                <p>WordNet 3.1 Copyright 2011 by Princeton University. All rights reserved.</p>
+                <p>THIS SOFTWARE AND DATABASE IS PROVIDED &quot;AS IS&quot; AND PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES, EXPRESS OR IMPLIED. BY WAY OF EXAMPLE, BUT NOT LIMITATION, PRINCETON UNIVERSITY MAKES NO REPRESENTATIONS OR WARRANTIES OF MERCHANT- ABILITY OR FITNESS FOR ANY PARTICULAR PURPOSE OR THAT THE USE OF THE LICENSED SOFTWARE, DATABASE OR DOCUMENTATION WILL NOT INFRINGE ANY THIRD PARTY PATENTS, COPYRIGHTS, TRADEMARKS OR OTHER RIGHTS.</p>
+                <p>The name of Princeton University or Princeton may not be used in advertising or publicity pertaining to distribution of the software and/or database. Title to copyright in this software, database and any associated documentation shall at all times remain with Princeton University and LICENSEE agrees to preserve same.</p>
+            </details>
             <h2>Under the hood</h2>
             <p>Eight distinct layers run in a 16-layer sequence. Reusing the middle layers saves space. Mamba-2 carries a running state and attention looks back at earlier tokens. This early English checkpoint has limited Turkish generation. The local tools and notes support both languages.</p>
             <p id="edge-runtime"></p>

@@ -1,5 +1,5 @@
 {
-  "version": "2.6.0",
+  "version": "2.7.0",
   "defaultModel": "v2",
   "defaultEdgeModel": "franok-1-255m",
   "default": "q4",
@@ -91,11 +91,11 @@
     }
   },
   "installer": {
-    "file": "franok_2.6.0_amd64.deb",
-    "version": "2.6.0",
-    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.6.0_amd64.deb",
-    "bytes": 97872816,
-    "sha256": "0065df82dfb43542e3838acc0e3d412adb69c40f88a6c4a448d97e3685e9acd3"
+    "file": "franok_2.7.0_amd64.deb",
+    "version": "2.7.0",
+    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.7.0_amd64.deb",
+    "bytes": 110288256,
+    "sha256": "76f86977978aa49ea782d211a367cf66ab1032617e46da0aa00c7b4db28971de"
   },
   "plan": {
     "hold": 0.45

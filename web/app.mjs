@@ -1,3 +1,4 @@
+import { createLexicon, lexiconQuery } from './lexicon.mjs';
 import { passageEvidence } from './passages.mjs';
 import { recallEvidence, edgeEvidence } from './evidence.mjs';
 import { checkedFact, isFactPrompt, loadFactHead } from './franok1-fact-head.mjs';
@@ -375,6 +376,11 @@ const knowledge = () => knowledgePromise ??= loadKnowledge(async (name) => {
   if (!r.ok) throw Error('Missing knowledge table ' + name + '.');
   return r.json();
 }).catch((error) => { knowledgePromise = null; throw error; });
+const dictionary = createLexicon(async (spec, signal) => {
+  const response = await fetch(spec.file, {signal});
+  if (!response.ok) throw Error('Dictionary download failed.');
+  return new Uint8Array(await response.arrayBuffer());
+});
 // Only Franok-1 requests the optional specialist. A failed load leaves
 // built-in lookups usable and is retried on the next relevant question.
 let factHeadPromise;
@@ -488,7 +494,7 @@ function highlight(i) {
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'start' });
 }
-const labels = { capability: 'Selected model', specialist: 'Franok-1 · Local fact', noted: 'This conversation', missing: 'No source', notes: 'Local notes', revision: 'Edited from chat', solve: 'Solved exactly', know: 'Built-in facts', calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
+const labels = { dictionary: 'Dictionary', capability: 'Selected model', specialist: 'Franok-1 · Local fact', noted: 'This conversation', missing: 'No source', notes: 'Local notes', revision: 'Edited from chat', solve: 'Solved exactly', know: 'Built-in facts', calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
 const author = (turn) => (Object.hasOwn(labels, turn.tool) ? labels[turn.tool] : turn.modelName || labels[turn.role]) || 'Franok';
 // The message as the tokens the model read, so the Pick tags can be laid over its words.
 function split(text) {
@@ -571,11 +577,13 @@ function message(t, index) {
     else if (!t.made) writeBody(body, t, false);
   }
   item.append(margin, body);
-  if (t.tool === 'specialist' && t.reference && t.citation) {
+  if (['specialist','dictionary'].includes(t.tool) && t.reference && t.citation) {
     const source = document.createElement('details');
     source.className = 'local-reference';
     const summary = document.createElement('summary');
-    summary.textContent = t.lang === 'tr' ? 'Yerel kaynağı göster' : 'Local reference';
+    summary.textContent = t.tool === 'dictionary'
+      ? (t.lang === 'tr' ? 'Kaynak · KeNet' : 'Source · Open English Wordnet')
+      : (t.lang === 'tr' ? 'Yerel kaynağı göster' : 'Local reference');
     const heading = document.createElement('strong'), line = document.createElement('p');
     heading.textContent = t.reference;
     line.textContent = t.citation;
@@ -654,7 +662,7 @@ function strip() {
   $('capabilities').textContent = !activeEdge && !preferences().calculator ? 'Chat in English or Turkish using the selected model. Local tools are off in session controls.' : activeEdge
     ? current.edgeMode === 'raw' ? 'Experimental English generation with up to 16K tokens of context. Check facts before you rely on them.'
     : current.edgeMode === 'sources' ? 'Start a message with “Source:” to share a passage. Ask about it here or check a local fact.'
-    : 'Search your messages, check local facts or try an English draft. Generated replies can be unreliable.'
+    : 'Search your messages, look up English or Turkish words, or try an English draft. Check generated answers.'
     : activeModel === logicWebModel || activeModel.id === logicWebModel?.id
     ? 'Work through maths, logic and code in English or Turkish. Choose the shape and length of the reply.'
     : 'Chat in English or Turkish. Turn your numbers into a chart, make a poster or start a timer.';
@@ -1152,6 +1160,26 @@ async function generate(session, answer, config) {
         const fact = checkedFact(await localFactHead(), asked, kb);
         if (fact) result = { ...fact, route:'specialist', tool:'specialist', state:{ ask:asked } };
       }
+      const query = (!result || result.tool === 'missing') && !understood.kind
+        ? lexiconQuery(asked, priorTurns.at(-1)) : null;
+      if (query) {
+        const abort = new AbortController();
+        run.cancelLoad = () => abort.abort();
+        run.generating = true;
+        flags();
+        status(session, query.lang === 'tr' ? 'Türkçe sözlük açılıyor…' : 'Opening the English dictionary…');
+        try {
+          const entry = await dictionary(query, AbortSignal.any([abort.signal, AbortSignal.timeout(30000)]));
+          if (entry) result = entry;
+          else if (!result) result = {tool:'missing', route:'missing', text:query.lang === 'tr'
+            ? 'Sözlükte tam bir eşleşme bulamadım.' : 'I couldn’t find an exact dictionary match.'};
+        } catch {
+          if (!run.stopped) result = {tool:'missing',route:'missing', text:query.lang === 'tr'
+            ? 'Sözlüğü açamadım. Bağlantını kontrol edip tekrar dene.'
+            : 'I couldn’t open the dictionary. Check your connection and try again.'};
+        } finally { delete run.cancelLoad; run.generating = false; flags(); }
+        if (run.stopped) { status(session, 'Dictionary lookup stopped.'); return; }
+      }
       session.mind = result?.state || {};
       if (result) {
         Object.assign(answer, result);
@@ -1343,7 +1371,7 @@ function renderStarts() {
     ['Draft','Write a short invitation to a picnic.'], ['Continue','Finish this sentence: The train arrived'], ['Try','Say hello in English.']
   ] : activeEdge ? [
     ['Read','Source: The night train leaves at 22:10. The day train leaves at 09:30.\nQuestion: When does the night train leave?', 'Ask about a passage'],
-    ['Calculate','18 × 24 + 7'], ['Türkçe','Fotosentez nedir?']
+    ['Calculate','18 × 24 + 7'], ['Türkçe','Kırağı ne demek?']
   ] : activeModel.id === logicWebModel?.id ? [
     ['Solve','Solve 3x + 7 = 22'], ['Code','What does Python print?\nprint(sum(range(5)))'], ['Calculate','18 × 24 + 7']
   ] : [

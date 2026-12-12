@@ -441,6 +441,8 @@ def lookup_history(node, history, question):
         return None
     if evidence["route"] in {"know", "solve", "notes"}:
         return evidence["text"], f"[Franok-1 | {evidence['tool']}]"
+    if evidence["route"] == "dictionary":
+        return evidence["text"].replace("**", ""), f"[{evidence['reference']} | {evidence['citation']}]"
     if evidence["route"] == "specialist":
         return evidence["text"], f"[Franok-1 | local reference: {evidence['reference']}]"
     if evidence["route"] == "noted":

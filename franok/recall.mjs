@@ -3,6 +3,7 @@
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { edgeEvidence, memoryNotice, recallEvidence } from '../web/evidence.mjs';
+import { createLexicon, lexiconQuery } from '../web/lexicon.mjs';
 import { passageEvidence } from '../web/passages.mjs';
 import { checkedFact, isFactPrompt, loadFactHead } from '../web/franok1-fact-head.mjs';
 import { consult, loadKnowledge } from '../web/mind/mind.mjs';
@@ -27,6 +28,14 @@ if (!result) {
       }
       const fact = checkedFact(loadFactHead(bytes), question, kb);
       if (fact) result = {...fact, route:'specialist'};
+    }
+  }
+  if (!result || result.tool==='missing') {
+    const query=lexiconQuery(question);
+    if (query) {
+      const entry=await createLexicon(spec=>read(spec.file))(query);
+      result=entry ?? result ?? {route:'missing',text:query.lang==='tr'
+        ? 'Sözlükte tam bir eşleşme bulamadım.' : 'I couldn’t find an exact dictionary match.'};
     }
   }
 }

@@ -21,6 +21,8 @@ def exercise(browser, url, out, width):
     )
     page.set_default_timeout(7000)
     page.on("pageerror", lambda e: errors.append(str(e)))
+    dictionaries = []
+    page.on("request", lambda r: dictionaries.append(r.url.split("/")[-1]) if "/franok1/lex-" in r.url else None)
     page.on(
         "request",
         lambda r: weights.append(r.url) if "huggingface.co/" in r.url else None,
@@ -40,7 +42,7 @@ def exercise(browser, url, out, width):
     def send(text, contains):
         page.fill("#draft", text)
         page.click("#send")
-        expect(page.locator("#send")).to_be_enabled(timeout=15000 if url.startswith("https:") else 5000)
+        expect(page.locator("#send")).to_be_enabled(timeout=35000 if url.startswith("https:") else 5000)
         reply = page.locator(".message.assistant").last
         expect(reply).to_contain_text(contains)
         print(width, text, reply.inner_text()[:86], flush=True)
@@ -71,6 +73,10 @@ def exercise(browser, url, out, width):
     expect(page.locator("#edge-guide")).to_be_visible()
     expect(page.locator("#read-form")).to_be_hidden()
     shot("edge-guide")
+    page.locator("#dictionary-credits summary").click()
+    expect(page.locator("#dictionary-credits")).to_contain_text("Princeton University")
+    page.locator("#dictionary-credits summary").scroll_into_view_if_needed()
+    shot("credits")
     page.click(".rail [data-view=get]")
     shot("downloads")
     page.click(".rail [data-view=chat]")
@@ -125,6 +131,19 @@ def exercise(browser, url, out, width):
     send("What can you do?", "Franok 2 Logic · WebAssembly")
     shot("identity")
     page.select_option("#model-select","franok-1-255m")
+    assert not dictionaries, dictionaries
+    page.select_option("#answer-mode", "sources")
+    send("Define barometer.", "atmospheric pressure")
+    page.locator(".message.assistant").last.locator(".local-reference summary").click()
+    expect(page.locator(".message.assistant").last).to_contain_text("oewn-")
+    shot("dictionary")
+    send("What about a neutron star?", "gravity")
+    send("Compare a meteor and a meteorite.", "meteorite")
+    shot("contrast")
+    send("Kırağı ne demek?", "Su buğusunun")
+    shot("dictionary-tr")
+    assert sorted(dictionaries) == sorted(["lex-en-index.bin","lex-en.bin","lex-tr-index.bin","lex-tr.bin"]), dictionaries
+    page.select_option("#answer-mode", "auto")
     page.click("#find")
     page.fill("#query", "Vega")
     expect(page.locator("#matches button").first).to_be_visible()

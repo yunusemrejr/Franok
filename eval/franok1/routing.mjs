@@ -4,10 +4,12 @@ import assert from 'node:assert/strict';
 import {readFileSync as read} from 'node:fs';
 import {loadFactHead,checkedFact} from '../../web/franok1-fact-head.mjs';
 import {edgeEvidence,recallEvidence} from '../../web/evidence.mjs';
+import {createLexicon,lexiconQuery} from '../../web/lexicon.mjs';
 import {passageEvidence} from '../../web/passages.mjs';
 import {loadKnowledge,consult,understand} from '../../web/mind/mind.mjs';
 import {fold,guessLanguage} from '../../web/mind/text.mjs';
 const kb=await loadKnowledge(name=>JSON.parse(read('web/mind/knowledge/'+name+'.json')));
+const dictionary=createLexicon(spec=>read('web/'+spec.file));
 const model=loadFactHead(read('web/franok1/fact-head.bin'));
 const norm=s=>' '+(fold(s).match(/[\p{L}\p{N}]+/gu)||[]).join(' ')+' ';
 async function route(text) {
@@ -21,6 +23,10 @@ async function route(text) {
   if (!result || ['notes','missing'].includes(result.tool)) {
     const fact=checkedFact(model,text,kb);
     if (fact) return fact;
+  }
+  if(!result || result.tool==='missing') {
+    const query=lexiconQuery(text);
+    if(query) return await dictionary(query) ?? result ?? {tool:'missing'};
   }
   return result;
 }
