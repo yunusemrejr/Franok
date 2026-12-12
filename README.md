@@ -126,6 +126,8 @@ python -m tests.seventh_makers
 python tests/browser.py
 ```
 
+The [Franok-1 prompt sensitivity study](eval/franok1/CONDITIONING.md) compares real and swapped questions and explains why two small adapter updates were rejected.
+
 Read the [training guide](docs/training.md), [data sources and licences](docs/data.md), [model card](docs/MODEL_CARD.md) and [deployment guide](docs/deployment.md).
 
 ## Licence

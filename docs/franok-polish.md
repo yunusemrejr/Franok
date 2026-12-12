@@ -25,7 +25,7 @@ Frozen backbone, answer-token cross-entropy on 39,073 single-turn rows (26,374 E
 
 Evaluation: 160 held-out prompts (80 topics, English and Turkish), three decoding seeds, temperature 0.4, abstention bias off. Answers are scored by accepted-alias match, which is a proxy for correctness.
 
-| Setup | Looped or empty | Mean reply tokens | Correct abstention on unanswerable | False abstention on answerable | Facts answered correctly |
+| Setup | Looped or empty | Mean reply tokens | Correct abstention on unanswerable | False abstention on answerable | Fact alias matches |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | Base, no guards | 44.6% | 47 | 0% | 0.6% | 0 / 180 |
 | Base + decode guards | 0.2% | 44 | 0% | 0.6% | 0 / 180 |
@@ -33,7 +33,7 @@ Evaluation: 160 held-out prompts (80 topics, English and Turkish), three decodin
 
 - The decode guards (no repeated 3-grams, loop stop, repetition penalty, temperature 0.4) remove the loops on their own. Polish adds nothing there.
 - Polish makes replies short and makes the model decline a part of the questions it cannot answer. It also declines about one answerable question in five.
-- Polish does not make the model know more. On unseen facts it answers 2 of 180 correctly, and replies to factual questions remain mostly off topic.
+- Review of the two factual matches confirmed one correct reply about the okapi. A second reply contained “Atlantic” in an unrelated claim about a river. See the [prompt sensitivity study](https://github.com/yunusemrejr/Franok/blob/main/eval/franok1/CONDITIONING.md) for paired tests and two rejected updates.
 - Facts that the app can answer exactly (calculator, converter, built-in facts) are answered by the app before the model is used.
 
 ## Limits

@@ -1,0 +1,399 @@
+{
+  "hashes": {
+    "model.safetensors": "cb6969ae49da962bfcebb2e9f558d82f2c993fc46f5d71070c6859ed20d50c4a",
+    "config.json": "11c7287f377f971fd899edfc0094921c1e34b8e324bcd97cd2e4566dca213f8d",
+    "tokenizer.json": "829f80f29d2a35b576473260af691e552c55500f8de06d7f47d46c797bbeeec0",
+    "polish.safetensors": "76980ea6391daa0905fa1a82e9d06dc14d5ee4fac28fec635475db7863a7b941",
+    "polish_config.json": "3fa6ae3cf6339bd09fbe26cb5d614682a3e625d7ee947752fd3dde8077c7155e",
+    "dev.tsv": "af2a43fad0e5809b55839297de8fb5506d3233811998d190c4e109ddcc4c55d0",
+    "heldout.tsv": "9118745a0355d32485b836d31c3fe7d67c3a06cc927dd021d87e9587dc3d688a"
+  },
+  "scale": {
+    "base": 0.0,
+    "polish": 0.0
+  },
+  "splits": {
+    "dev": {
+      "stats": {
+        "base": {
+          "all": {
+            "n": 56,
+            "tokens": 522,
+            "preferred": 26,
+            "ce": {
+              "matched": 7.103832715479309,
+              "swapped": 7.116816458497928,
+              "empty": 7.202859808814621,
+              "0.25": 7.124655389974975,
+              "0.5": 7.163693599406696,
+              "1.0": 7.29553292550292,
+              "2.0": 7.756962313046576
+            }
+          },
+          "en": {
+            "n": 28,
+            "tokens": 262,
+            "preferred": 15,
+            "ce": {
+              "matched": 5.102484602152765,
+              "swapped": 5.133946426345199,
+              "empty": 5.249675120530519,
+              "0.25": 5.129101161159866,
+              "0.5": 5.180962740301904,
+              "1.0": 5.358692135545869,
+              "2.0": 5.978642375238874
+            }
+          },
+          "tr": {
+            "n": 28,
+            "tokens": 260,
+            "preferred": 11,
+            "ce": {
+              "matched": 9.12057581429298,
+              "swapped": 9.114939337051831,
+              "empty": 9.171068994700908,
+              "0.25": 9.135560035934816,
+              "0.5": 9.161676234350754,
+              "1.0": 9.247272490767331,
+              "2.0": 9.54896163499126
+            }
+          }
+        },
+        "polish": {
+          "all": {
+            "n": 56,
+            "tokens": 522,
+            "preferred": 37,
+            "ce": {
+              "matched": 5.418041503097389,
+              "swapped": 5.472786280970328,
+              "empty": 5.8198504046408,
+              "0.25": 5.554789061407586,
+              "0.5": 5.774127019166464,
+              "1.0": 6.413203114803122,
+              "2.0": 8.222042641073486
+            }
+          },
+          "en": {
+            "n": 28,
+            "tokens": 262,
+            "preferred": 19,
+            "ce": {
+              "matched": 4.386667380506219,
+              "swapped": 4.479615660916219,
+              "empty": 5.023139181386019,
+              "0.25": 4.591234027270515,
+              "0.5": 4.913714051951369,
+              "1.0": 5.810805574607539,
+              "2.0": 8.19015935193451
+            }
+          },
+          "tr": {
+            "n": 28,
+            "tokens": 260,
+            "preferred": 18,
+            "ce": {
+              "matched": 6.457349272785415,
+              "swapped": 6.473596675024853,
+              "empty": 6.622690175766771,
+              "0.25": 6.525756057345712,
+              "0.5": 6.641158547667827,
+              "1.0": 7.020234482230979,
+              "2.0": 8.254171186282761
+            }
+          }
+        }
+      }
+    },
+    "heldout": {
+      "stats": {
+        "base": {
+          "all": {
+            "n": 110,
+            "tokens": 1256,
+            "preferred": 61,
+            "ce": {
+              "matched": 7.353707160083851,
+              "swapped": 7.349607062533833,
+              "empty": 7.463621427624351
+            }
+          },
+          "en": {
+            "n": 55,
+            "tokens": 628,
+            "preferred": 33,
+            "ce": {
+              "matched": 5.161830766697839,
+              "swapped": 5.172331841915377,
+              "empty": 5.2987245613463285
+            }
+          },
+          "tr": {
+            "n": 55,
+            "tokens": 628,
+            "preferred": 28,
+            "ce": {
+              "matched": 9.545583553469864,
+              "swapped": 9.526882283152288,
+              "empty": 9.628518293902372
+            }
+          }
+        },
+        "polish": {
+          "all": {
+            "n": 110,
+            "tokens": 1256,
+            "preferred": 54,
+            "ce": {
+              "matched": 5.828265914832946,
+              "swapped": 5.845514952106631,
+              "empty": 6.181839036844557
+            }
+          },
+          "en": {
+            "n": 55,
+            "tokens": 628,
+            "preferred": 26,
+            "ce": {
+              "matched": 4.77554876308845,
+              "swapped": 4.824756246869978,
+              "empty": 5.291538479682116
+            }
+          },
+          "tr": {
+            "n": 55,
+            "tokens": 628,
+            "preferred": 28,
+            "ce": {
+              "matched": 6.880983066577443,
+              "swapped": 6.866273657343285,
+              "empty": 7.072139594006996
+            }
+          }
+        }
+      }
+    }
+  },
+  "training": [
+    {
+      "epoch": 0,
+      "metrics": [
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 37,
+          "ce": {
+            "matched": 5.418041479086395,
+            "swapped": 5.4727861807550235
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 37,
+          "ce": {
+            "matched": 5.45935227390391,
+            "swapped": 5.514173448352932
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 35,
+          "ce": {
+            "matched": 5.529518714112692,
+            "swapped": 5.581340154468603
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 32,
+          "ce": {
+            "matched": 5.6504740671036515,
+            "swapped": 5.710158188921979
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 33,
+          "ce": {
+            "matched": 5.759440594958826,
+            "swapped": 5.820478210649867
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 33,
+          "ce": {
+            "matched": 5.914191585705142,
+            "swapped": 5.99950667684475
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 32,
+          "ce": {
+            "matched": 6.05104167213974,
+            "swapped": 6.155474905659559
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 32,
+          "ce": {
+            "matched": 6.115530493447058,
+            "swapped": 6.255605174722903
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 32,
+          "ce": {
+            "matched": 6.419135005545202,
+            "swapped": 6.5939392922004
+          }
+        }
+      ],
+      "settings": {
+        "per_language": 112,
+        "threads": 5,
+        "batch": 12,
+        "rank": 32,
+        "epochs": 8,
+        "weight": 2.0,
+        "lr": 0.002,
+        "seed": 1729
+      }
+    },
+    {
+      "epoch": 0,
+      "metrics": [
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 37,
+          "ce": {
+            "matched": 5.418041479086395,
+            "swapped": 5.4727861807550235
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 37,
+          "ce": {
+            "matched": 5.418952625412313,
+            "swapped": 5.473839575665482
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 37,
+          "ce": {
+            "matched": 5.422763371823725,
+            "swapped": 5.47785642990956
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 37,
+          "ce": {
+            "matched": 5.435973800934911,
+            "swapped": 5.491912258511857
+          }
+        },
+        {
+          "n": 56,
+          "tokens": 522,
+          "preferred": 35,
+          "ce": {
+            "matched": 5.472855085649741,
+            "swapped": 5.529753901041035
+          }
+        }
+      ],
+      "settings": {
+        "keep_last": true,
+        "per_language": 112,
+        "threads": 5,
+        "batch": 12,
+        "rank": 32,
+        "epochs": 4,
+        "weight": 10.0,
+        "lr": 0.0003,
+        "seed": 1729
+      }
+    }
+  ],
+  "paired_generation": {
+    "seed": 1729,
+    "max_tokens": 28,
+    "weights": {
+      "native": "cb6969ae49da962bfcebb2e9f558d82f2c993fc46f5d71070c6859ed20d50c4a",
+      "released": "76980ea6391daa0905fa1a82e9d06dc14d5ee4fac28fec635475db7863a7b941",
+      "candidate": "65d0606c1de645886fb7bed7db7c6c24b9b39ac1a4b3a61511f50248e2663d10"
+    },
+    "sets": {
+      "heldout": {
+        "sha256": "9118745a0355d32485b836d31c3fe7d67c3a06cc927dd021d87e9587dc3d688a",
+        "lengths": [
+          19,
+          20,
+          21
+        ],
+        "totals": {
+          "released": {
+            "answerable": 38,
+            "hit": 1,
+            "false_abstention": 11,
+            "unknown": 16,
+            "correct_abstention": 8,
+            "unusable": 0
+          },
+          "candidate": {
+            "answerable": 38,
+            "hit": 0,
+            "false_abstention": 2,
+            "unknown": 16,
+            "correct_abstention": 3,
+            "unusable": 0
+          }
+        },
+        "changed": 43
+      },
+      "paraphrase": {
+        "sha256": "8ab3481e97cd72790bd164c32604a6a65a0469018ae05fb939f16e3ea912563c",
+        "lengths": [
+          14
+        ],
+        "totals": {
+          "released": {
+            "answerable": 19,
+            "hit": 0,
+            "false_abstention": 1,
+            "unknown": 0,
+            "correct_abstention": 0,
+            "unusable": 0
+          },
+          "candidate": {
+            "answerable": 19,
+            "hit": 0,
+            "false_abstention": 0,
+            "unknown": 0,
+            "correct_abstention": 0,
+            "unusable": 0
+          }
+        },
+        "changed": 18
+      }
+    }
+  }
+}

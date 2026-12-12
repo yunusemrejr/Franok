@@ -73,7 +73,7 @@ def rate_cell(group, key):
 
 
 def table(results):
-    lines = ['| Slice | Setup | N | Correct | False abstain | Looped or empty | Mean reply tokens | Answer CE |',
+    lines = ['| Slice | Setup | N | Automatic hits | False abstain | Looped or empty | Mean reply tokens | Answer CE |',
              '|---|---|---:|---:|---:|---:|---:|---:|']
     for tag in (None, *TAGS):
         for lang in (None, *LANGS):

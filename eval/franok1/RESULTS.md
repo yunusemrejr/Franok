@@ -8,7 +8,7 @@ Columns: Correct = answers matching accepted strings (unanswerable: opens with a
 
 ## Headline
 
-| Slice | Setup | N | Correct | False abstain | Looped or empty | Mean reply tokens | Answer CE |
+| Slice | Setup | N | Automatic hits | False abstain | Looped or empty | Mean reply tokens | Answer CE |
 |---|---|---:|---:|---:|---:|---:|---:|
 | All/all | base raw | 160 | 0/160 (0.0%) | 2/110 (1.8%) | 78/160 (48.8%) | 48.9 | 7.293 |
 | All/all | base + guards | 160 | 50/160 (31.2%) | 110/110 (100.0%) | 0/160 (0.0%) | 54.2 | 7.293 |
@@ -94,10 +94,12 @@ Decoding seeds: 1729, 1730, 1731. Temperature 0.4, top-p 0.9, limit 64 generated
 
 ### Frozen held-out
 
+**Review of the two factual matches, 2026-12-12.** Of the 72 automatic hits for Polish with guards, 70 were abstentions. The okapi answer (`f06`) correctly named the giraffe. The answer to `f11` included “Atlantic” in an unrelated claim about the longest river. Only one of the two matching factual replies was correct on review. The tables retain the original automated scores. See the [prompt sensitivity study](https://github.com/yunusemrejr/Franok/blob/main/eval/franok1/CONDITIONING.md) for a separate paired experiment.
+
 Polish + guards **beats** base + guards on automatic correctness: 72/480 (15.0% ±5.5%, seed sd 2.2%) vs. 0/480 (0.0% ±1.2%, seed sd 0.0%) (+15.0 percentage points).
 Excluding the known overlapping topic `e25` in both languages: 72/474 (15.2% ±5.6%, seed sd 2.2%) vs. 0/474 (0.0% ±1.2%, seed sd 0.0%) (+15.2 points).
 
-| Slice | Setup | N | Correct | False abstain | Looped or empty | Mean reply tokens | Answer CE |
+| Slice | Setup | N | Automatic hits | False abstain | Looped or empty | Mean reply tokens | Answer CE |
 |---|---|---:|---:|---:|---:|---:|---:|
 | All/all | base raw | 160 | 0/480 (0.0% ±1.2%, seed sd 0.0%) | 2/330 (0.6% ±2.2%, seed sd 1.0%) | 214/480 (44.6% ±7.6%, seed sd 2.0%) | 47.1 | 7.293 |
 | All/all | base + guards | 160 | 0/480 (0.0% ±1.2%, seed sd 0.0%) | 2/330 (0.6% ±2.2%, seed sd 1.0%) | 1/480 (0.2% ±1.4%, seed sd 0.4%) | 44.1 | 7.293 |
@@ -152,7 +154,7 @@ Excluding the known overlapping topic `e25` in both languages: 72/474 (15.2% ±5
 
 Polish + guards **does not beat** base + guards on automatic correctness: 2/306 (0.7% ±2.4%, seed sd 0.6%) vs. 2/306 (0.7% ±2.4%, seed sd 0.6%) (+0.0 percentage points).
 
-| Slice | Setup | N | Correct | False abstain | Looped or empty | Mean reply tokens | Answer CE |
+| Slice | Setup | N | Automatic hits | False abstain | Looped or empty | Mean reply tokens | Answer CE |
 |---|---|---:|---:|---:|---:|---:|---:|
 | All/all | base raw | 102 | 1/306 (0.3% ±2.1%, seed sd 0.6%) | 4/306 (1.3% ±2.8%, seed sd 0.6%) | 145/306 (47.4% ±9.5%, seed sd 3.0%) | 47.0 | 6.660 |
 | All/all | base + guards | 102 | 2/306 (0.7% ±2.4%, seed sd 0.6%) | 4/306 (1.3% ±2.8%, seed sd 0.6%) | 0/306 (0.0% ±1.8%, seed sd 0.0%) | 44.8 | 6.660 |
