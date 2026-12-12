@@ -299,6 +299,23 @@ function matchPhrase(toks, phraseToks) {
   return false;
 }
 
+const QUESTION_FILLERS = new Set(['able','person','name','exactly','actually','called','known','yillarda','yasandi','tam','olarak']);
+
+// Verify an independently decoded answer against the subject and qualifiers
+// on its reference record. Sharing this vocabulary keeps both paths consistent.
+export function supportsFact(entry, text) {
+  const { toks } = tokenize(text);
+  if (!entry.groups.every(group => group.some(phrase => matchPhrase(toks, phrase)))) return false;
+  const kind = classOf(toks);
+  if (['yn','why','when','who','how','where','count'].includes(kind) && !entry.classes.has(kind)) return false;
+  if (entry.classes.size === 1 && entry.classes.has('yn') && kind !== 'yn') return false;
+  if (toks.some(t => (MODIFIERS.has(t) || /\d/.test(t)) && !entry.mods.has(t))) return false;
+  // A second entity or a new condition can change the answer even when the
+  // generated string exactly matches a record. Require every content word.
+  return contentTokens(toks).every(t => QUESTION_FILLERS.has(t) || entry.explained.has(stem(t))
+    || [...entry.terms].some(key => softMatch(t, key)));
+}
+
 function buildFactIndex(kb, rows, warn) {
   let total = 0;
   kb.langDf = new Map();

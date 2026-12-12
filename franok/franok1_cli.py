@@ -423,7 +423,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     )
     p.add_argument(
         "--model-only", action="store_true",
-        help="Skip local conversation lookup in the REPL and use the decoder directly.",
+        help="Skip local conversation and fact lookup in the REPL and use the decoder directly.",
     )
     return p.parse_args(argv)
 
@@ -439,6 +439,8 @@ def lookup_history(node, history, question):
     evidence = json.loads(result.stdout)
     if evidence is None:
         return None
+    if evidence["route"] == "specialist":
+        return evidence["text"], f"[Franok-1 | local reference: {evidence['reference']}]"
     if evidence["route"] == "noted":
         return evidence["text"], "[this conversation]"
     if evidence["route"] == "missing":

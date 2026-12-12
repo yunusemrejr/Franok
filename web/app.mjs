@@ -1,4 +1,5 @@
 import { recallEvidence, edgeEvidence } from './evidence.mjs';
+import { checkedFact, isFactPrompt, loadFactHead } from './franok1-fact-head.mjs';
 import { calculate } from './calculator.mjs';
 import { blot } from './blot.mjs';
 import { signature } from './signature.mjs';
@@ -364,6 +365,27 @@ const knowledge = () => knowledgePromise ??= loadKnowledge(async (name) => {
   if (!r.ok) throw Error('Missing knowledge table ' + name + '.');
   return r.json();
 }).catch((error) => { knowledgePromise = null; throw error; });
+// Only Franok-1 requests the optional specialist. A failed load leaves
+// built-in lookups usable and is retried on the next relevant question.
+let factHeadPromise;
+async function localFactHead() {
+  const spec = defaultEdge?.factHead;
+  if (!spec) return null;
+  factHeadPromise ??= (async () => {
+    const response = await fetch(spec.file, {signal:AbortSignal.timeout(5500)});
+    if (!response.ok) throw Error('Fact head unavailable');
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    const digest = await crypto.subtle.digest('SHA-256', bytes);
+    const sha = Array.from(new Uint8Array(digest), n=>n.toString(16).padStart(2,'0')).join('');
+    if (bytes.length !== spec.bytes || sha !== spec.sha256) throw Error('Fact head verification failed');
+    return loadFactHead(bytes);
+  })().catch(error => {
+    factHeadPromise = null;
+    console.warn('Skipping Franok-1 specialist.', error.message);
+    return null;
+  });
+  return factHeadPromise;
+}
 // The Thread layer (3.6M parameters, any Franok model) reads each follow-up in its own worker. Optional: when it
 // cannot load, replies are made without it.
 let threadPromise;
@@ -456,7 +478,7 @@ function highlight(i) {
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'start' });
 }
-const labels = { noted: 'This conversation', missing: 'No source', notes: 'Local notes', revision: 'Edited from chat', solve: 'Solved exactly', know: 'Built-in facts', calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
+const labels = { specialist: 'Franok-1 · Local fact', noted: 'This conversation', missing: 'No source', notes: 'Local notes', revision: 'Edited from chat', solve: 'Solved exactly', know: 'Built-in facts', calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
 const author = (turn) => (Object.hasOwn(labels, turn.tool) ? labels[turn.tool] : turn.modelName || labels[turn.role]) || 'Franok';
 // The message as the tokens the model read, so the Pick tags can be laid over its words.
 function split(text) {
@@ -538,6 +560,20 @@ function message(t, index) {
     if (!t.made) writeBody(body, t, false);
   }
   item.append(margin, body);
+  if (t.tool === 'specialist' && t.reference && t.citation) {
+    const source = document.createElement('details');
+    source.className = 'local-reference';
+    const summary = document.createElement('summary');
+    summary.textContent = t.lang === 'tr' ? 'Yerel kaynağı göster' : 'Local reference';
+    const heading = document.createElement('strong'), line = document.createElement('p');
+    heading.textContent = t.reference;
+    line.textContent = t.citation;
+    source.append(summary, heading, line);
+    source.addEventListener('toggle', () => {
+      if (source.open) source.scrollIntoView({ block: 'nearest' });
+    });
+    body.append(source);
+  }
   if (t.route === 'edge-info') {
     const actions = document.createElement('div');
     actions.className = 'edge-actions';
@@ -1081,7 +1117,12 @@ async function generate(session, answer, config) {
       return;
     }
     if (activeEdge && !config.raw) {
-      const result = edgeEvidence(asked, session.lang, found, understood, session.edgeMode === 'sources');
+      let result = edgeEvidence(asked, session.lang, found, understood, session.edgeMode === 'sources');
+      if (kb && !understood.kind && (!result || result.tool === 'missing' || result.tool === 'notes') && isFactPrompt(asked)) {
+        status(session, 'Checking the local reference…');
+        const fact = checkedFact(await localFactHead(), asked, kb);
+        if (fact) result = { ...fact, route:'specialist', tool:'specialist', state:{ ask:asked } };
+      }
       session.mind = result?.state || {};
       if (result) {
         Object.assign(answer, result);

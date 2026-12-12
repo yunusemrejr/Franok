@@ -1,5 +1,5 @@
 {
-  "version": "2.4.0",
+  "version": "2.5.0",
   "defaultModel": "v2",
   "defaultEdgeModel": "franok-1-255m",
   "default": "q4",
@@ -91,11 +91,11 @@
     }
   },
   "installer": {
-    "file": "franok_2.4.0_amd64.deb",
-    "version": "2.4.0",
-    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.4.0_amd64.deb",
-    "bytes": 96762076,
-    "sha256": "456ca3d2c3ff61d3cf19aaa274d18d04bcd6e52bbbe40ec2eca64f7f3e16d77d"
+    "file": "franok_2.5.0_amd64.deb",
+    "version": "2.5.0",
+    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.5.0_amd64.deb",
+    "bytes": 97864852,
+    "sha256": "7452822695ba2e0ce07af722b33e1f89f5e8f2209da9da93c48da1662e89029e"
   },
   "plan": {
     "hold": 0.45
@@ -141,7 +141,12 @@
         "sha256": "ca29b2b08f83ec6551c42e14b1dcab902fcb06f11661c6f62d2c8dc24c72e761",
         "url": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/8b719b21a2527085ced080b2ff5e48e019912247/Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf"
       },
-      "command": "llama-cli -m Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf \\\n  -c 16384 -ctk q8_0 -ctv q8_0 -cnv"
+      "command": "llama-cli -m Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf \\\n  -c 16384 -ctk q8_0 -ctv q8_0 -cnv",
+      "factHead": {
+        "file": "./franok1/fact-head.bin",
+        "bytes": 1246336,
+        "sha256": "6dac9706fdaedb303abe656ced4a34753dcc6c52e30403569083ab2372b6f92b"
+      }
     }
   ]
 }

@@ -86,3 +86,9 @@
   .model-switch { gap:3px; }
   .format-switch button { min-height:36px; }
 }
+
+.local-reference { margin-block-start: .55rem; color:var(--ink-soft); font:400 .92rem/1.5 var(--ui); }
+.local-reference summary { width:fit-content; cursor:pointer; padding-block:.4rem; text-decoration:underline; text-underline-offset:3px; }
+.local-reference[open] { padding-block-end:.6rem; border-bottom:1px solid var(--rule); }
+.local-reference strong { display:block; margin-top:.35rem; font-weight:600; color:var(--ink); }
+.message .body .local-reference p { margin:.3rem 0 0; }
