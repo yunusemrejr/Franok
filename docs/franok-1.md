@@ -142,6 +142,8 @@ In a separate [prompt sensitivity study](https://github.com/yunusemrejr/Franok/b
 
 The scalar uncertainty head does not separate answerable from unanswerable prompts: on a dev split, every threshold that abstained on 90% of unanswerable prompts also abstained on about 77% of answerable ones. The abstention bias is therefore off by default in the browser runtime.
 
+In a [96-question ARC-Easy sample](https://github.com/yunusemrejr/Franok/blob/main/eval/franok1/ARC.md), Franok-1 scored 30/96, Franok-1 with Polish scored 28/96 and SmolLM2-135M scored 58/96. This zero-shot test ranked answer choices by log probability per character. It excludes the app’s local tools. The sample is too small to establish a general ranking.
+
 ## Repository
 
 - Hugging Face: `https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct`

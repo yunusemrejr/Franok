@@ -1,0 +1,42 @@
+{
+  "n": 96,
+  "data_sha256": "4160597d618ae851c7eb04e281574f3f654776216ac6b6641588d64527b47177",
+  "weights": {
+    "base": "cb6969ae49da962bfcebb2e9f558d82f2c993fc46f5d71070c6859ed20d50c4a",
+    "polish": "76980ea6391daa0905fa1a82e9d06dc14d5ee4fac28fec635475db7863a7b941",
+    "smollm2_135m": "80521b40281d6ce74e35c9282c22539e75aa0ac8578892b2a59955ef78d55da1"
+  },
+  "ids_sha256": "78e3252236dc97f5e95dfbea05996f6c7583fba5aa46cc54051acd449d8bc580",
+  "counts": {
+    "base": {
+      "sum": 29,
+      "per_character": 30,
+      "question_lift": 32,
+      "empty_per_character": 31
+    },
+    "polish": {
+      "sum": 28,
+      "per_character": 28,
+      "question_lift": 29,
+      "empty_per_character": 31
+    },
+    "smollm2_135m": {
+      "sum": 68,
+      "per_character": 58,
+      "question_lift": 52,
+      "empty_per_character": 33
+    }
+  },
+  "paired_against_smollm2": {
+    "base": {
+      "left_only": 5,
+      "right_only": 33,
+      "p": 4.255962267052382e-06
+    },
+    "polish": {
+      "left_only": 4,
+      "right_only": 34,
+      "p": 6.038535502739251e-07
+    }
+  }
+}
