@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import {readFileSync as read} from 'node:fs';
 import {loadFactHead,checkedFact} from '../../web/franok1-fact-head.mjs';
 import {edgeEvidence,recallEvidence} from '../../web/evidence.mjs';
-import {createLexicon,lexiconQuery} from '../../web/lexicon.mjs';
+import {createLexicon,dictionaryRequest} from '../../web/lexicon.mjs';
 import {passageEvidence} from '../../web/passages.mjs';
 import {loadKnowledge,consult,understand} from '../../web/mind/mind.mjs';
 import {fold,guessLanguage} from '../../web/mind/text.mjs';
@@ -24,10 +24,8 @@ async function route(text) {
     const fact=checkedFact(model,text,kb);
     if (fact) return fact;
   }
-  if(!result || result.tool==='missing') {
-    const query=lexiconQuery(text);
-    if(query) return await dictionary(query) ?? result ?? {tool:'missing'};
-  }
+  const query=dictionaryRequest(text,result,found);
+  if(query) return await dictionary(query) ?? result ?? {tool:'missing'};
   return result;
 }
 for(const split of ['dev','paraphrase','heldout']) {
@@ -55,3 +53,10 @@ for (const prompt of [
   'Can you help me choose a summer camp?', 'Bana bir masal anlat.',
   'What should I call my new dog?', 'Rewrite this sentence in a friendly style.',
 ]) assert.equal(await route(prompt),null,prompt);
+
+for(const [question,tool] of [
+  ['Bulutsu ne demek?', 'dictionary'], ['Bulutlu nedir?', 'dictionary'],
+  ['Bulut nedir?', 'dictionary'], ['Bulut bilişim nedir?', 'notes'],
+  ['What is a cloud?', 'dictionary'], ['What is cloud computing?', 'notes'],
+  ['Fotosentez nedir?', 'notes'], ['What is photosynthesis?', 'notes'],
+]) assert.equal((await route(question))?.tool,tool,question);

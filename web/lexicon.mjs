@@ -44,6 +44,18 @@ export function lexiconQuery(text, previous) {
     ? {lang,terms,synonyms,spelling:names.map(clean)} : null;
 }
 
+// A short alias or a valid-looking suffix can point to a different topic.
+// Keep full topic matches, but prefer an exact headword to a partial note.
+export function dictionaryRequest(text, result, found, previous) {
+  if (result && !['notes','missing'].includes(result.tool)) return null;
+  const query=lexiconQuery(text,previous);
+  if (!query || result?.tool!=='notes') return query;
+  const topic=found.notes?.[0]?.note?.terms?.[query.lang]?.[0];
+  if (query.synonyms) return query;
+  if (query.terms.length>1 && found.notes?.[0]?.id.includes('-vs-')) return null;
+  return topic && term(topic,query.lang)===query.terms[0] ? null : query;
+}
+
 export function possible(index, key) {
   let hash=2166136261;
   for(const b of encoder.encode(key)) hash=Math.imul(hash^b,16777619);

@@ -1,4 +1,4 @@
-import { createLexicon, lexiconQuery } from './lexicon.mjs';
+import { createLexicon, dictionaryRequest } from './lexicon.mjs';
 import { passageEvidence } from './passages.mjs';
 import { recallEvidence, edgeEvidence } from './evidence.mjs';
 import { checkedFact, isFactPrompt, loadFactHead } from './franok1-fact-head.mjs';
@@ -1160,8 +1160,7 @@ async function generate(session, answer, config) {
         const fact = checkedFact(await localFactHead(), asked, kb);
         if (fact) result = { ...fact, route:'specialist', tool:'specialist', state:{ ask:asked } };
       }
-      const query = (!result || result.tool === 'missing') && !understood.kind
-        ? lexiconQuery(asked, priorTurns.at(-1)) : null;
+      const query = !understood.kind && dictionaryRequest(asked, result, found, priorTurns.at(-1));
       if (query) {
         const abort = new AbortController();
         run.cancelLoad = () => abort.abort();
