@@ -10,6 +10,18 @@ from training.franok1 import dialogue
 
 
 class TestDialogue(unittest.TestCase):
+    def test_sizes_equal_trainer_inputs_and_targets(self):
+        from training.franok1.instruct import encode
+        from training.franok1.tokenizer import load_tokenizer
+        tok = load_tokenizer(Path('web/franok1/tokenizer.json'))
+        rows = [dict(messages=dialogue.alternating('Hello', 'Hi'), abstain=missing)
+                for missing in (False, True)]
+        rows.append(dict(messages=rows[0]['messages'] + dialogue.alternating('Saat kaç?', 'Bilmiyorum.'),
+                         abstain=True))
+        sizes = list(dialogue.tokenized_sizes(tok, rows))
+        self.assertEqual(sizes[0], sizes[1])
+        self.assertEqual(sizes, [(r.length, r.length - r.boundary) for r in encode(rows, tok)])
+
     def test_overlap_filter_handles_turkish_and_arc_within_passages(self):
         arc = "A scientist records a number of objects in four identical containers"
         filt = dialogue.BenchmarkFilter(["Işık Hızı", "speed-of-light"], [arc, "What is a liquid?"])

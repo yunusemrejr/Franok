@@ -193,7 +193,9 @@ def main():
     parser.add_argument('--output', type=Path, default=OUTPUT)
     parser.add_argument('--web', type=Path, default=WEB)
     options = parser.parse_args()
-    if options.native != SOURCE and (options.output == OUTPUT or options.web == WEB):
+    protected = {OUTPUT.resolve(), WEB.resolve()}
+    targets = {options.output.resolve(), options.web.resolve()}
+    if options.native.resolve() != SOURCE.resolve() and protected & targets:
         parser.error('Supply separate --output and --web directories for a candidate checkpoint')
     export_webgpu(options.native, options.output, options.web)
 

@@ -399,6 +399,21 @@ class TestFranok1Model(unittest.TestCase):
             self.assertGreater(cos_sim, 0.999999, f"HF GraniteMoeHybrid cosine sim: {cos_sim}")
 
 
+class TestWebGPUExport(unittest.TestCase):
+    def test_candidate_rejects_aliases_of_release_paths(self):
+        from training.franok1 import export_webgpu as exporter
+        import os
+        with tempfile.TemporaryDirectory() as tmp, patch.object(exporter, 'export_webgpu') as export:
+            alias = Path(tmp) / 'linked'
+            alias.symlink_to(exporter.WEB, target_is_directory=True)
+            for output, web in [(os.path.relpath(exporter.OUTPUT), tmp), (tmp, str(alias))]:
+                with patch.object(sys, 'argv', ['export', '--native', tmp, '--output', output, '--web', web]), \
+                        patch('sys.stderr'), self.assertRaises(SystemExit) as exc:
+                    exporter.main()
+                self.assertEqual(exc.exception.code, 2)
+            export.assert_not_called()
+
+
 class TestFranok1GGUFExportAndParity(unittest.TestCase):
     def test_end_to_end_export_gguf_quantize_and_llama_cpp_parity(self) -> None:
         if not (DEFAULT_LLAMA_CPP_DIR / "convert_hf_to_gguf.py").is_file():

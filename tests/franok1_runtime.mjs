@@ -33,7 +33,7 @@ assert.equal(edgeAsset({ edgeModels: [{ id: 'franok-1-255m', gguf: { ...gguf, ur
 const temp = await mkdtemp(join(tmpdir(), 'franok-gguf-test-'));
 try {
   const weights = Buffer.from('GGUF test fixture');
-  const asset = { ...gguf, bytes: weights.length, sha256: createHash('sha256').update(weights).digest('hex') };
+  const asset = { ...gguf, previous: undefined, bytes: weights.length, sha256: createHash('sha256').update(weights).digest('hex') };
   await assert.rejects(downloadEdge({ ...asset, sha256: '0'.repeat(64) }, temp, async () => new Response(weights)), /integrity/);
   assert.deepEqual(await readdir(temp), []);
   await assert.rejects(downloadEdge({ ...asset, bytes: 4 }, temp, async () => new Response(weights)), /size/);

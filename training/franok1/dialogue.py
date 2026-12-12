@@ -629,8 +629,9 @@ def tokenized_sizes(tokenizer, examples):
     ))
     for example in examples:
         lengths = [len(next(encoded).ids) for _ in example["messages"]]
-        # BOS, optional language tag, each turn's role and EOS, optional abstain token.
-        yield 2 + sum(length + 2 for length in lengths) + int(example["abstain"]), lengths[-1] + 1
+        # Inputs start at BOS and omit the final target EOS. Abstention is a
+        # separate decision label. The reply loss includes that final EOS.
+        yield sum(length + 2 for length in lengths), lengths[-1] + 1
 
 
 def build(out, cache, eval_dir, tokenizer_path, seed, synthetic_examples, synthetic_only=False, max_tokens=16_384):
