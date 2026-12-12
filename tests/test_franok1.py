@@ -6,6 +6,7 @@ import json
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 import torch
@@ -33,7 +34,7 @@ from training.franok1.export_gguf import (
     quantize_gguf,
     verify_gguf_parity,
 )
-from training.franok1.model import _chunked_ssd_scan_pytorch
+from training.franok1.model import MQAAttention, _chunked_ssd_scan_pytorch
 
 
 def _tiny_config(**overrides) -> Franok1Config:
@@ -219,6 +220,34 @@ class TestFranok1Model(unittest.TestCase):
             expected = torch.autograd.grad(ref, inputs, weights)
             for a, b in zip((*actual, *gradients), (*ref, *expected)):
                 torch.testing.assert_close(a, b, atol=3e-5, rtol=1e-4)
+
+    def test_broadcast_attention_matches_repeated_kv(self) -> None:
+        torch.manual_seed(77)
+        sdpa = F.scaled_dot_product_attention
+
+        def repeated(q, k, v, **kwargs):
+            assert k.stride(1) == v.stride(1) == 0
+            return sdpa(q, k[:, :1].repeat(1, q.shape[1], 1, 1),
+                        v[:, :1].repeat(1, q.shape[1], 1, 1), **kwargs)
+
+        for device in (['cpu', 'cuda'] if torch.cuda.is_available() else ['cpu']):
+            attention = MQAAttention(_tiny_config()).to(device)
+            x = torch.randn(2, 37, 128, device=device, requires_grad=True)
+            cotangent = torch.randn_like(x)
+
+            def run():
+                cache = Franok1Cache()
+                with torch.autocast(device, dtype=torch.float16, enabled=device == 'cuda'):
+                    y = torch.cat([attention(part, cache=cache, cache_slot=(0, 0))
+                                   for part in x.split([32, 4, 1], dim=1)], dim=1)
+                self.assertEqual(cache.get_kv((0, 0))[0].shape, (2, 1, 37, 64))
+                return (y, *torch.autograd.grad(y, (x, *attention.parameters()), cotangent))
+
+            actual = run()
+            with patch.object(F, 'scaled_dot_product_attention', repeated):
+                expected = run()
+            for a, b in zip(actual, expected):
+                torch.testing.assert_close(a, b, **(dict(rtol=.01, atol=.01) if device == 'cuda' else {}))
 
     def test_mamba2_mixer_prefill_vs_step_cache_parity(self) -> None:
         torch.manual_seed(7)

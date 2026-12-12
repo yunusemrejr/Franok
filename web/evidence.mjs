@@ -7,7 +7,7 @@ import { noteText } from './mind/know.mjs';
 import { read } from './mind/mind.mjs';
 import { reworkByHand } from './mind/converse.mjs';
 
-const question = /^(?:please )?(?:what|who|where|when|which|how|can you (?:recall|remember)|do you remember|remind me|tell me my)\b|\b(?:neydi|neredeydi|nedir|ne|kacti|kimdi|hatirliyor musun|hatirla|sectim|istedim|kayitli|belirledim)\??$/;
+const question = /^(?:please )?(?:what|who|where|when|which|how|can you (?:recall|remember)|do you remember|remind me|tell me my)\b|\b(?:neydi|neredeydi|nedir|ne|kac|kacti|kimdi|hatirliyor musun|hatirla|sectim|istedim|kayitli|belirledim)\??$/;
 const personal = /\b(?:my|our|i (?:told|gave|said|mentioned)|did i|earlier|remind me|remember|benim|bizim|adim|ismim|kodum|hatirliyor|demistim|soylemistim|sectim|istedim|kayitli|belirledim|did we|we (?:chose|picked|selected|set|assigned)|recorded (?:under|for))\b/;
 const factual = /^(?:what(?:'s| is| was| are| were)|who|where|when|which|how (?:many|much|old|far|long)|tell me (?:the|about)|is (?:the|it)|did|does|why|explain)\b|\b(?:kim|ne|kac|nedir|kimdir|neydi|nerede|hangi|neden|acikla)\b/;
 // Cover indirect questions and inflected question words. Preserve requests
@@ -30,34 +30,69 @@ const miss = (tr) => ({
 
 // Only original user statements may support a personal answer. A quote stays a
 // quote, with a link to the unmodified source. A later retraction blocks stale hits.
+function replacement(text) {
+  const command = text.trim().replace(/[.!…]+$/u, '').trim();
+  const match = /^(?:(?:actually[, ]+)?make that |(?:please )?(?:change|set|update) (?:that|it) to )(.+)$/iu.exec(command)
+    || /^(?:onu|bunu) (.+) olarak değiştir$/iu.exec(command);
+  if (!match) return null;
+  const value = match[1].trim();
+  if (!/^[\p{L}\p{N}][\p{L}\p{N}’' :_-]{0,79}$/u.test(value)
+      || /\b(?:not|maybe|instead|or|and|belki|degil|veya|ve|iptal)\b/.test(fold(value))) return { value:null };
+  return { value };
+}
+
 export function recallEvidence(text, turns, lang) {
-  const q = fold(text.trim()).replace(/[.!]+$/, '');
+  let q = fold(text.trim()).replace(/[.!]+$/, '');
+  // A short follow-up can reuse the previous lookup question. Never use an
+  // assistant's answer as evidence, even when that answer has a source link.
+  let end = turns.length;
+  while (/^(?:what was (?:that|it) again|and what is it now|tekrar soyler misin|peki simdi ne)\??$/.test(q)) {
+    const last = turns[end-1], asked = turns[end-2];
+    if (last?.role !== 'assistant' || last.route !== 'evidence' || asked?.role !== 'user') return null;
+    q = fold(asked.text.trim()).replace(/[.!]+$/, '');
+    end -= 2;
+  }
   if (q.length > 240 || q.includes('\n') || !question.test(q)) return null;
   const explicit = personal.test(q);
   const tr = lang === 'tr';
   // Keep general how-to questions out of the personal lookup path.
   if (/^(?:how (?:can|do|should|would)|what (?:can|should|would)|where can)\b/.test(q)) return null;
+  const latest = /\b(?:current|latest|guncel|su anki)\b/.test(q);
   const subject = q
+    .replace(/\b(?:current|latest|guncel|su anki)\b/g, '')
     .replace(/\b(?:only (?:the )?(?:answer|value)|just the (?:answer|value)|sadece (?:cevabi|degeri))\b/g, '')
     .replace(/\b(?:entry|value)?\s*(?:is |was )?recorded (?:under|for)\b/g, '')
     .replace(/\b(?:did (?:i|we) )?(?:choose|pick|select|assign|set|chose|picked|selected|assigned)\b/g, '')
     .replace(/\b(?:neredeydi|basliginin|altinda|hangi|deger|degeri|kayitli|icin|neyi|sectim|belirledim|istedim|kullanmani|yazmani|secmemi)\b/g, '');
   const query = keys(subject.replace(/^(?:what did i (?:ask|tell|say) (?:you )?to (?:call|use (?:for|as)) |what did i (?:name|call) )/, ''));
   if (!query.length || query.length > 8) return null;
-  if (!explicit && !/\b(?:was|were|neydi|neredeydi|kacti|kimdi|previously)\b/.test(q)) return null;
-  let retractPrevious = false;
+  if (!explicit && !latest && !/\b(?:was|were|neydi|neredeydi|kacti|kimdi|previously)\b|\b\w+(?:im|um|am|em) kac\??$/.test(q)) return null;
+  let retractPrevious = false, revision = null;
   for (let i = turns.length-1; i >= 0; i--) {
     const turn = turns[i];
-    if (turn.role !== 'user' || isPassage(turn.text) || /^\s*\//.test(turn.text)) continue;
+    if (turn.role !== 'user') continue;
+    if (isPassage(turn.text) || /^\s*\//.test(turn.text)) {
+      revision = null;
+      retractPrevious = false;
+      continue;
+    }
     if (/^(?:please )?(?:(?:forget|ignore|disregard|delete|cancel) (?:that|it|my (?:last|previous) (?:note|message))|(?:bunu|onu|son mesajimi) unut)[.! ]*$/.test(fold(turn.text.trim()))) {
       retractPrevious = true;
       continue;
     }
-    const retracted = retractPrevious;
+    const edit = replacement(turn.text.trim());
+    if (edit) {
+      revision ??= { ...edit, index:i };
+      continue;
+    }
+    const retracted = retractPrevious, change = revision;
+    revision = null;
     retractPrevious = false;
     if (query.length === 2 && query.includes('home') && query.includes('city') &&
         /^(?:i|we) (?:just |recently |have )?moved to /i.test(turn.text.trim())) return miss(tr);
-    for (const sentence of turn.text.split(/\n+/).flatMap(sentences).reverse()) {
+    const statements = turn.text.split(/\n+/).flatMap(sentences);
+    for (const original of statements.reverse()) {
+      const sentence = original.replace(/^(?:düzeltme|correction)\s*:\s*/iu, '');
       if (!sentence.trim() || sentence.length > 480) continue;
       const x = features(query, sentence);
       if (!x[2]) continue;
@@ -76,7 +111,12 @@ export function recallEvidence(text, turns, lang) {
       const score = 1/(1+Math.exp(-x.reduce((sum,v,j)=>sum+v*weights[j],0)));
       if (!value && update) return miss(tr);
       if (score < 0.8 && !(value && (update || assigned || /[:=]/.test(s)))) continue;
-      return { tool:'recall', route:'evidence', sources:[i], text:'“'+sentence.trim()+'”', ...(value && {value}) };
+      if (change) {
+        if (!change.value || !value || statements.length !== 1 || /[,;]|\b(?:and|ve)\b/.test(s)) return miss(tr);
+        return { tool:'recall', route:'evidence', sources:[change.index,i],
+          text:'“'+turns[change.index].text.trim()+'”', value:change.value };
+      }
+      return { tool:'recall', route:'evidence', sources:[i], text:'“'+original.trim()+'”', ...(value && {value}) };
     }
   }
   return explicit ? miss(tr) : null;
@@ -91,7 +131,7 @@ export function memoryNotice(text, lang) {
     return noted(tr ? 'Bu mesaj yalnızca sohbet içindeki aramayı etkiler. Önceki mesajların hâlâ burada.' :
       'This can affect lookup in this chat. The original messages are still here. Nothing outside this chat was changed.');
   }
-  if (/^(?:please )?(?:change|update|set) (?:my |our |the )?[^.]{1,50} to .+/.test(s)) {
+  if (replacement(text)?.value || /^(?:please )?(?:change|update|set) (?:my |our |the )?[^.]{1,50} to .+/.test(s)) {
     return noted(tr ? 'Bu düzeltmeyi yalnızca bu sohbette kullanabilirim.' : 'I can use this correction here. Nothing outside this chat was changed.');
   }
   if (/^(?:please )?(?:remember(?: that)? |(?:my|our) [^.!]{1,50} (?:is|was) |(?:benim )?(?:adim|ismim|kodum) |hatirla[: ,])/.test(s)) {
