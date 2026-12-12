@@ -9,6 +9,8 @@ import torch
 from safetensors.torch import save_file
 
 from eval.franok1.continuation import generation, make_pairs, memory_cases, nll_records
+from eval.franok1.long_chat import cases, summarize
+from training.franok1.polish import encode_pair
 from eval.franok1.score import load_benchmark
 from training.franok1.model import Franok1Config, Franok1ForCausalLM
 from training.franok1.tokenizer import load_tokenizer
@@ -54,6 +56,28 @@ class ContinuationTests(unittest.TestCase):
         grouped = generation(self.model, self.tokenizer, repeated, 2, torch.device('cpu'), 3)
         individual = generation(self.model, self.tokenizer, repeated, 1, torch.device('cpu'), 3)
         self.assertEqual([r['text'] for r in grouped], [r['text'] for r in individual])
+        self.assertTrue(all(0 <= r['p_missing'] <= 1 for r in output))
+        self.assertEqual([r['p_missing'] for r in individual], [r['p_missing'] for r in grouped])
+
+    def test_paired_history_controls(self):
+        rows = list(cases())
+        self.assertEqual(len({r['id'] for r in rows}), 48)
+        self.assertEqual(sum(r['missing'] for r in rows), 24)
+        for r in rows:
+            history = r['history']
+            self.assertEqual(len(history), 2 * (r['depth'] + 2))
+            prompt, _ = encode_pair(self.tokenizer, r['question'], r['answer'], history)
+            self.assertLess(len(prompt) + 20, self.model.config.max_position_embeddings)
+            if not r['missing']:
+                self.assertEqual(sum(r['answer'] in turn['content'] for turn in history), 1)
+                self.assertNotIn(r['answer'], r['question'])
+        scores = summarize([dict(missing=m, p_missing=p, literal=hit, code_when_missing=mistake)
+                            for m, p, hit, mistake in [(False, .75, True, False), (True, .25, False, True)]])
+        self.assertEqual(scores['false_refusals'], 1)
+        self.assertEqual(scores['missed_abstentions'], 1)
+        self.assertEqual(scores['exact_codes'], 1)
+        self.assertEqual(scores['codes_when_missing'], 1)
+        self.assertAlmostEqual(scores['brier'], .5625)
 
     def test_cli_smoke(self):
         with tempfile.TemporaryDirectory() as tmp:

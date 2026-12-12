@@ -101,9 +101,11 @@ def generate_group(model, tokenizer, items, device, max_tokens):
     cache, replies = Franok1Cache(), [[] for _ in items]
     done = [False] * len(items)
     stops = ['limit'] * len(items)
-    for _ in range(max_tokens):
+    for step in range(max_tokens):
         with autocast(device):
             h = model.forward_backbone(ids, cache=cache)[0][:, -1]
+            if step == 0:
+                decision = model.uncertainty_head(h).flatten().float().sigmoid().tolist()
             selected = model.project_lm_head(h).argmax(dim=-1).tolist()
         for i, token in enumerate(selected):
             if not done[i]:
@@ -115,7 +117,7 @@ def generate_group(model, tokenizer, items, device, max_tokens):
             break
         ids = torch.tensor([EOS if done[i] else t for i, t in enumerate(selected)], device=device)[:, None]
     records = []
-    for (row, prompt), reply, stop in zip(items, replies, stops):
+    for (row, prompt), reply, stop, probability in zip(items, replies, stops, decision):
         output = tokenizer.decode(reply, skip_special_tokens=True).strip()
         norm = normalize(output)
         abstained = bool(reply and reply[0] == ABSTAIN)
@@ -126,7 +128,7 @@ def generate_group(model, tokenizer, items, device, max_tokens):
         missing_signal = abstained or any(normalize(t) in norm for t in missing_terms)
         records.append(dict(id=row['id'], lang=row['lang'], tag=row['tag'], text=output,
                             expected=row['answer'], prompt_tokens=len(prompt), reply_tokens=len(reply),
-                            stop=stop, abstained=abstained, empty=not norm,
+                            stop=stop, abstained=abstained, empty=not norm, p_missing=probability,
                             exact=norm == normalize(row['answer']), alias_present=alias,
                             missing_signal=missing_signal if row['tag'] == 'missing' else None))
     return records
