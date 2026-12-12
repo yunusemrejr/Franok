@@ -323,7 +323,11 @@ def _chunked_ssd_scan_pytorch(
     B_f = B.float()
     C_f = C.float()
 
-    if heads_per_group > 1:
+    if n_groups == 1:
+        # Franok shares a single B/C pair across all heads. Keep that axis
+        # singleton so the intra-chunk C @ B.T is computed only once.
+        B_h, C_h = B_f, C_f
+    elif heads_per_group > 1:
         B_h = B_f.repeat_interleave(heads_per_group, dim=2)
         C_h = C_f.repeat_interleave(heads_per_group, dim=2)
     else:
@@ -361,8 +365,8 @@ def _chunked_ssd_scan_pytorch(
 
     x_c = x_f.reshape(bsz, n_chunks, Q, n_heads, head_dim)
     dt_c = dt_f.reshape(bsz, n_chunks, Q, n_heads)
-    B_c = B_h.reshape(bsz, n_chunks, Q, n_heads, d_state)
-    C_c = C_h.reshape(bsz, n_chunks, Q, n_heads, d_state)
+    B_c = B_h.reshape(bsz, n_chunks, Q, B_h.shape[2], d_state)
+    C_c = C_h.reshape(bsz, n_chunks, Q, C_h.shape[2], d_state)
 
     x_scaled = x_c * dt_c.unsqueeze(-1)  # [B, C, Q, H, P]
     dA = dt_c * A_f.view(1, 1, 1, n_heads)  # [B, C, Q, H] (<= 0)
@@ -373,30 +377,32 @@ def _chunked_ssd_scan_pytorch(
     dA_ch = dA_cumsum.permute(0, 1, 3, 2)  # [B, C, H, Q]
     diff = dA_ch.unsqueeze(-1) - dA_ch.unsqueeze(-2)  # [B, C, H, Q, Q]
     # Mask before exp so upper triangle never overflows to inf -> NaN in backward
-    L_mat = torch.exp(diff.masked_fill(~tril_mask, 0.0)) * tril_mask
+    L_mat = torch.exp(diff.masked_fill(~tril_mask, -torch.inf))
 
-    # CB: [B, C, H, Q, Q]
+    # CB: [B, C, 1 or H, Q, Q]
     CB = torch.einsum("bclhn,bcshn->bchls", C_c, B_c)
     M_mat = L_mat * CB  # [B, C, H, Q, Q]
     Y_diag = torch.einsum("bchls,bcshp->bclhp", M_mat, x_scaled)
 
     # 2. Within-chunk final state contributions
     decay_states = torch.exp(dA_cumsum[:, :, -1:, :] - dA_cumsum)  # [B, C, Q, H]
-    chunk_states = torch.einsum("bclh,bclhn,bclhp->bchpn", decay_states, B_c, x_scaled)  # [B, C, H, P, N]
+    chunk_states = torch.einsum("bclhn,bclhp->bchpn", decay_states.unsqueeze(-1) * B_c, x_scaled)
 
     # 3. Inter-chunk state propagation (exact FP32 recurrence, zero exp-sum underflow)
     chunk_decay = torch.exp(dA_cumsum[:, :, -1, :])  # [B, C, H]
     prev_states_list: list[torch.Tensor] = []
     cur_state = prev_state
-    for ci in range(n_chunks):
+    # Unbind once. Independently indexing each chunk would allocate a full
+    # sequence gradient for every iteration during long-conversation training.
+    for decay, contribution in zip(chunk_decay.unbind(1), chunk_states.unbind(1)):
         prev_states_list.append(cur_state)
-        cur_state = cur_state * chunk_decay[:, ci, :, None, None] + chunk_states[:, ci]
+        cur_state = cur_state * decay[:, :, None, None] + contribution
     final_state = cur_state
     prev_states = torch.stack(prev_states_list, dim=1)  # [B, C, H, P, N]
 
     # 4. Off-diagonal (inter-chunk) output
     state_decay_out = torch.exp(dA_cumsum)  # [B, C, Q, H]
-    Y_off = torch.einsum("bclh,bclhn,bchpn->bclhp", state_decay_out, C_c, prev_states)
+    Y_off = torch.einsum("bclhn,bchpn->bclhp", state_decay_out.unsqueeze(-1) * C_c, prev_states)
 
     y = (Y_diag + Y_off).reshape(bsz, padded_len, n_heads, head_dim)
     if pad_len > 0:
@@ -699,6 +705,11 @@ class MQAAttention(nn.Module):
             k_pos = torch.arange(total_len, device=hidden_states.device).unsqueeze(0)
             sdpa_mask = (k_pos <= q_pos)[None, None, :, :]
 
+        # Broadcast the shared KV head as a view. This also permits the
+        # memory-efficient SDPA backend on GPUs without native GQA support.
+        if self.n_kv_head == 1:
+            k = k.expand(-1, self.n_head, -1, -1)
+            v = v.expand(-1, self.n_head, -1, -1)
         attn_out = F.scaled_dot_product_attention(
             q,
             k,
@@ -707,7 +718,7 @@ class MQAAttention(nn.Module):
             dropout_p=0.0,
             is_causal=use_is_causal,
             scale=self.scale,
-            enable_gqa=(self.n_kv_head != self.n_head),
+            enable_gqa=(k.size(1) != self.n_head),
         )
         attn_out = attn_out.transpose(1, 2).contiguous().view(bsz, seq_len, self.d_model)
         return self.o_proj(attn_out)

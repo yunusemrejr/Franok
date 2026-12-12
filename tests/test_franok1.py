@@ -199,6 +199,27 @@ class TestFranok1Model(unittest.TestCase):
             self.assertLess(max_y, 1e-4, f"SSD y mismatch at T={seq_len}: {max_y}")
             self.assertLess(max_s, 1e-4, f"SSD state mismatch at T={seq_len}: {max_s}")
 
+    def test_shared_scan_gradients_match_recurrence(self) -> None:
+        torch.manual_seed(76)
+        for length in (1, 63, 128, 131):
+            inputs = [
+                torch.randn(2, length, 5, 8) * .1,
+                torch.rand(2, length, 5),
+                -torch.rand(5),
+                torch.randn(2, length, 1, 8) * .1,
+                torch.randn(2, length, 1, 8) * .1,
+                torch.randn(2, 5, 8, 8) * .1,
+            ]
+            for tensor in inputs:
+                tensor.requires_grad_()
+            ref = _reference_ssd_scan_sequential(*inputs)
+            actual = _chunked_ssd_scan_pytorch(*inputs[:-1], initial_state=inputs[-1])
+            weights = tuple(torch.randn_like(t) for t in ref)
+            gradients = torch.autograd.grad(actual, inputs, weights)
+            expected = torch.autograd.grad(ref, inputs, weights)
+            for a, b in zip((*actual, *gradients), (*ref, *expected)):
+                torch.testing.assert_close(a, b, atol=3e-5, rtol=1e-4)
+
     def test_mamba2_mixer_prefill_vs_step_cache_parity(self) -> None:
         torch.manual_seed(7)
         cfg = _tiny_config(mamba_chunk_size=8)
