@@ -1,5 +1,6 @@
-// The device requests a fixed membership filter and, on a possible match,
-// a fixed data file. No query, term or hash is ever put in a request.
+// A headword checks a membership filter first. A clue searches the language
+// archive directly. No query, term or hash is ever put in a request.
+import { clueQuery, searchClue } from './clues.mjs';
 import { lexicons } from './lexicon-data.mjs';
 
 const encoder = new TextEncoder(), decoder = new TextDecoder('utf-8', {fatal:true});
@@ -44,10 +45,38 @@ export function lexiconQuery(text, previous) {
     ? {lang,terms,synonyms,spelling:names.map(clean)} : null;
 }
 
+// A proper name alone is not evidence of a person, date or place. Require
+// a corresponding noun sense and a supporting pattern in the actual gloss.
+function namedQuery(text) {
+  if(typeof text!=='string'||text.length>110||/[\n<>]/.test(text)) return null;
+  const q=clean(text).replace(/[?!.]$/,'').trim();
+  const person=q.match(/^who (?:was|is) (.+)$/i);
+  const place=q.match(/^where is (.+?)(?: located| situated)?$/i);
+  const date=q.match(/^when (?:was (.+) born|did (.+) die)$/i);
+  const name=person?.[1]||place?.[1]||date?.[1]||date?.[2];
+  if(!name||!/^(?:the )?[\p{L}]+(?:[- '][\p{L}]+){0,5}$/iu.test(name)) return null;
+  const key=term(name,'en');
+  if(!key) return null;
+  return {lang:'en',terms:[key],spelling:[name],named:place?'place':date?'dates':'person'};
+}
+function namedSense([word,pos,,definition],kind) {
+  if(pos!=='n'||!/^\p{Lu}/u.test(word)) return false;
+  if(kind==='place') return /\b(?:city|town|capital|mountain|peak|island|river|lake|forest|country|republic|region|village|sea|ocean|archipelago|reef|desert|waterfall|port|strait|peninsula|province|volcano|bay|canal|county|range|landmark|temple|palace|museum|cathedral|park|monument|castle|bridge|tower)\b/i.test(definition.slice(0,72))
+    && /\b(?:in|on|near|between|from|off|of) (?:the )?(?:(?:north|south|east|west|central|coast|border|of)\w* ){0,4}\p{Lu}/u.test(definition);
+  if(/\b(?:war|battle|revolution|dynasty|era|period|empire|revolt|conflict|siege)\b/i.test(definition.slice(0,30))) return false;
+  return /\(\d{3,4}[-–]\d{3,4}\)[.]?$/u.test(definition);
+}
+
 // A short alias or a valid-looking suffix can point to a different topic.
 // Keep full topic matches, but prefer an exact headword to a partial note.
 export function dictionaryRequest(text, result, found, previous) {
   if (result && !['notes','missing'].includes(result.tool)) return null;
+  if(result?.tool!=='notes') {
+    const clue=clueQuery(text);
+    if(clue) return clue;
+    const named=namedQuery(text);
+    if(named) return named;
+  }
   const query=lexiconQuery(text,previous);
   if (!query || result?.tool!=='notes') return query;
   const topic=found.notes?.[0]?.note?.terms?.[query.lang]?.[0];
@@ -114,6 +143,15 @@ export function createLexicon(read) {
   return async (query,signal) => {
     if(!query) return null;
     const {lang,terms,synonyms}=query, spec=lexicons[lang];
+    if(query.clue) {
+      const hit=await searchClue(await load(spec,signal),query,signal);
+      if(!hit) return null;
+      const [word,,id,definition,aliases]=hit;
+      const tr=lang==='tr';
+      return {route:'dictionary',tool:'dictionary',lang,suggestion:true,
+        text:(tr?'Olası eşleşme':'Possible match')+' · **'+[word,...aliases].join(', ')+'**\n'+definition,
+        reference:source[lang],citation:(tr?'TUR10-':'oewn-')+id};
+    }
     const filter=await load(spec.index,signal);
     if(!terms.every(t=>possible(filter,t))) return null;
     const data=await load(spec,signal);
@@ -121,6 +159,13 @@ export function createLexicon(read) {
     for(const [i,key] of terms.entries()) {
       const rows=lookup(data,key);
       if(!rows) return null;
+      if(query.named) {
+        const hits=rows.filter(row=>namedSense(row,query.named));
+        if(hits.length!==1) return null;
+        const [word,,id,definition]=hits[0];
+        return {route:'dictionary',tool:'dictionary',lang,text:'**'+word+'**\n'+definition,
+          reference:source[lang],citation:'oewn-'+id};
+      }
       const eligible=rows.filter(([word,,,,related])=>
         (!synonyms || related.length) && (!/^[A-Z]{2,}$/.test(word) || query.spelling[i].endsWith(word)));
       const selected=eligible.sort((a,b)=>Number(b[0]===query.spelling[i])-Number(a[0]===query.spelling[i])).slice(0,terms.length>1?1:3);

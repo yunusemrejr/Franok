@@ -1166,7 +1166,9 @@ async function generate(session, answer, config) {
         run.cancelLoad = () => abort.abort();
         run.generating = true;
         flags();
-        status(session, query.lang === 'tr' ? 'Türkçe sözlük açılıyor…' : 'Opening the English dictionary…');
+        status(session, query.clue
+          ? (query.lang === 'tr' ? 'Tanımlar aranıyor…' : 'Searching definitions…')
+          : (query.lang === 'tr' ? 'Türkçe sözlük açılıyor…' : 'Opening the English dictionary…'));
         try {
           const entry = await dictionary(query, AbortSignal.any([abort.signal, AbortSignal.timeout(30000)]));
           if (entry) result = entry;
@@ -1370,6 +1372,7 @@ function renderStarts() {
     ['Draft','Write a short invitation to a picnic.'], ['Continue','Finish this sentence: The train arrived'], ['Try','Say hello in English.']
   ] : activeEdge ? [
     ['Read','Source: The night train leaves at 22:10. The day train leaves at 09:30.\nQuestion: When does the night train leave?', 'Ask about a passage'],
+    ['Find a word','What do you call a person who makes maps?', 'A person who makes maps'],
     ['Calculate','18 × 24 + 7'], ['Türkçe','Kırağı ne demek?']
   ] : activeModel.id === logicWebModel?.id ? [
     ['Solve','Solve 3x + 7 = 22'], ['Code','What does Python print?\nprint(sum(range(5)))'], ['Calculate','18 × 24 + 7']
