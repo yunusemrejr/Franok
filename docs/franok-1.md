@@ -21,13 +21,15 @@ tags:
 
 **Franok-1-255M-L3-A215M-MTP-Instruct** is a looped hybrid Mamba-2 + Multi-Query Attention (MQA) Mixture-of-Experts instruction model with Multi-Token Prediction (MTP) lookahead heads and a learned scalar uncertainty head. Its abstention bias is disabled by default because it rejects too many answerable questions.
 
-## Chat runtime 2.3.0
+## Chat runtime 2.4.0
 
 [Franok on the web](https://franok.yunusemrevurgun.com) and the [Ubuntu app](https://franok.yunusemrevurgun.com/downloads/ubuntu) offer automatic grounding, sources only and direct model generation. The runtime packs complete exchanges into the available context and can return a quote from an older user message. The 16K window is a capacity limit. It does not guarantee recall.
 
 The [app evaluation](https://github.com/yunusemrejr/Franok/blob/main/docs/releases/2.3.0.md) reports 24/24 correct source selections on eight synthetic bilingual prompts at three depths, compared with 14/24 for lexical retrieval alone. This measures the app’s retrieval and filtering. Free generation can still be inaccurate or off topic. A short adapter experiment did not improve exact recall, so this release preserves the decoder, GGUF and Polish weights.
 
-The companion files in `runtime/2.3.0/` include the relevance coefficients, training script and source selection test. Use them with the [Franok source tree](https://github.com/yunusemrejr/Franok). They do not run automatically in llama.cpp or PyTorch.
+The [2.4.0 copy model](https://github.com/yunusemrejr/Franok/blob/main/docs/releases/2.4.0.md) adds a 4,771-parameter neural network that extracts values directly from a user message. On 20 new synthetic English and Turkish cases, lookup returned the exact value on 12/14 answerable questions and no quote on 6/6 negative cases. Two answerable questions were missed. This measures the complete lookup pipeline.
+
+The companion files in `runtime/2.4.0/` include both trained lookup models, training scripts and evaluations. Use them with the [Franok source tree](https://github.com/yunusemrejr/Franok). They do not run automatically in llama.cpp or PyTorch.
 
 ## Architecture
 

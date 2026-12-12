@@ -421,10 +421,37 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
         default=1.0,
         help="Scalar uncertainty threshold for <|abstain|> logit shifting in native backend (default: 1, bias off)",
     )
+    p.add_argument(
+        "--model-only", action="store_true",
+        help="Skip local conversation lookup in the REPL and use the decoder directly.",
+    )
     return p.parse_args(argv)
 
 
-def run_repl(runner: Any, backend_name: str, max_tokens: int) -> int:
+def lookup_history(node, history, question):
+    """Return a user-grounded answer or None to defer to the selected backend."""
+    messages = [text for role, text in history if role == "user"]
+    result = subprocess.run(
+        [node, str(REPO_ROOT / "franok/recall.mjs")],
+        input=json.dumps({"messages": messages, "question": question}),
+        capture_output=True, text=True, timeout=5, check=True,
+    )
+    evidence = json.loads(result.stdout)
+    if evidence is None:
+        return None
+    if evidence["route"] == "noted":
+        return evidence["text"], "[this conversation]"
+    if evidence["route"] == "missing":
+        return evidence["text"], "[session search | no source]"
+    source = evidence["sources"][0]
+    reply = evidence.get("value") or evidence["text"]
+    return reply, f"[session search | user message {source + 1}]"
+
+
+def run_repl(runner: Any, backend_name: str, max_tokens: int, model_only=False) -> int:
+    node = None if model_only else shutil.which("node")
+    if not model_only and not node:
+        print("Node.js is unavailable. Using model-only generation without session search.", file=sys.stderr)
     print(f"Franok-1 REPL (backend={backend_name}). Commands: /reset, /quit")
     history: list[tuple[str, str]] = []
     while True:
@@ -444,14 +471,19 @@ def run_repl(runner: Any, backend_name: str, max_tokens: int) -> int:
 
         turn_history = [*history, ("user", user_text)]
         try:
-            formatted = pack_chat(turn_history, max_tokens, runner.tokenizer)
-            reply, stats = runner.generate(formatted, max_tokens=max_tokens)
+            evidence = lookup_history(node, history, user_text) if node else None
+            if evidence:
+                reply, status = evidence
+            else:
+                formatted = pack_chat(turn_history, max_tokens, runner.tokenizer)
+                reply, stats = runner.generate(formatted, max_tokens=max_tokens)
+                status = format_stats(stats)
         except Exception as exc:
             print(f"Error: {exc}", file=sys.stderr)
             continue
 
         print(reply)
-        print(format_stats(stats))
+        print(status)
         history.append(("user", user_text))
         history.append(("assistant", reply))
 

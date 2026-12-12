@@ -1046,7 +1046,9 @@ async function generate(session, answer, config) {
     if (activeEdge || !session.languageChosen) session.lang = guessLanguage(asked) || session.lang;
     const evidence = !config.raw && recallEvidence(asked, transcript.slice(0,-1), session.lang);
     if (evidence) {
-      Object.assign(answer,evidence); session.mind = {};
+      Object.assign(answer,evidence);
+      if (evidence.value) answer.text = '“' + evidence.value + '”';
+      session.mind = {};
       status(session,evidence.sources ? 'Quoted from your message.' : 'No matching statement in this session.');
       return;
     }

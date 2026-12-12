@@ -1,5 +1,7 @@
 import unittest
-from franok.franok1_cli import GgufBackend, pack_chat, parse_args
+import shutil
+from unittest.mock import patch, Mock
+from franok.franok1_cli import GgufBackend, pack_chat, parse_args, lookup_history, run_repl
 
 
 class CliTest(unittest.TestCase):
@@ -27,3 +29,21 @@ class CliTest(unittest.TestCase):
             + " ... (truncated)\nReply<|end|>\nExiting..."
         )
         self.assertEqual(GgufBackend._clean_output(stream, prompt), "Reply")
+
+    @unittest.skipUnless(shutil.which("node"), "session search requires Node.js")
+    def test_local_corrections(self):
+        history = [("user", "My pass code is B2."), ("assistant", "My pass code is imagined."),
+                   ("user", "Change my pass code to PQ-47.")]
+        result = lookup_history(shutil.which("node"), history, "What is my pass code?")
+        self.assertEqual(result, ("PQ-47", "[session search | user message 2]"))
+        history.append(("user", "Forget my pass code."))
+        self.assertIn("no source", lookup_history(shutil.which("node"), history, "What is my pass code?")[1])
+
+    def test_raw_override(self):
+        runner = Mock(tokenizer=None)
+        runner.generate.return_value = ("answer", {"backend": "gguf", "elapsed_s": 0.1})
+        with patch("builtins.input", side_effect=["My name is Alba.", "/quit"]), \
+                patch("builtins.print"), patch("franok.franok1_cli.lookup_history") as lookup:
+            run_repl(runner, "gguf", 8, model_only=True)
+        lookup.assert_not_called()
+        runner.generate.assert_called_once()
