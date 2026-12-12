@@ -142,6 +142,7 @@
             <p>The 16,384-token window holds your prompt, earlier messages and space for the reply. Older exchanges leave the window in pairs. Your messages remain searchable in this session. Type <code>/recall</code> followed by a keyword to find them.</p>
             <h2>Where answers come from</h2>
             <p>Auto checks your conversation, local reference notes and exact solvers. Sources only skips free generation. Model only sends the conversation directly to the selected runtime. Generated text can be inaccurate, even when it sounds confident.</p>
+            <p>Start a message with <b>Source:</b> or <b>Kaynak:</b> and paste a passage. Ask a question on the next line or in a later message. Start with “According to the source” or “Metne göre” to limit the search to the latest passage. “Forget the source” stops lookup and keeps the original message in your history.</p>
             <p>For some English and Turkish questions, Franok-1 uses a 1.25 MB specialist. It shows a short answer only when it matches a local reference. Open the reference below the reply to check the original question and explanation.</p>
             <h2>Under the hood</h2>
             <p>Eight distinct layers run in a 16-layer sequence. Reusing the middle layers saves space. Mamba-2 carries a running state and attention looks back at earlier tokens. This early English checkpoint has limited Turkish generation. The local tools and notes support both languages.</p>

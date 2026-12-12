@@ -512,7 +512,7 @@ def render_model_card(bundle: dict[str, Any], repo: str) -> str:
     if reviewed.exists():
         saved = reviewed.read_text(encoding="utf-8")
         if gguf_sha in saved:
-            for title, following in (("Chat runtime 2.5.0", "Architecture"), ("Franok Polish (optional layer for the browser WebGPU runtime)", "Repository")):
+            for title, following in (("Chat runtime 2.6.0", "Architecture"), ("Franok Polish (optional layer for the browser WebGPU runtime)", "Repository")):
                 start, end = f"## {title}\n", f"## {following}\n"
                 if start in saved and end in saved.split(start, 1)[1]:
                     card = card.replace(end, start + saved.split(start, 1)[1].split(end, 1)[0] + end, 1)

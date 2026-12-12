@@ -21,7 +21,7 @@ tags:
 
 **Franok-1-255M-L3-A215M-MTP-Instruct** is a looped hybrid Mamba-2 + Multi-Query Attention (MQA) Mixture-of-Experts instruction model with Multi-Token Prediction (MTP) lookahead heads and a learned scalar uncertainty head. Its abstention bias is disabled by default because it rejects too many answerable questions.
 
-## Chat runtime 2.5.0
+## Chat runtime 2.6.0
 
 [Franok on the web](https://franok.yunusemrevurgun.com) and the [Ubuntu app](https://franok.yunusemrevurgun.com/downloads/ubuntu) offer automatic grounding, sources only and direct model generation. The runtime packs complete exchanges into the available context and can return a quote from an older user message. The 16K window is a capacity limit. It does not guarantee recall.
 
@@ -31,7 +31,9 @@ The [2.4.0 copy model](https://github.com/yunusemrejr/Franok/blob/main/docs/rele
 
 The [2.5.0 local fact decoder](https://github.com/yunusemrejr/Franok/blob/main/docs/releases/2.5.0.md) uses frozen Franok-1 embeddings and 569,024 trainable parameters. The app checks the generated answer against a bundled reference. On 102 development paraphrases of familiar facts it accepted 24 answers, all matching an expected alias, including five missed by direct lookup. It accepted none of 160 held-out questions. This is a narrow bilingual app feature. The original GGUF remains unchanged.
 
-The companion files in `runtime/2.5.0/` include the fact decoder, both trained lookup models, training scripts and evaluations. Use them with the [Franok source tree](https://github.com/yunusemrejr/Franok). They do not run automatically in llama.cpp or PyTorch.
+The [2.6.0 passage reader](https://github.com/yunusemrejr/Franok/blob/main/docs/releases/2.6.0.md) quotes sentences from text you supply. In a bilingual development test it selected 41 correct sentences from 72 questions and declined 31. With the target record removed it returned no quotes. On the project’s separate 160-question benchmark without passages, Auto declined all 50 unanswerable questions and 106 of 110 answerable questions. Four local answers matched an expected alias. These results describe app routing. They do not measure raw model generation.
+
+The companion files in `runtime/2.6.0/` include the passage reader, fact decoder, conversation lookup models, training scripts and evaluations. Use them with the [Franok source tree](https://github.com/yunusemrejr/Franok). They do not run automatically in llama.cpp or PyTorch.
 
 ## Architecture
 

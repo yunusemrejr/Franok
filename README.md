@@ -5,6 +5,8 @@
 
 Franok runs open language models locally in your browser and on Ubuntu. Franok-1 is an experimental English model with a 16K context window. Franok 2 and Franok 2 Logic are smaller English and Turkish models that use WebAssembly, with reply controls, charts, posters, conversions and timers. Messages stay on your device.
 
+**[Franok 2.6](docs/releases/2.6.0.md)** can quote a sentence from a passage in this chat. Start a message with **Source:** or **Kaynak:** and paste your text. Ask a question, then follow the link back to the original. Ask “Which model are you?” to check your current selection in the app.
+
 **[Franok 2.5](docs/releases/2.5.0.md)** adds a 1.25 MB bilingual specialist for short factual questions in Franok-1. Open **Local reference** to see the question and explanation behind a checked answer. It covers a small collection of familiar topics. The base model can still give inaccurate answers.
 
 **[Franok 2.4](docs/releases/2.4.0.md)** can quote a value from an earlier message, follow corrections and link to the source turn. A compact trained network copies the value directly from your text. The same lookup runs in the interactive Franok-1 CLI when Node.js is available. Use `--model-only` for direct generation.

@@ -1,3 +1,4 @@
+import { passageEvidence } from './passages.mjs';
 import { recallEvidence, edgeEvidence } from './evidence.mjs';
 import { checkedFact, isFactPrompt, loadFactHead } from './franok1-fact-head.mjs';
 import { calculate } from './calculator.mjs';
@@ -10,7 +11,7 @@ import { renderReply } from './reply.mjs';
 import { readPlan, planBars, bars, picked, note, keys } from './planview.mjs';
 import { render as renderMade, wholeWords } from './make.mjs';
 import { respond, consult, loadKnowledge, understand } from './mind/mind.mjs';
-import { guessLanguage } from './mind/text.mjs';
+import { fold, guessLanguage } from './mind/text.mjs';
 import { act, holdable } from './mind/tools.mjs';
 import { createMeaningSearch, senseIds } from './semantic.mjs';
 import { Tokenizer } from './tokenizer.mjs';
@@ -352,10 +353,19 @@ if (edgeModels.length && $('edgesection')) {
 function tokenizer() {
   const url = activeModel.tokenizer || release.tokenizer || './tokenizer.json';
   if (tokenizerUrl !== url) { tokenizerPromise = null; tokenizerUrl = url; }
-  tokenizerPromise ??= fetch(url).then(async (r) => {
-    if (!r.ok) throw Error('Could not open the tokenizer.');
-    return tok = new Tokenizer(await r.json());
-  }).catch((error) => { tokenizerPromise = null; throw error; });
+  if (!tokenizerPromise) {
+    // A cold optional download may finish after the user switches models.
+    const request = fetch(url).then(async (r) => {
+      if (!r.ok) throw Error('Could not open the tokenizer.');
+      const loaded = new Tokenizer(await r.json());
+      if (tokenizerPromise === request) tok = loaded;
+      return loaded;
+    }).catch((error) => {
+      if (tokenizerPromise === request) tokenizerPromise = null;
+      throw error;
+    });
+    tokenizerPromise = request;
+  }
   return tokenizerPromise;
 }
 // The built-in facts and notes, fetched once, the first time a reply needs them.
@@ -478,7 +488,7 @@ function highlight(i) {
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'start' });
 }
-const labels = { specialist: 'Franok-1 · Local fact', noted: 'This conversation', missing: 'No source', notes: 'Local notes', revision: 'Edited from chat', solve: 'Solved exactly', know: 'Built-in facts', calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
+const labels = { capability: 'Selected model', specialist: 'Franok-1 · Local fact', noted: 'This conversation', missing: 'No source', notes: 'Local notes', revision: 'Edited from chat', solve: 'Solved exactly', know: 'Built-in facts', calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
 const author = (turn) => (Object.hasOwn(labels, turn.tool) ? labels[turn.tool] : turn.modelName || labels[turn.role]) || 'Franok';
 // The message as the tokens the model read, so the Pick tags can be laid over its words.
 function split(text) {
@@ -557,7 +567,8 @@ function message(t, index) {
     const reading = threadLine(t);
     if (reading) margin.append(reading);
     if (t.grounds?.length || t.unsure) margin.append(groundLine(t));
-    if (!t.made) writeBody(body, t, false);
+    if (t.route === 'passage') body.textContent = t.text;
+    else if (!t.made) writeBody(body, t, false);
   }
   item.append(margin, body);
   if (t.tool === 'specialist' && t.reference && t.citation) {
@@ -639,10 +650,10 @@ function strip() {
   $('mode-help').textContent = { auto:'Check local sources first', sources:'No free generation', raw:'Unverified generation' }[$('answer-mode').value];
   const name = activeEdge ? 'Franok-1' : activeModel.name;
   $('welcome').querySelector('h1').textContent = name;
-  $('draft').placeholder = activeEdge && current.edgeMode === 'sources' ? 'Ask about a message or a local fact…' : 'Message ' + name + '…';
+  $('draft').placeholder = activeEdge && current.edgeMode === 'sources' ? 'Ask a question or paste a passage starting with “Source:”…' : 'Message ' + name + '…';
   $('capabilities').textContent = !activeEdge && !preferences().calculator ? 'Chat in English or Turkish using the selected model. Local tools are off in session controls.' : activeEdge
     ? current.edgeMode === 'raw' ? 'Experimental English generation with up to 16K tokens of context. Check facts before you rely on them.'
-    : current.edgeMode === 'sources' ? 'Look up a detail in this conversation, check a local reference or solve a calculation.'
+    : current.edgeMode === 'sources' ? 'Start a message with “Source:” to share a passage. Ask about it here or check a local fact.'
     : 'Search your messages, check local facts or try an English draft. Generated replies can be unreliable.'
     : activeModel === logicWebModel || activeModel.id === logicWebModel?.id
     ? 'Work through maths, logic and code in English or Turkish. Choose the shape and length of the reply.'
@@ -1080,12 +1091,28 @@ async function generate(session, answer, config) {
     const transcript = session.turns.slice(0, -1), asked = transcript.at(-1).text;
     const firstTurn = transcript.length === 1;
     if (activeEdge || !session.languageChosen) session.lang = guessLanguage(asked) || session.lang;
-    const evidence = !config.raw && recallEvidence(asked, transcript.slice(0,-1), session.lang);
+    if (!config.raw && /^(?:what can you do|which model (?:are you|is selected)|what model are you|who are you|what is your name|sen kimsin|hangi model(?:sin| secili)|neler yapabilirsin|ne yapabilirsin)[?.! ]*$/.test(fold(asked.trim()))) {
+      const tr = /^(?:sen|hangi|ne|neler)\b/.test(fold(asked.trim()));
+      const backend = activeEdge ? (activeLocalEdge ? 'llama.cpp' : 'WebGPU') : 'WebAssembly';
+      const name = activeEdge ? 'Franok-1' : activeModel.name;
+      const about = activeEdge
+        ? session.edgeMode === 'sources'
+          ? (tr ? 'Yalnızca kaynaklar açık. Mesajlarından veya bir metinden alıntı yapabilir ve yerel kaynaklara bakabilirim.' : 'Sources only is on. I can quote messages and passages, check local references and solve calculations.')
+          : (tr ? 'Mesajlarında arama yapabilir ve İngilizce taslaklar yazabilirim. Metin paylaşmak için mesajına “Kaynak:” ile başla.' : 'I can search this chat and draft text in English. Start a message with “Source:” to ask about a passage. I can make mistakes.')
+        : tr ? (activeModel.id === 'v2-logic' ? 'Türkçe ve İngilizce matematik, mantık ve kod sorularında yardımcı olabilirim.' : 'Türkçe ve İngilizce sohbet edebilir ve kısa metinler yazabilirim.')
+        : $('capabilities').textContent;
+      Object.assign(answer, { tool:'capability', route:'capability', text:name+' · '+backend+'\n\n'+about });
+      status(session, 'Current model and answer mode.');
+      return;
+    }
+    const priorTurns = transcript.slice(0,-1);
+    const evidence = !config.raw && ((activeEdge && passageEvidence(asked, priorTurns, session.lang))
+      || recallEvidence(asked, priorTurns, session.lang));
     if (evidence) {
       Object.assign(answer,evidence);
       if (evidence.value) answer.text = '“' + evidence.value + '”';
       session.mind = {};
-      status(session,evidence.sources ? 'Quoted from your message.' : 'No matching statement in this session.');
+      status(session, evidence.sources ? 'Quoted from your message.' : labels[evidence.tool]);
       return;
     }
     // Exact solvers and sure facts answer before the weights are loaded.
@@ -1099,10 +1126,12 @@ async function generate(session, answer, config) {
       let timer;
       try {
         thread = await Promise.race([
-          threadLayer(),
+          threadLayer().then(async layer => {
+            if (layer && job === run) await tokenizer();
+            return layer;
+          }),
           new Promise(resolve => { timer = setTimeout(() => resolve(null), 1200); }),
         ]);
-        if (thread) await tokenizer();
       } catch { thread = null; }
       finally { clearTimeout(timer); }
     }
@@ -1313,7 +1342,8 @@ function renderStarts() {
   const examples = (activeEdge && current.edgeMode === 'raw') || (!activeEdge && !preferences().calculator) ? [
     ['Draft','Write a short invitation to a picnic.'], ['Continue','Finish this sentence: The train arrived'], ['Try','Say hello in English.']
   ] : activeEdge ? [
-    ['Look up','What is the capital of Japan?'], ['Calculate','18 × 24 + 7'], ['Türkçe','Fotosentez nedir?']
+    ['Read','Source: The night train leaves at 22:10. The day train leaves at 09:30.\nQuestion: When does the night train leave?', 'Ask about a passage'],
+    ['Calculate','18 × 24 + 7'], ['Türkçe','Fotosentez nedir?']
   ] : activeModel.id === logicWebModel?.id ? [
     ['Solve','Solve 3x + 7 = 22'], ['Code','What does Python print?\nprint(sum(range(5)))'], ['Calculate','18 × 24 + 7']
   ] : [
@@ -1323,9 +1353,9 @@ function renderStarts() {
   ];
   $('starts').classList.toggle('many',examples.length > 4);
   $('starts').replaceChildren();
-  for (const [kind,text] of examples) {
+  for (const [kind,text,caption] of examples) {
     const li = document.createElement('li'), button = document.createElement('button'), tag = document.createElement('b'), line = document.createElement('span');
-    tag.textContent = kind; line.textContent = text; button.append(tag,line);
+    tag.textContent = kind; line.textContent = caption || text; button.append(tag,line);
     button.disabled = Boolean(job);
     button.onclick = () => {
       if (current.draft?.trim()) {

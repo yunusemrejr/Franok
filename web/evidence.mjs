@@ -1,3 +1,4 @@
+import { isPassage } from './passages.mjs';
 import { copyValue } from './copy.mjs';
 import { features, keys } from './evidence-features.mjs';
 import { weights } from './evidence-weights.mjs';
@@ -9,6 +10,19 @@ import { reworkByHand } from './mind/converse.mjs';
 const question = /^(?:please )?(?:what|who|where|when|which|how|can you (?:recall|remember)|do you remember|remind me|tell me my)\b|\b(?:neydi|neredeydi|nedir|ne|kacti|kimdi|hatirliyor musun|hatirla|sectim|istedim|kayitli|belirledim)\??$/;
 const personal = /\b(?:my|our|i (?:told|gave|said|mentioned)|did i|earlier|remind me|remember|benim|bizim|adim|ismim|kodum|hatirliyor|demistim|soylemistim|sectim|istedim|kayitli|belirledim|did we|we (?:chose|picked|selected|set|assigned)|recorded (?:under|for))\b/;
 const factual = /^(?:what(?:'s| is| was| are| were)|who|where|when|which|how (?:many|much|old|far|long)|tell me (?:the|about)|is (?:the|it)|did|does|why|explain)\b|\b(?:kim|ne|kac|nedir|kimdir|neydi|nerede|hangi|neden|acikla)\b/;
+// Cover indirect questions and inflected question words. Preserve requests
+// to create, edit, brainstorm or help even when phrased as questions.
+export function needsSource(text) {
+  const q=fold(text.trim());
+  if (!q || q.includes('\n') || q.includes('```')) return false;
+  if (/^how (?:do you|does one) (?:define|measure|calculate)\b/.test(q)) return true;
+  if (/\b(?:how to|how (?:can|do|should|could) (?:i|we|you)|give me ideas|help me|debug|refactor|proofread|yardimci olur musun)\b/.test(q)) return false;
+  if (/^(?:(?:can|could|would|will) you |please )?(?:help|draft|compose|imagine|write|rewrite|suggest|brainstorm|translate|summari[sz]e|edit|proofread|plan|invent|create|design|generate|recommend|make|give me (?:some |a few )?ideas)\b/.test(q)
+    || /^(?:how (?:can|should|could|do|would) (?:i|we)|what (?:can|should|could|would) (?:i|we|you)|how are you|who are you|what(?:'s| is) your name|can you help|could you help|do you (?:think|like)|what do you think|nasilsin|sen kimsin)\b/.test(q)
+    || /\b(?:yazar|yazabilir|hazirlar|hazirlayabilir|onerir|onerebilir|cevirir|cevirebilir|ozetler|ozetleyebilir|duzeltir|yardim eder) misin\b|\b(?:nasil yapabilirim|ne onerirsin|ne dusunuyorsun)\b/.test(q)) return false;
+  return factual.test(q) || /^(?:name|state|define|give the|how (?:fast|tall|deep|wide|high)|where|what|which|who|when)\b/.test(q)
+    || (q.endsWith('?') && /\b(?:what|which|whose|who|when|where|why|how|will|would|is|are|was|were|has|have|does|did|can|could|true|ne|nere\w*|ne(y[iu]|dir)|kim\w*|kac\w*|hangi\w*|neden|nasil|mi|mu|midir|mudur|miydi|muydu|nedir|niye)\b/.test(q));
+}
 const miss = (tr) => ({
   tool: 'missing', route: 'missing',
   text: tr ? 'Bu konuşmada bunu doğrulayan bir mesaj bulamadım.' : 'I couldn’t find that detail in your messages here.',
@@ -34,7 +48,7 @@ export function recallEvidence(text, turns, lang) {
   let retractPrevious = false;
   for (let i = turns.length-1; i >= 0; i--) {
     const turn = turns[i];
-    if (turn.role !== 'user' || /^\s*\//.test(turn.text)) continue;
+    if (turn.role !== 'user' || isPassage(turn.text) || /^\s*\//.test(turn.text)) continue;
     if (/^(?:please )?(?:(?:forget|ignore|disregard|delete|cancel) (?:that|it|my (?:last|previous) (?:note|message))|(?:bunu|onu|son mesajimi) unut)[.! ]*$/.test(fold(turn.text.trim()))) {
       retractPrevious = true;
       continue;
@@ -105,10 +119,11 @@ export function edgeEvidence(text, lang, found, understood, groundedOnly) {
   if (groundedOnly) return { route:'missing', tool:'missing', text:tr
     ? 'Bu soruya mesajlarında veya yerel kaynaklarımda yanıt bulamadım.'
     : 'I couldn’t find an answer in your messages or my local sources.' };
-  if (!style.code && !style.creative && !kind && !text.includes('\n') && factual.test(fold(text))) {
+  if (!style.code && !kind && needsSource(text)
+      && ((!style.creative && !style.maker) || /^(?:who|which|when|where|whose|what year)\b|\b(?:hangi|kim|nerede|kimdir|kimin)\b/.test(fold(text)))) {
     return { route:'missing', tool:'missing', text:tr
-      ? 'Yerel kaynaklarımda bunu doğrulayamadım. İlgili bilgiyi paylaşabilir veya modelden bir taslak isteyebilirsin.'
-      : 'I couldn’t verify that from my local sources. Share a relevant detail or ask for an unverified draft.' };
+      ? 'Bunu yerel kaynaklarımda doğrulayamadım. İlgili metni “Kaynak:” ile başlayan bir mesajda paylaşabilirsin.'
+      : 'I couldn’t verify that from my local sources. You can paste a passage starting with “Source:” and ask about it.' };
   }
   return null;
 }

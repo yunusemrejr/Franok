@@ -39,6 +39,19 @@ class CliTest(unittest.TestCase):
         history.append(("user", "Forget my pass code."))
         self.assertIn("no source", lookup_history(shutil.which("node"), history, "What is my pass code?")[1])
 
+    @unittest.skipUnless(shutil.which("node"), "local lookup requires Node.js")
+    def test_passage_and_local_tools(self):
+        node = shutil.which("node")
+        history = [("user", "Source: The gallery opens at 10:30. The library opens at 09:00.")]
+        ask = "According to the source, when does the gallery open?"
+        self.assertEqual(lookup_history(node, history, ask),
+                         ("“The gallery opens at 10:30.”", "[session search | user message 1]"))
+        history.append(("user", "Forget the source."))
+        self.assertIn("no source", lookup_history(node, history, ask)[1])
+        self.assertIn("Tokyo", lookup_history(node, [], "What is the capital of Japan?")[0])
+        self.assertEqual(lookup_history(node, [], "18 × 24 + 7")[0], "439")
+        self.assertIsNone(lookup_history(node, [], "Write a friendly email."))
+
     def test_raw_override(self):
         runner = Mock(tokenizer=None)
         runner.generate.return_value = ("answer", {"backend": "gguf", "elapsed_s": 0.1})
