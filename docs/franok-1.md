@@ -19,7 +19,15 @@ tags:
 
 # Franok-1-255M-L3-A215M-MTP-Instruct
 
-**Franok-1-255M-L3-A215M-MTP-Instruct** is a looped hybrid Mamba-2 + Multi-Query Attention (MQA) Mixture-of-Experts instruction model with Multi-Token Prediction (MTP) lookahead heads and a learned scalar uncertainty head for calibrated abstention.
+**Franok-1-255M-L3-A215M-MTP-Instruct** is a looped hybrid Mamba-2 + Multi-Query Attention (MQA) Mixture-of-Experts instruction model with Multi-Token Prediction (MTP) lookahead heads and a learned scalar uncertainty head. Its abstention bias is disabled by default because it rejects too many answerable questions.
+
+## Chat runtime 2.3.0
+
+[Franok on the web](https://franok.yunusemrevurgun.com) and the [Ubuntu app](https://franok.yunusemrevurgun.com/downloads/ubuntu) offer automatic grounding, sources only and direct model generation. The runtime packs complete exchanges into the available context and can return a quote from an older user message. The 16K window is a capacity limit. It does not guarantee recall.
+
+The [app evaluation](https://github.com/yunusemrejr/Franok/blob/main/docs/releases/2.3.0.md) reports 24/24 correct source selections on eight synthetic bilingual prompts at three depths, compared with 14/24 for lexical retrieval alone. This measures the app’s retrieval and filtering. Free generation can still be inaccurate or off topic. A short adapter experiment did not improve exact recall, so this release preserves the decoder, GGUF and Polish weights.
+
+The companion files in `runtime/2.3.0/` include the relevance coefficients, training script and source selection test. Use them with the [Franok source tree](https://github.com/yunusemrejr/Franok). They do not run automatically in llama.cpp or PyTorch.
 
 ## Architecture
 
@@ -71,7 +79,7 @@ All values below are read directly from `verify_report.json` (`not measured` whe
 | `llama-bench` short peak RSS | 381.7 MiB (390,888 KiB) |
 | `llama-bench` 16K context prefill (pp16384, q8_0 KV) | not measured |
 | `llama-bench` 16K context peak RSS | 411.8 MiB (421,652 KiB) |
-| 16K Needle-in-a-Haystack | 0/3 passed (depth=0.1: fail (1953 tok), depth=0.5: fail (1952 tok), depth=0.9: fail (1953 tok)) |
+| Needle probes (input lengths below) | 0/3 passed (depth=0.1: fail (1953 tok), depth=0.5: fail (1952 tok), depth=0.9: fail (1953 tok)) |
 | Reasoning probes accuracy | 1/3 |
 | Reasoning `<think>` activation | 0/3 |
 | Abstention uncertainty AUC | 1.0000 |
@@ -110,7 +118,7 @@ python3 franok/franok1_cli.py --model-dir work/franok1/out --prompt "What is 17 
 
 # Native PyTorch backend (4-token MTP draft/verify + scalar uncertainty abstention head)
 python3 franok/franok1_cli.py --model-dir work/franok1/out --backend native \
-  --uncertainty-threshold 0.5 --prompt "What is 17 + 25?"
+  --prompt "What is 17 + 25?"
 
 # Interactive REPL
 python3 franok/franok1_cli.py --model-dir work/franok1/out

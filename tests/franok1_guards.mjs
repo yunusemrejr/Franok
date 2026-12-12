@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { Franok1Tokenizer } from '../web/franok1-tokenizer.mjs';
-import { createReplyDecoder, isReplyLoop, sampleNextToken } from '../web/franok1-worker.mjs';
+import { createFranok1Controller, createReplyDecoder, isReplyLoop, sampleNextToken } from '../web/franok1-worker.mjs';
 
 function pick(history, scores, options = {}) {
   const logits = new Float32Array(32).fill(-Infinity);
@@ -45,4 +45,33 @@ assert.equal(render(blank + '```'), '');
 assert.equal(render(blank + '```', false), blank + '```');
 assert.equal(render(blank + '```js let x = 1;```'), blank + '```js let x = 1;```');
 assert.equal(render(' İyi günler, 世界'), ' İyi günler, 世界');
+
+const originalFetch = globalThis.fetch;
+const originalGpu = Object.getOwnPropertyDescriptor(navigator, 'gpu');
+try {
+  Object.defineProperty(navigator, 'gpu', {
+    configurable: true,
+    value: { requestAdapter: async () => ({ info: {} }) },
+  });
+  const requested = Promise.withResolvers();
+  const signals = [];
+  globalThis.fetch = async (url, { signal }) => {
+    signals.push(signal);
+    if (signals.length === 2) requested.resolve();
+    return new Promise((_, reject) => signal.addEventListener('abort', () => reject(signal.reason), { once: true }));
+  };
+  const events = [];
+  const controller = createFranok1Controller((type, data) => events.push([type, data]));
+  const loading = controller.handleMessage({ type: 'load' });
+  await requested.promise;
+  controller.dispose();
+  await loading;
+  assert.equal(signals.length, 2);
+  assert.ok(signals.every(signal => signal.aborted), 'Disposing must cancel both manifest and tokenizer downloads');
+  assert.deepEqual(events, [], 'A superseded load must not emit an error for the next request');
+} finally {
+  globalThis.fetch = originalFetch;
+  if (originalGpu) Object.defineProperty(navigator, 'gpu', originalGpu);
+  else delete navigator.gpu;
+}
 console.log('Franok-1 guard tests passed');

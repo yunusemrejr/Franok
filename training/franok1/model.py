@@ -1124,12 +1124,17 @@ class Franok1ForCausalLM(nn.Module):
         total_loss: Optional[torch.Tensor] = None
 
         if labels is not None:
-            seq_len = input_ids.shape[1]
-            if seq_len > 1:
+            # Shards supply one extra target so each input position can predict
+            # the next token without extending the attention context.
+            context_len = input_ids.shape[1]
+            label_len = labels.shape[1] if labels.ndim == 2 else 0
+            if labels.ndim != 2 or labels.shape[0] != input_ids.shape[0] or label_len not in (context_len, context_len + 1):
+                raise ValueError("labels must match input_ids or include one additional next token per row")
+            if label_len > 1:
                 tgt_main = labels[:, 1:].reshape(-1)
                 if (tgt_main != -100).any():
                     main_loss = F.cross_entropy(
-                        logits[:, :-1, :].reshape(-1, self.config.vocab_size).float(),
+                        logits[:, :label_len - 1, :].reshape(-1, self.config.vocab_size).float(),
                         tgt_main,
                         ignore_index=-100,
                     )
@@ -1145,15 +1150,15 @@ class Franok1ForCausalLM(nn.Module):
                 mtp_losses: list[torch.Tensor] = []
                 h_mtp = h_final
                 for k, head in enumerate(self.mtp_heads):
-                    valid_len = seq_len - (k + 2)
+                    valid_len = label_len - (k + 2)
                     if valid_len <= 0:
                         break
-                    tok_in = input_ids[:, k + 1 : seq_len - 1]
+                    tok_in = input_ids[:, k + 1 : label_len - 1]
                     emb_k = self.embed_tokens(tok_in)
                     h_mtp_raw, h_mtp_norm = head(h_mtp[:, :valid_len, :], emb_k)
                     h_mtp = h_mtp_raw
                     mtp_logits_k = self.project_lm_head(h_mtp_norm)
-                    tgt_k = labels[:, k + 2 : seq_len]
+                    tgt_k = labels[:, k + 2 :]
                     if (tgt_k != -100).any():
                         loss_k = F.cross_entropy(
                             mtp_logits_k.reshape(-1, self.config.vocab_size).float(),

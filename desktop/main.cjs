@@ -10,6 +10,10 @@ const root = path.resolve(__dirname, '..'),
   web = path.join(root, 'web');
 const WEIGHT_FORMATS = ['q4', 'q8', 'f16', 'f32'];
 const MODEL_ID_RE = /^[a-z0-9-]+$/;
+const EDGE_ID = 'franok-1-255m';
+const EDGE_REPO = 'Franok-1-255M-L3-A215M-MTP-Instruct';
+const EDGE_FILE = EDGE_REPO + '-Q4_K_M.gguf';
+let installingEdge = null;
 
 function parseWeightRoute(name) {
   if (typeof name !== 'string') return null;
@@ -22,17 +26,35 @@ function parseWeightRoute(name) {
 
 const franok1 = new Franok1Runtime(() => (app ? path.join(app.getPath('userData'), 'weights') : null));
 
+function edgeAsset(build) {
+  if (!Array.isArray(build?.edgeModels)) return null;
+  const asset = build.edgeModels.find(model => model?.id === EDGE_ID)?.gguf;
+  if (asset?.file !== EDGE_FILE || !/^[a-f0-9]{64}$/.test(asset.sha256) ||
+    !Number.isSafeInteger(asset.bytes) || asset.bytes < 4 || asset.bytes > 500_000_000) return null;
+  let url;
+  try { url = new URL(asset.url); } catch { return null; }
+  const prefix = '/yunusemrejr/' + EDGE_REPO + '/resolve/';
+  if (url.origin !== 'https://huggingface.co' || url.username || url.password || url.search || url.hash ||
+    !url.pathname.startsWith(prefix)) return null;
+  const [revision, file, extra] = url.pathname.slice(prefix.length).split('/');
+  if (!/^[a-f0-9]{40}$/.test(revision) || file !== EDGE_FILE || extra !== undefined) return null;
+  return asset;
+}
+
 function rewriteRelease(raw) {
   const build = structuredClone(raw || {});
   build.native = true;
   const local1 = franok1.status();
+  const asset = edgeAsset(build);
   build.localEdge = {
-    id: 'franok-1-255m',
+    id: EDGE_ID,
     name: 'Franok-1 255M',
     role: 'Local GGUF · 16K ctx',
     available: local1.available,
     streaming: true,
     backend: local1.backend,
+    canInstall: !!asset && local1.engineAvailable && !local1.available,
+    downloadBytes: asset?.bytes ?? null,
   };
   const models = build.models && typeof build.models === 'object' && !Array.isArray(build.models) ? build.models : null;
   if (models && Object.keys(models).length) {
@@ -66,6 +88,46 @@ function rewriteRelease(raw) {
     }
   }
   return build;
+}
+
+async function downloadEdge(asset, dir, fetchAsset) {
+  const dest = path.join(dir, EDGE_FILE);
+  const tmp = dest + '.' + randomUUID() + '.part';
+  await fsp.mkdir(dir, { recursive: true });
+  const signal = AbortSignal.timeout(15 * 60 * 1000);
+  const response = await fetchAsset(asset.url, { signal });
+  if (!response.ok || !response.body) throw Error('Franok-1 download unavailable');
+  const hash = createHash('sha256');
+  let bytes = 0;
+  let file;
+  try {
+    file = await fsp.open(tmp, 'wx', 0o600);
+    for await (const chunk of response.body) {
+      bytes += chunk.length;
+      if (bytes > asset.bytes) throw Error('Franok-1 download has the wrong size');
+      hash.update(chunk);
+      await file.writeFile(chunk);
+    }
+    if (bytes !== asset.bytes || hash.digest('hex') !== asset.sha256) throw Error('Franok-1 download failed integrity verification');
+    await file.close();
+    file = null;
+    await fsp.rename(tmp, dest);
+  } finally {
+    await file?.close();
+    await fsp.rm(tmp, { force: true });
+  }
+}
+
+async function installEdge() {
+  const asset = edgeAsset(release());
+  if (!asset || !franok1.status().engineAvailable) throw Error('Franok-1 native runtime is unavailable');
+  if (!franok1.status().available) {
+    installingEdge ??= downloadEdge(asset, path.join(app.getPath('userData'), 'weights'), (url, options) => net.fetch(url, options))
+      .finally(() => { installingEdge = null; });
+    await installingEdge;
+    franok1.discover(true);
+  }
+  return franok1.status();
 }
 
 function resolveAsset(build, modelId, format) {
@@ -185,7 +247,7 @@ function show() {
     height: 830,
     minWidth: 360,
     minHeight: 420,
-    backgroundColor: '#f3f6f9',
+    backgroundColor: '#fbfaf8',
     icon: path.join(root, 'desktop', 'franok.png'),
     autoHideMenuBar: true,
     webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false },
@@ -309,6 +371,7 @@ if (app && protocol) {
           if (name === 'api/franok1' || name.startsWith('api/franok1/')) {
             try {
               if (name === 'api/franok1/status' && req.method === 'GET') return Response.json(franok1.status());
+              if (name === 'api/franok1/install' && req.method === 'POST') return Response.json(await installEdge());
               if (name === 'api/franok1/warmup' && req.method === 'POST') return Response.json(await franok1.warmup());
               if ((name === 'api/franok1' || name === 'api/franok1/stream') && req.method === 'POST') {
                 const body = await req.json().catch(() => null);
@@ -319,7 +382,8 @@ if (app && protocol) {
               }
               return Response.json({ error: 'Unknown Franok-1 route' }, { status: 404 });
             } catch (e) {
-              return Response.json({ error: e.name === 'AbortError' ? 'Request aborted' : 'Local Franok-1 runtime unavailable' }, { status: e.name === 'AbortError' ? 400 : 503 });
+              const badRequest = e.name === 'AbortError' || e.code === 'context-length';
+              return Response.json({ error: badRequest ? e.message : 'Local Franok-1 runtime unavailable' }, { status: badRequest ? 400 : 503 });
             }
           }
           if (req.method !== 'GET') return new Response('Missing', { status: 404 });
@@ -352,4 +416,4 @@ if (app && protocol) {
 
 process.on('exit', () => franok1.shutdown());
 
-module.exports = { parseWeightRoute, rewriteRelease, resolveAsset, resolveManifestPath };
+module.exports = { parseWeightRoute, rewriteRelease, resolveAsset, resolveManifestPath, edgeAsset, downloadEdge };

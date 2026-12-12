@@ -112,6 +112,16 @@ export async function runPolishChecks({ web = '/web/', baseUrl, polishUrl, vecto
         result.vectors.push(parity((await gpuHead(Float32Array.from(h), true)).logits, cpuLogits(outputs[i])));
       }
     }
+    const cachePrompt = [1, 3, 6463, 16, 2, 4];
+    await engine.prefill(cachePrompt, false);
+    const grewFrom = engine.maxCtx;
+    engine._ensureCapacity(grewFrom + 1);
+    const afterGrowth = await engine.step(100, true);
+    engine.reset();
+    const replayed = await engine.prefill([...cachePrompt, 100], true);
+    result.growth = { from: grewFrom, to: engine.maxCtx, error: parity(afterGrowth.logits, replayed.logits) };
+    check(result.growth.to > grewFrom, 'KV cache did not grow');
+
     const ids = Array.from({ length: steps }, (_, i) => 100 + (i * 307) % (vocabSize - 100));
     for (const enabled of [false, true, true, false]) {
       engine.reset();
@@ -140,6 +150,12 @@ export async function runPolishChecks({ web = '/web/', baseUrl, polishUrl, vecto
     check(!fallback.polish && fallback.polishError, 'Invalid metadata did not fall back');
     const ready = await send({ ...request, polishUrl }, 'ready');
     check(ready.polish, ready.polishError || 'Polish did not mount');
+    check(ready.contextLimit === manifest.config.max_position_embeddings && ready.contextLimit > ready.maxCtx, 'Missing distinction between allocated KV cache and context limit');
+    const tooLong = { type: 'generate', ids: Array(ready.contextLimit).fill(100), maxTokens: 4 };
+    events.length = 0;
+    await controller.handleMessage(tooLong);
+    check(events.length === 1 && events[0].code === 'context-length', 'Over-budget input was not rejected before prefill');
+
     const generate = { type: 'generate', session: 'verify', turns: [{ role: 'user', text: 'Tell a short story about a fox.' }], maxTokens: 20, temperature: 0 };
     for (const enabled of [true, false]) {
       const done = await send({ ...generate, polish: enabled, guards: enabled }, 'done');

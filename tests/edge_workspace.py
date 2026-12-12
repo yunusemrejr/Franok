@@ -1,0 +1,157 @@
+"""Exercise real app routing, downloads and switches with deterministic capability probes."""
+
+import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from pathlib import Path
+from threading import Thread
+from playwright.sync_api import sync_playwright, expect
+
+
+class Quiet(SimpleHTTPRequestHandler):
+    def log_message(self, *args):
+        pass
+
+
+def exercise(browser, url, out, width):
+    errors, weights = [], []
+    page = browser.new_page(
+        viewport={"width": width, "height": 780 if width == 360 else 840},
+        reduced_motion="reduce",
+    )
+    page.set_default_timeout(7000)
+    page.on("pageerror", lambda e: errors.append(str(e)))
+    page.on(
+        "request",
+        lambda r: weights.append(r.url) if "huggingface.co/" in r.url else None,
+    )
+    # Probe only. No GPU generation is claimed or needed to answer these source questions.
+    page.add_init_script(
+        "Object.defineProperty(navigator,'gpu',{value:{requestAdapter:async()=>({})}})"
+    )
+
+    def shot(name):
+        assert page.evaluate(
+            "document.documentElement.scrollWidth <= innerWidth && workspace.scrollWidth <= workspace.clientWidth"
+        ), name
+        page.screenshot(path=out / f"{name}-{width}.png", animations="disabled")
+
+    def send(text, contains):
+        page.fill("#draft", text)
+        page.click("#send")
+        expect(page.locator("#send")).to_be_enabled()
+        reply = page.locator(".message.assistant").last
+        expect(reply).to_contain_text(contains)
+        print(width, text, reply.inner_text()[:86], flush=True)
+
+    page.goto(url)
+    expect(page.locator("#model-select")).to_have_value("franok-1-255m")
+    expect(page.locator("#keys-format")).to_be_hidden()
+    shot("edge")
+    page.fill("#draft", "Keep my draft")
+    page.click("#compare")
+    shot("compare")
+    page.locator("#model-list button").last.click()
+    expect(page.locator("#draft")).to_have_value("Keep my draft")
+    expect(page.locator("#welcome h1")).to_have_text("Franok 2 Logic")
+    page.click("button[data-format=q8]")
+    shot("logic")
+    page.select_option("#model-select", "v2")
+    expect(page.locator("#keys-format")).to_be_visible()
+    page.click("button[data-format=q4]")
+    shot("v2")
+    page.click(".rail [data-view=inside]")
+    expect(page.locator("#read-form")).to_be_visible()
+    shot("classic-guide")
+    page.select_option("#model-select", "franok-1-255m")
+    expect(page.locator("#edge-guide")).to_be_visible()
+    expect(page.locator("#read-form")).to_be_hidden()
+    shot("edge-guide")
+    page.click(".rail [data-view=get]")
+    shot("downloads")
+    page.click(".rail [data-view=chat]")
+    expect(page.locator("#draft")).to_have_value("Keep my draft")
+    page.click("#controls")
+    shot("controls")
+    page.click("#prefs [data-close]")
+    send("What is the capital of Japan?", "Tokyo")
+    send("18 × 24 + 7", "439")
+    send("Fotosentez nedir?", "Fotosentez")
+    page.select_option("#answer-mode", "sources")
+    send("My expedition code is Vega-09.", "This conversation")
+    send("What was my expedition code?", "Vega-09")
+    expect(page.locator(".message.assistant").last.locator(".source")).to_be_visible()
+    shot("quotes")
+    page.select_option("#answer-mode", "auto")
+    send("What is my passport number?", "No source")
+    expect(page.locator("button.retry")).to_be_enabled()
+    shot("missing")
+    page.click("#find")
+    page.fill("#query", "Vega")
+    expect(page.locator("#matches button").first).to_be_visible()
+    shot("search")
+    page.click("#search [data-close]")
+    page.click("#actions")
+    shot("manage")
+    page.click("#deletechat")
+    shot("confirm")
+    page.keyboard.press("Escape")
+    page.click("#theme")
+    page.click("#menu")
+    shot("sessions")
+    page.click("#new")
+    shot("dark")
+    page.fill("#draft", "Save this")
+    page.wait_for_timeout(250)
+    page.reload()
+    expect(page.locator("#draft")).to_have_value("Save this")
+    # Stall just the worker transport to test cancelling a pending download.
+    page.route(
+        "**/franok1-worker.mjs",
+        lambda route: route.fulfill(
+            content_type="text/javascript",
+            body="""export function createFranok1Client() {
+          return { postMessage(){ this.onmessage({data:{type:'download',pct:21}}); }, terminate(){} };
+        }""",
+        ),
+    )
+    page.select_option("#answer-mode", "raw")
+    page.click("#send")
+    expect(page.locator("#status")).to_contain_text("21%")
+    shot("loading")
+    page.click("#stop")
+    expect(page.locator("#draft")).to_have_value("Save this")
+    expect(page.locator("#model-select")).to_be_enabled()
+    shot("stopped")
+    assert not weights, weights
+    assert not errors, errors
+    page.close()
+    page = browser.new_page(viewport={"width": width, "height": 780})
+    page.add_init_script("Object.defineProperty(navigator,'gpu',{value:undefined})")
+    page.goto(url)
+    expect(page.locator("#model-select")).to_have_value("v2")
+    page.click("#compare")
+    expect(page.locator("#model-list button").first).to_be_disabled()
+    shot("fallback")
+    page.close()
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--url")
+    args = parser.parse_args()
+    args.output.mkdir(exist_ok=True, parents=True)
+    server = ThreadingHTTPServer(("127.0.0.1", 0), partial(Quiet, directory="web"))
+    Thread(target=server.serve_forever, daemon=True).start()
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel="chrome", chromium_sandbox=True)
+        for w in [360, 1300]:
+            exercise(
+                browser,
+                args.url or f"http://127.0.0.1:{server.server_port}/",
+                args.output,
+                w,
+            )
+        browser.close()
+    server.shutdown()

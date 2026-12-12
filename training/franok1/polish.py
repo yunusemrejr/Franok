@@ -12,8 +12,9 @@ from safetensors.torch import load_file, save_file
 from torch import nn
 from torch.nn import functional as F
 
+from .data import ABSTAIN, ASSISTANT, BOS, EOS, PAD, USER
 from .model import Franok1Config, Franok1ForCausalLM, RMSNorm
-from .tokenizer import load_tokenizer
+from .tokenizer import SPECIAL_TOKENS, load_tokenizer
 
 BACKBONE_WIDTH = 960
 EPS = 1e-5
@@ -130,16 +131,35 @@ def write_vectors(directory):
 
 
 def autocast(device):
-    dtype = torch.bfloat16 if device.type != 'cuda' or torch.cuda.is_bf16_supported() else torch.float16
+    if device.type != 'cuda':
+        return torch.autocast(device.type, enabled=False)
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
     return torch.autocast(device.type, dtype=dtype)
 
 
-def encode_pair(tokenizer, question, answer):
-    q = tokenizer.encode(question, add_special_tokens=False).ids
-    a = tokenizer.encode(answer, add_special_tokens=False).ids
-    if not q or not a or any(t < 16 for t in q) or any(t < 16 for t in a[1:]) or (a[0] < 16 and a[0] != 10):
-        raise ValueError('Empty text or unexpected control token in a QA pair')
-    return [1, 3, *q, 2, 4], [*a, 2]
+def encode_turn(tokenizer, value, *, allow_abstain=False):
+    if not isinstance(value, str) or not value.strip():
+        raise ValueError('Conversation turns must contain text')
+    ids = tokenizer.encode(value, add_special_tokens=False).ids
+    if not ids or any(t < len(SPECIAL_TOKENS) for t in ids[1:]) or (
+        ids[0] < len(SPECIAL_TOKENS) and not (allow_abstain and ids[0] == ABSTAIN)
+    ):
+        raise ValueError('Unexpected control token in conversation text')
+    return ids
+
+
+def encode_pair(tokenizer, question, answer, history=()):
+    """Format completed user/assistant turns with loss on the final reply only."""
+    if not isinstance(history, (list, tuple)) or len(history) % 2:
+        raise ValueError('History must contain complete user/assistant turns')
+    prompt = [BOS]
+    for index, turn in enumerate(history):
+        role, marker = ('user', USER) if index % 2 == 0 else ('assistant', ASSISTANT)
+        if not isinstance(turn, dict) or turn.get('role') != role:
+            raise ValueError('History must alternate user and assistant turns')
+        prompt.extend([marker, *encode_turn(tokenizer, turn.get('content'), allow_abstain=role == 'assistant'), EOS])
+    prompt.extend([USER, *encode_turn(tokenizer, question), EOS, ASSISTANT])
+    return prompt, [*encode_turn(tokenizer, answer, allow_abstain=True), EOS]
 
 
 def batches(rows, batch_size, seed):
@@ -160,21 +180,30 @@ def pack(rows, device):
     ids, targets = [], []
     for prompt, answer in rows:
         n_pad = length - len(prompt) - len(answer) + 1
-        ids.append(prompt + answer[:-1] + [0] * n_pad)
+        ids.append(prompt + answer[:-1] + [PAD] * n_pad)
         targets.append([-100] * (len(prompt) - 1) + answer + [-100] * n_pad)
     return tuple(torch.tensor(data, device=device) for data in (ids, targets))
 
 
-def read_pairs(path, tokenizer):
+def read_pairs(path, tokenizer, max_sample_tokens=MAX_SAMPLE_TOKENS):
     pairs = []
     with path.open(encoding='utf-8') as handle:
         for i, line in enumerate(handle, 1):
-            row = json.loads(line)
-            pair = encode_pair(tokenizer, row['question'], row['answer'])
-            if len(pair[1]) > MAX_ANSWER_TOKENS + 1 or sum(map(len, pair)) > MAX_SAMPLE_TOKENS:
+            try:
+                row = json.loads(line)
+                pair = encode_pair(tokenizer, row['question'], row['answer'], row.get('history', ()))
+            except (KeyError, TypeError, ValueError) as exc:
+                raise ValueError(f'{path}:{i}: invalid QA row: {exc}') from exc
+            if len(pair[1]) > MAX_ANSWER_TOKENS + 1 or sum(map(len, pair)) - 1 > max_sample_tokens:
                 raise ValueError(f'{path}:{i}: sample exceeds token budget')
             pairs.append(pair)
     return pairs
+
+
+def check_dev_pairs(rows, dev):
+    train_prompts = {tuple(prompt) for prompt, _ in rows}
+    if any(tuple(prompt) in train_prompts for prompt, _ in dev):
+        raise ValueError('Training and development data share a tokenized prompt')
 
 
 @torch.no_grad()
@@ -200,17 +229,23 @@ def lr_at(step, args):
 
 
 def train(args):
-    if min(args.steps, args.batch, args.save_every, args.threads, args.hidden, args.blocks, args.warmup, args.dev_every) < 1 \
-            or not (math.isfinite(args.lr) and args.lr > 0) or not (math.isfinite(args.first_weight) and args.first_weight >= 1):
+    if min(args.steps, args.batch, args.save_every, args.threads, args.hidden, args.blocks, args.warmup, args.dev_every, args.max_sample_tokens) < 1 \
+            or not (math.isfinite(args.lr) and args.lr > 0) or not (math.isfinite(args.first_weight) and args.first_weight >= 1) \
+            or not (math.isfinite(args.weight_decay) and args.weight_decay >= 0):
         raise ValueError('Training numeric arguments must be positive (first-weight at least 1)')
     torch.manual_seed(args.seed)
     torch.set_num_threads(args.threads)
     device = torch.device(args.device)
     tokenizer = load_tokenizer(args.model / 'tokenizer.json')
-    rows = read_pairs(args.data, tokenizer)
-    dev = read_pairs(args.dev, tokenizer) if args.dev else []
-    if not rows or (args.smoke and (args.steps < 2 or args.init)):
-        raise ValueError('Need examples; smoke also needs two steps and a fresh adapter')
+    config = Franok1Config.from_dict(json.loads((args.model / 'config.json').read_text()))
+    if args.max_sample_tokens > config.max_position_embeddings:
+        raise ValueError('Sample token budget exceeds backbone context')
+    rows = read_pairs(args.data, tokenizer, args.max_sample_tokens)
+    dev = read_pairs(args.dev, tokenizer, args.max_sample_tokens) if args.dev else []
+    if not rows or (args.dev and not dev) or (args.smoke and (args.steps < 2 or args.init)):
+        raise ValueError('Training and any requested dev split need examples; smoke needs two steps and a fresh adapter')
+    if dev:
+        check_dev_pairs(rows, dev)
     polish = load_polish(args.init) if args.init else Polish(make_config(args.hidden, args.blocks))
     model = MountedPolish(load_backbone(args.model, device), polish).to(device).train()
     print(f'config={polish.config} parameters={sum(p.numel() for p in polish.parameters())} rows={len(rows)} dev={len(dev)}', flush=True)
@@ -228,10 +263,15 @@ def train(args):
             torch.testing.assert_close(baseline.logits, adapted, atol=1e-5, rtol=0)
             torch.testing.assert_close(baseline.uncertainty_logits, uncertainty, atol=0, rtol=0)
         print(f'identity at init max_abs={identity:.8g}; uncertainty unchanged', flush=True)
-    base_dev = answer_ce(model, dev, args.batch, device, polished=False) if dev else None
-    if dev:
-        print(f'dev base answer CE={base_dev:.5f}', flush=True)
     best = math.inf
+    if dev:
+        base_dev = answer_ce(model, dev, args.batch, device, polished=False)
+        best = answer_ce(model, dev, args.batch, device, polished=True) if args.init else base_dev
+        if not (math.isfinite(base_dev) and math.isfinite(best)):
+            raise ValueError('Non-finite initial development loss')
+        save_polish(model.polish, args.out / 'best')
+        write_json(args.out / 'best' / 'step.json', dict(step=0, dev_ce=best, base_dev_ce=base_dev))
+        print(f'dev base answer CE={base_dev:.5f} initial adapter CE={best:.5f}', flush=True)
     started = time.monotonic()
     first_loss = None
     for step in range(1, args.steps + 1):
@@ -262,6 +302,8 @@ def train(args):
             model.eval()
             dev_ce = answer_ce(model, dev, args.batch, device, polished=True)
             model.train()
+            if not math.isfinite(dev_ce):
+                raise ValueError(f'Non-finite development loss at step {step}')
             print(f'step={step} dev answer CE={dev_ce:.5f} (base {base_dev:.5f})', flush=True)
             if dev_ce < best:
                 best = dev_ce
@@ -271,6 +313,10 @@ def train(args):
             save_polish(model.polish, args.out / f'step-{step:06d}')
     if args.smoke and (value >= first_loss or any(p.grad is not None for p in model.backbone.parameters())):
         raise RuntimeError('Smoke run did not lower CE, or frozen parameters accumulated gradients')
+    # Keep the final step as a numbered checkpoint and export the best dev
+    # state as the default artifact when a development set was supplied.
+    if dev:
+        model.polish.load_state_dict(load_polish(args.out / 'best').state_dict())
     save_polish(model.polish, args.out)
     reloaded = load_polish(args.out)
     for key, tensor in model.polish.state_dict().items():
@@ -283,12 +329,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ('model', 'data', 'out'):
         parser.add_argument(f'--{name}', type=Path, required=True)
-    parser.add_argument('--dev', type=Path, help='held-aside JSONL rows for answer cross-entropy; the best step is kept in OUT/best')
+    parser.add_argument('--dev', type=Path, help='held-aside JSONL rows; export the lowest answer cross-entropy checkpoint')
     parser.add_argument('--init', type=Path)
     parser.add_argument('--hidden', type=int, default=2048)
     parser.add_argument('--blocks', type=int, default=2)
     parser.add_argument('--steps', type=int, default=300)
     parser.add_argument('--batch', type=int, default=8)
+    parser.add_argument('--max-sample-tokens', type=int, default=MAX_SAMPLE_TOKENS, help='token budget including conversation history')
     parser.add_argument('--save-every', type=int, default=50)
     parser.add_argument('--dev-every', type=int, default=500)
     parser.add_argument('--lr', type=float, default=3e-4)

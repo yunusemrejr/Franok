@@ -259,10 +259,27 @@ def build_longctx_shard(tokenizer, out_bin_path, target_tokens, seq_len=16384):
 def _messages(row):
     msgs = row.get('messages') or row.get('conversations') or []
     if isinstance(msgs, list):
-        pairs = [(m.get('role',m.get('from')),m.get('content',m.get('value'))) for m in msgs if isinstance(m,dict)]
-        users = [v for k,v in pairs if k in ('user','human') and isinstance(v,str)]
-        answers = [v for k,v in pairs if k in ('assistant','gpt') and isinstance(v,str)]
-        if users and answers: return users[-1], answers[-1]
+        question = None
+        completed = None
+        for message in msgs:
+            if not isinstance(message, dict):
+                continue
+            role = message.get('role', message.get('from'))
+            content = message.get('content', message.get('value'))
+            if not isinstance(content, str) or not content.strip():
+                question = None
+            elif role in ('user', 'human'):
+                question = content
+            elif role in ('assistant', 'gpt'):
+                if question is not None:
+                    completed = question, content
+                question = None
+            elif role not in ('system',):
+                # Replies following tools require context this single-turn
+                # extractor cannot preserve.
+                question = None
+        if completed is not None:
+            return completed
     q = row.get('question') or row.get('instruction') or row.get('query')
     a = row.get('answer') or row.get('response') or row.get('output')
     return (q,a) if isinstance(q,str) and isinstance(a,str) else (None,None)

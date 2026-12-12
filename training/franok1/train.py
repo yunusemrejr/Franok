@@ -195,7 +195,7 @@ def main():
                 with autocast():
                     if stage in names[:3]:
                         x = torch.stack([dataset[(step*accum*micro+a*micro+i)%len(dataset)] for i in range(micro)]).to(device)
-                        out = model(x[:,:-1], labels=x[:,:-1]); loss = out.loss; tokens += x[:,:-1].numel()
+                        out = model(x[:, :-1], labels=x); loss = out.loss; tokens += x[:, :-1].numel()
                         final = {'lm_loss':out.main_loss.item(), 'mtp_loss':out.mtp_loss.item() if out.mtp_loss is not None else None, 'aux_loss':out.moe_aux_loss.item()}
                     elif stage == 'sft':
                         rows = [dataset[(step*accum*micro+a*micro+i)%len(dataset)] for i in range(micro)]

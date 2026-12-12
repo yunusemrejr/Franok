@@ -59,6 +59,7 @@ def main():
         for name in [
             "LICENSE",
             "desktop/main.cjs",
+            "desktop/franok1_runtime.cjs",
             "desktop/franok.png",
         ]:
             shutil.copy2(ROOT / name, app / name)

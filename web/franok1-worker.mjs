@@ -264,20 +264,16 @@ export function createFranok1Controller(emit) {
   let tokenizer = null;
   let loadedKey = null;
   let loadedReadyPayload = null;
+  let loadAbort = null;
   let loadGen = 0;
   let busy = false;
   let stopped = false;
 
   let liveSession = null;
   let liveTokens = [];
-  let lastLogits = null;
-  let lastUncertainty = 0;
-
   const resetSessionState = () => {
     liveSession = null;
     liveTokens = [];
-    lastLogits = null;
-    lastUncertainty = 0;
   };
 
   async function handleLoad(data) {
@@ -288,12 +284,16 @@ export function createFranok1Controller(emit) {
     const maxCtxReq = data.maxCtx || DEFAULT_MAX_CTX;
     const key = JSON.stringify([manifestUrl, tokenizerUrl, baseUrl, maxCtxReq, data.polishUrl, data.polish]);
 
-    if (engine && !data.force && loadedKey === key && loadedReadyPayload) {
+    if (engine && !engine.deviceLost && !data.force && loadedKey === key && loadedReadyPayload) {
       emit('ready', loadedReadyPayload);
       return;
     }
 
     const gen = ++loadGen;
+    loadAbort?.abort();
+    const abort = new AbortController();
+    loadAbort = abort;
+    const { signal: loadSignal } = abort;
     const isStale = () => gen !== loadGen;
 
     // 1. Check WebGPU availability up front so callers can cleanly fall back.
@@ -317,8 +317,8 @@ export function createFranok1Controller(emit) {
 
     // 2. Fetch manifest, tokenizer spec, and open Cache API in parallel.
     const [manifest, tokSpec, cache] = await Promise.all([
-      fetchJson(manifestUrl, 'Model manifest'),
-      fetchJson(tokenizerUrl, 'Tokenizer'),
+      fetchJson(manifestUrl, 'Model manifest', loadSignal),
+      fetchJson(tokenizerUrl, 'Tokenizer', loadSignal),
       openShardCache(),
     ]);
     if (isStale()) return;
@@ -347,7 +347,8 @@ export function createFranok1Controller(emit) {
     };
 
     const loadShardBytes = async (shardKey, shardMeta, signal, shardBase = baseUrl, strictSha = false) => {
-      if (isStale()) throw new Error('Model load was superseded.');
+      const shardSignal = signal ? AbortSignal.any([signal, loadSignal]) : loadSignal;
+      shardSignal.throwIfAborted();
       const shardUrl = resolveUrl(shardMeta.file, shardBase);
       const expectedSha = typeof shardMeta.sha256 === 'string' && /^[0-9a-f]{64}$/i.test(shardMeta.sha256)
         ? shardMeta.sha256.toLowerCase()
@@ -362,6 +363,7 @@ export function createFranok1Controller(emit) {
           const ab = await hit.arrayBuffer();
           const sizeOk = !Number.isInteger(expectedBytes) || ab.byteLength === expectedBytes;
           const actualSha = expectedSha ? await sha256Hex(ab) : null;
+          shardSignal.throwIfAborted();
           const shaOk = !expectedSha || actualSha === expectedSha || (!strictSha && !actualSha);
           if (sizeOk && shaOk) {
             loadedByShard.set(shardKey, ab.byteLength);
@@ -372,14 +374,14 @@ export function createFranok1Controller(emit) {
         }
       }
 
-      if (isStale()) throw new Error('Model load was superseded.');
-      const res = await fetch(shardUrl, { signal });
+      shardSignal.throwIfAborted();
+      const res = await fetch(shardUrl, { signal: shardSignal });
       if (!res.ok) throw new Error(`Shard "${shardKey}" download failed with HTTP ${res.status}.`);
       const bytes = await streamDownload(res, expectedBytes, (n) => {
         loadedByShard.set(shardKey, n);
         reportProgress(false);
       });
-      if (isStale()) throw new Error('Model load was superseded.');
+      shardSignal.throwIfAborted();
 
       if (expectedSha) {
         const actualSha = await sha256Hex(bytes);
@@ -388,9 +390,8 @@ export function createFranok1Controller(emit) {
       }
 
       if (cache) {
-        // Put a copy in Cache API asynchronously without blocking GPU upload.
-        const copy = bytes.slice();
-        cache.put(cacheKey, new Response(copy, { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {});
+        // Response snapshots the bytes, so GPU upload can proceed without an extra JS copy.
+        cache.put(cacheKey, new Response(bytes, { headers: { 'Content-Type': 'application/octet-stream' } })).catch(() => {});
       }
       return bytes;
     };
@@ -405,7 +406,7 @@ export function createFranok1Controller(emit) {
     };
     const loadPolish = async () => {
       if (!polishSpec) return null;
-      const signal = AbortSignal.any([polishAbort.signal, AbortSignal.timeout(30_000)]);
+      const signal = AbortSignal.any([loadSignal, polishAbort.signal, AbortSignal.timeout(120_000)]);
       const path = typeof polishSpec === 'string' ? polishSpec : polishSpec.manifest;
       const inline = polishSpec.format === 'franok1-polish-v1';
       if (!inline && (typeof path !== 'string' || !path)) throw new Error('Polish manifest URL is missing.');
@@ -450,6 +451,7 @@ export function createFranok1Controller(emit) {
       adapter: nextEngine.adapterInfo || probe.info,
       totalBytes,
       maxCtx: nextEngine.maxCtx,
+      contextLimit: nextEngine.config.maxPositionEmbeddings,
       polish: Boolean(nextEngine.polish),
       ...(polishError && { polishError }),
     };
@@ -467,27 +469,36 @@ export function createFranok1Controller(emit) {
     busy = true;
     stopped = false;
     const tStart = performance.now();
+    const generation = loadGen;
+    const current = engine;
+    const codec = tokenizer;
 
     try {
       const session = data.session ?? 'default';
-      const promptIds = Array.isArray(data.ids)
-        ? data.ids.slice()
-        : tokenizer.buildPrompt(data.turns || []);
+      const contextLimit = current.config.maxPositionEmbeddings;
+      const maxTokens = Math.max(1, Math.min(4096, contextLimit - 2, Math.floor(Number(data.maxTokens) || 256)));
+      const maxInputTokens = contextLimit - maxTokens;
+      const { ids: promptIds, droppedTurns } = Array.isArray(data.ids)
+        ? { ids: data.ids, droppedTurns: 0 }
+        : codec.packPrompt(data.turns, { maxInputTokens, system: data.system });
+      const promptStats = { inputTokens: promptIds.length, droppedTurns, contextLimit };
 
-      if (!Array.isArray(promptIds) || promptIds.length === 0) {
+      if (!promptIds.length) {
         throw new Error('Prompt tokenized to an empty token sequence.');
       }
+      if (promptIds.length > maxInputTokens) {
+        throw Object.assign(new Error(`The prompt exceeds the ${maxInputTokens}-token input budget.`), { code: 'context-length' });
+      }
 
-      const maxTokens = Math.max(1, Math.min(4096, Math.floor(Number(data.maxTokens) || 256)));
       const temperature = data.temperature !== undefined ? Number(data.temperature) : DEFAULT_TEMPERATURE;
       const topP = data.topP !== undefined ? Number(data.topP) : DEFAULT_TOP_P;
       const guards = data.guards !== false;
-      const usePolish = data.polish !== false && Boolean(engine.polish);
+      const usePolish = data.polish !== false && Boolean(current.polish);
       const repeatPenalty = data.repeatPenalty !== undefined ? Number(data.repeatPenalty) : DEFAULT_REPEAT_PENALTY;
       const abstainThreshold = data.abstainThreshold != null ? Number(data.abstainThreshold) : DEFAULT_ABSTAIN_THRESHOLD;
       const abstainBiasScale = data.abstainBiasScale !== undefined ? Number(data.abstainBiasScale) : DEFAULT_ABSTAIN_BIAS_SCALE;
-      const eosId = engine.config.eosTokenId ?? EOS_ID;
-      const abstainId = engine.config.abstainTokenId ?? 10;
+      const eosId = current.config.eosTokenId ?? EOS_ID;
+      const abstainId = current.config.abstainTokenId ?? 10;
 
       // Prefix reuse when continuing the same live session.
       let reused = 0;
@@ -497,47 +508,39 @@ export function createFranok1Controller(emit) {
       if (
         session === liveSession &&
         liveTokens.length > 0 &&
-        liveTokens.length === engine.pos &&
+        liveTokens.length < promptIds.length &&
+        liveTokens.length === current.pos &&
         startsWith(promptIds, liveTokens)
       ) {
         reused = liveTokens.length;
-        if (reused === promptIds.length && lastLogits) {
-          logits = Float32Array.from(lastLogits);
-          uncertainty = lastUncertainty;
-        } else if (reused === promptIds.length) {
-          // Exact prefix without retained logits: must replay cleanly.
-          reused = 0;
-          engine.reset();
-          liveTokens = [];
-        }
       } else {
-        engine.reset();
+        current.reset();
         liveSession = session;
         liveTokens = [];
       }
-      lastLogits = null;
-
       const toPrefill = promptIds.slice(reused);
       const totalPrefill = toPrefill.length;
       let prefilled = 0;
 
       if (totalPrefill > 0 && !stopped) {
-        const res = await engine.prefill(toPrefill, true, (done, total) => {
+        const res = await current.prefill(toPrefill, true, (done, total) => {
+          if (generation !== loadGen) return false;
           const added = toPrefill.slice(prefilled, done);
           for (let i = 0; i < added.length; i++) liveTokens.push(added[i]);
           prefilled = done;
-          emit('prefill', { done, total });
+          emit('prefill', { done, total, reused, ...promptStats });
           return !stopped;
         }, usePolish);
+        if (generation !== loadGen) return;
         if (res && !stopped) {
           logits = res.logits;
           uncertainty = res.uncertainty;
         }
       } else if (totalPrefill === 0) {
-        emit('prefill', { done: 0, total: 0 });
+        emit('prefill', { done: 0, total: 0, reused, ...promptStats });
       }
 
-      const decoder = createReplyDecoder(tokenizer, guards);
+      const decoder = createReplyDecoder(codec, guards);
       const generated = [];
       const tDecodeStart = performance.now();
       let ttftMs = null;
@@ -563,7 +566,8 @@ export function createFranok1Controller(emit) {
 
           if (STOP_IDS.has(tokId) || tokId === eosId) {
             if (tokId === eosId) {
-              await engine.step(tokId, false);
+              await current.step(tokId, false);
+              if (generation !== loadGen) return;
               liveTokens.push(tokId);
             }
             reason = 'end';
@@ -577,7 +581,8 @@ export function createFranok1Controller(emit) {
 
           const looping = guards && isReplyLoop(generated);
           const isLast = stepIdx + 1 === maxTokens || stopped || looping;
-          const next = await engine.step(tokId, !isLast, usePolish);
+          const next = await current.step(tokId, !isLast, usePolish);
+          if (generation !== loadGen) return;
           liveTokens.push(tokId);
 
           if (stopped) {
@@ -611,10 +616,11 @@ export function createFranok1Controller(emit) {
         generated: generated.length,
         prefilled,
         reused,
+        ...promptStats,
         ttftMs,
         elapsedMs,
         tokensPerSecond,
-        position: engine?.pos ?? 0,
+        position: current.pos,
         reason,
         uncertainty,
         polish: usePolish,
@@ -630,6 +636,8 @@ export function createFranok1Controller(emit) {
 
   function handleDispose() {
     loadGen++;
+    loadAbort?.abort();
+    loadAbort = null;
     stopped = true;
     engine?.dispose();
     engine = null;
@@ -662,6 +670,7 @@ export function createFranok1Controller(emit) {
       }
     } catch (err) {
       if (operationGen !== loadGen) return;
+      if (data.type === 'load') loadAbort?.abort();
       emit('error', {
         code: err?.code || 'runtime-error',
         message: err?.message || String(err),

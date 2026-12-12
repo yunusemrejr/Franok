@@ -64,6 +64,7 @@ export class Franok1Tokenizer {
     this.eosId = this.specialByContent.get('<|end|>') ?? 2;
     this.userId = this.specialByContent.get('<|user|>') ?? 3;
     this.assistantId = this.specialByContent.get('<|assistant|>') ?? 4;
+    this.systemId = this.specialByContent.get('<|system|>') ?? 7;
     this.abstainId = this.specialByContent.get('<|abstain|>') ?? 10;
   }
 
@@ -104,8 +105,8 @@ export class Franok1Tokenizer {
     return word;
   }
 
-  encodePlain(text, out) {
-    if (!text) return;
+  encodePlain(text, out, limit = Infinity) {
+    if (!text) return true;
     SPLIT_RE.lastIndex = 0;
     let match;
     while ((match = SPLIT_RE.exec(text)) !== null) {
@@ -114,9 +115,12 @@ export class Franok1Tokenizer {
       for (let i = 0; i < bytes.length; i++) encoded += BYTES_TO_UNICODE[bytes[i]];
       for (const tok of this.bpe(encoded)) {
         const id = this.vocab.get(tok);
-        if (id !== undefined) out.push(id);
+        if (id === undefined) continue;
+        if (out.length >= limit) return false;
+        out.push(id);
       }
     }
+    return true;
   }
 
   encode(text, { allowSpecial = false } = {}) {
@@ -202,19 +206,66 @@ export class Franok1Tokenizer {
     return out;
   }
 
-  buildPrompt(turns, { maxTurns = 16, maxCharsPerTurn = 8000 } = {}) {
+  packPrompt(turns, { maxInputTokens = 16383, system = '' } = {}) {
     const valid = (Array.isArray(turns) ? turns : [])
-      .filter((t) => t && (t.role === 'user' || t.role === 'assistant') && typeof t.text === 'string' && t.text.trim())
-      .slice(-maxTurns);
-    const ids = [this.bosId];
-    for (const t of valid) {
-      const clean = this.stripSpecial(t.text.trim().slice(0, maxCharsPerTurn));
-      if (!clean) continue;
-      ids.push(t.role === 'assistant' ? this.assistantId : this.userId);
-      this.encodePlain(clean, ids);
-      ids.push(this.eosId);
+      .filter((t) => t && (t.role === 'user' || t.role === 'assistant') && typeof t.text === 'string' && t.text.trim());
+    const tooLong = () => Object.assign(
+      new Error(`The current message and conversation instructions exceed the ${maxInputTokens}-token input budget. Shorten the message or instructions, or request a shorter reply.`),
+      { code: 'context-length' },
+    );
+    if (maxInputTokens < 2) throw tooLong();
+
+    const prefix = [this.bosId];
+    const cleanSystem = typeof system === 'string' ? this.stripSpecial(system).trim() : '';
+    if (cleanSystem) {
+      prefix.push(this.systemId);
+      if (maxInputTokens < 4 || !this.encodePlain(cleanSystem, prefix, maxInputTokens - 2)) throw tooLong();
+      prefix.push(this.eosId);
     }
-    ids.push(this.assistantId);
-    return ids;
+
+    // Pack the most recent conversations first. Only keep historical groups that
+    // start with a user message, so the prompt never begins with an orphan reply.
+    const groups = [];
+    let keptTurns = 0;
+    let remaining = maxInputTokens - prefix.length - 1; // generation role token
+    let end = valid.length;
+    for (let start = end - 1; start >= 0; start--) {
+      if (valid[start].role !== 'user') continue;
+      const userText = this.stripSpecial(valid[start].text);
+      if (!userText.trim()) {
+        if (!groups.length) throw new Error('The current message is empty after removing reserved model tokens.');
+        end = start;
+        continue;
+      }
+      const group = [];
+      let groupTurns = 0;
+      let fits = true;
+      for (let i = start; i < end; i++) {
+        const turn = valid[i];
+        const clean = i === start ? userText : this.stripSpecial(turn.text);
+        if (!clean.trim()) continue;
+        if (group.length + 2 > remaining) { fits = false; break; }
+        group.push(turn.role === 'user' ? this.userId : this.assistantId);
+        if (!this.encodePlain(clean, group, remaining - 1)) { fits = false; break; }
+        group.push(this.eosId);
+        groupTurns++;
+      }
+      if (!fits) {
+        if (!groups.length) throw tooLong();
+        break;
+      }
+      groups.push(group);
+      keptTurns += groupTurns;
+      remaining -= group.length;
+      end = start;
+    }
+    return {
+      ids: prefix.concat(...groups.reverse(), this.assistantId),
+      droppedTurns: valid.length - keptTurns,
+    };
+  }
+
+  buildPrompt(turns, options) {
+    return this.packPrompt(turns, options).ids;
   }
 }

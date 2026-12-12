@@ -3,9 +3,9 @@
   <img src="docs/assets/wordmark.svg" alt="Franok" width="240">
 </picture>
 
-Franok is a language model small enough to run inside a browser tab: 49.2 million parameters, English and Turkish, built from the ground up with its own architecture, tokenizer, trainer and freestanding C/WebAssembly SIMD runtime. Nothing you type leaves your device.
+Franok runs open language models locally in your browser and on Ubuntu. Franok-1 is an experimental English model with a 16K context window. Franok 2 and Franok 2 Logic are smaller English and Turkish models that use WebAssembly, with reply controls, charts, posters, conversions and timers. Messages stay on your device.
 
-It decides how to answer before it writes the first word, and shows you the decision: the intent, the format and length of the reply, how much background you need, and whether to show worked steps. Ask for a sum and an exact calculator answers; give it numbers and it draws a chart; ask for a poster and it lays one out; ask how long and it starts a timer. The deciding, and the reading of your words and numbers, happen inside the network.
+**[Franok 2.3.0](docs/releases/2.3.0.md)** includes a model comparison view, conversation search with source links, and a choice between automatic grounding, sources only and direct Franok-1 generation. The release keeps the existing decoder weights. Check generated answers against original sources.
 
 [Open Franok in your browser](https://franok.yunusemrevurgun.com) · [Ubuntu app](https://franok.yunusemrevurgun.com/downloads/ubuntu) · [Weights on Hugging Face](https://huggingface.co/yunusemrejr/Franok) · [Franok-1 255M GGUF (HF)](https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct) · [ModelScope](https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct)
 
@@ -17,7 +17,7 @@ It decides how to answer before it writes the first word, and shows you the deci
 **Franok-1-255M-L3-A215M-MTP-Instruct** is a from-scratch looped hybrid edge model built for stock `llama.cpp` on consumer CPUs:
 
 - **Parameters & Architecture**: 256.3M unique parameters (8 unique layers unrolled into 16 virtual layers via `L=3` weight-tied core: 12 virtual Mamba-2 + 4 virtual MQA with 1 KV head and RoPE base 500,000 across a 16K context window; 480.2M unrolled / 215.9M active parameter evaluations per token; 16,384-token Franok BPE vocabulary with tied embeddings, `d_model = 960`).
-- **Internal MoE, MTP & Abstention**: 1 always-active shared SwiGLU expert + 4 top-1 routed micro-experts per unique layer, 3 chained Multi-Token Prediction (MTP) lookahead heads for 4-token parallel speculative draft/verify, and a final-layer scalar uncertainty head biasing `<|abstain|>` logits (measured uncertainty AUC `1.000` on held-out probes).
+- **Internal MoE, MTP & Abstention**: 1 always-active shared SwiGLU expert + 4 top-1 routed micro-experts per unique layer, 3 chained Multi-Token Prediction (MTP) lookahead heads for 4-token parallel speculative draft/verify, and a final-layer scalar uncertainty head biasing `<|abstain|>` logits (disabled by default after poor separation on broader probes).
 - **Runtime & Artifacts**: `Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf` (313.82 MiB, unrolled 16-layer `granitehybrid` for stock `llama.cpp`; measured 55.1 tok/s `llama-bench` `tg64` under load / 95.1 tok/s `llama-cli` generation on AMD Ryzen 5 7530U CPU, 411.8 MiB peak RSS at 16K Q8_0 KV cache) plus the native PyTorch L3 + 3×MTP + uncertainty checkpoint (`native_hf/`). Trained across 29.5M tokens in the single-session Colab A100-40GB run (early-stage research checkpoint; see measured evals in [docs/franok-1.md](docs/franok-1.md)). Run locally with `npm run franok1` or `python3 franok/franok1_cli.py`. Links: [Hugging Face](https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct) · [ModelScope](https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct).
 
 ## Franok 2.2

@@ -281,7 +281,7 @@ def render_model_card(bundle: dict[str, Any], repo: str) -> str:
         (
             f"**{MODEL_NAME}** is a looped hybrid Mamba-2 + Multi-Query Attention (MQA) "
             "Mixture-of-Experts instruction model with Multi-Token Prediction (MTP) lookahead "
-            "heads and a learned scalar uncertainty head for calibrated abstention."
+            "heads and a learned scalar uncertainty head. Its abstention bias is disabled by default because it rejects too many answerable questions."
         ),
         "",
         "## Architecture",
@@ -445,7 +445,7 @@ def render_model_card(bundle: dict[str, Any], repo: str) -> str:
             f"| `llama-bench` short peak RSS | {short_rss} |",
             f"| `llama-bench` 16K context prefill (pp16384, q8_0 KV) | {pp16k} |",
             f"| `llama-bench` 16K context peak RSS | {ctx16k_rss} |",
-            f"| 16K Needle-in-a-Haystack | {needle_str} |",
+            f"| Needle probes (input lengths below) | {needle_str} |",
             f"| Reasoning probes accuracy | {reasoning_acc_str} |",
             f"| Reasoning `<think>` activation | {reasoning_think_str} |",
             f"| Abstention uncertainty AUC | {abstain_auc} |",
@@ -487,7 +487,7 @@ def render_model_card(bundle: dict[str, Any], repo: str) -> str:
             "",
             "# Native PyTorch backend (4-token MTP draft/verify + scalar uncertainty abstention head)",
             "python3 franok/franok1_cli.py --model-dir work/franok1/out --backend native \\",
-            '  --uncertainty-threshold 0.5 --prompt "What is 17 + 25?"',
+            '  --prompt "What is 17 + 25?"',
             "",
             "# Interactive REPL",
             "python3 franok/franok1_cli.py --model-dir work/franok1/out",
@@ -505,7 +505,18 @@ def render_model_card(bundle: dict[str, Any], repo: str) -> str:
             "",
         ]
     )
-    return "\n".join(lines)
+    # Retain the reviewed, release-specific runtime and adapter evidence when
+    # regenerating this checkpoint's card. Never attach it to other weights.
+    card = "\n".join(lines)
+    reviewed = Path(__file__).resolve().parents[1] / "docs/franok-1.md"
+    if reviewed.exists():
+        saved = reviewed.read_text(encoding="utf-8")
+        if gguf_sha in saved:
+            for title, following in (("Chat runtime 2.3.0", "Architecture"), ("Franok Polish (optional layer for the browser WebGPU runtime)", "Repository")):
+                start, end = f"## {title}\n", f"## {following}\n"
+                if start in saved and end in saved.split(start, 1)[1]:
+                    card = card.replace(end, start + saved.split(start, 1)[1].split(end, 1)[0] + end, 1)
+    return card
 
 
 def stage_upload_dir(plan: list[tuple[str, Path]], card_text: str, dest: Path) -> None:

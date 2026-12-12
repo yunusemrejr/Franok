@@ -13,6 +13,7 @@ from __future__ import annotations
 import argparse
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -26,16 +27,45 @@ if str(REPO_ROOT) not in sys.path:
 
 GGUF_FILENAME = "Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf"
 DEFAULT_MODEL_DIR = Path("work/franok1/out")
-DEFAULT_LLAMA_CLI = Path("/tmp/llama.cpp/build/bin/llama-cli")
+DEFAULT_LLAMA_CLI = Path.home() / ".local/lib/franok1/llama-cli"
 
 
 def format_chat_prompt(history: list[tuple[str, str]]) -> str:
     """Format turn history using Franok-1's exact chat template."""
     parts = ["<|bos|>"]
     for role, content in history:
+        if role not in ("user", "assistant", "system"):
+            raise ValueError("Unknown conversation role")
+        content = re.sub(r"<\||\|>|</?think>", "", content)
         parts.append(f"<|{role}|>{content}<|end|>")
     parts.append("<|assistant|>")
     return "".join(parts)
+
+
+def pack_chat(history, max_tokens, tokenizer=None, limit=16384):
+    """Keep the latest complete exchanges and reserve generation and draft slots."""
+    def size(prompt):
+        if tokenizer is None:  # Byte fallback for a standalone GGUF installation.
+            return len(prompt.encode("utf-8"))
+        return len(tokenizer.encode(prompt, add_special_tokens=False).ids)
+
+    start = len(history) - 1
+    if start < 0 or history[start][0] != "user":
+        raise ValueError("A user message is required.")
+    budget = limit - max_tokens - 4
+    prompt = format_chat_prompt(history[start:])
+    if size(prompt) > budget:
+        raise ValueError("The message and requested reply exceed the context window.")
+    # BPE boundaries are separated by reserved role and end tokens.
+    remaining = budget - size(prompt)
+    while start >= 2:
+        pair = history[start-2:start]
+        cost = size(format_chat_prompt(pair)) - size(format_chat_prompt([]))
+        if cost > remaining:
+            break
+        remaining -= cost
+        start -= 2
+    return format_chat_prompt(history[start:])
 
 
 def _is_executable_file(path: Path) -> bool:
@@ -43,7 +73,7 @@ def _is_executable_file(path: Path) -> bool:
 
 
 def find_llama_cli(explicit_path: Optional[str] = None) -> Optional[Path]:
-    """Resolve llama-cli binary from explicit arg, env var, /tmp/llama.cpp, or PATH."""
+    """Resolve llama-cli binary from explicit arg, env var, the local Franok installation, or PATH."""
     if explicit_path:
         p = Path(explicit_path).expanduser()
         if not _is_executable_file(p):
@@ -146,6 +176,15 @@ class GgufBackend:
     def __init__(self, gguf_path: Path, llama_cli: Path) -> None:
         self.gguf_path = gguf_path
         self.llama_cli = llama_cli
+        self.tokenizer = None
+        tokenizer_path = REPO_ROOT / "web/franok1/tokenizer.json"
+        if tokenizer_path.is_file():
+            try:
+                from tokenizers import Tokenizer
+            except ImportError:
+                pass
+            else:
+                self.tokenizer = Tokenizer.from_file(str(tokenizer_path))
         self.env = os.environ.copy()
         bin_dir = str(self.llama_cli.parent)
         prev_ld = self.env.get("LD_LIBRARY_PATH", "")
@@ -168,24 +207,34 @@ class GgufBackend:
             str(max_tokens),
             "-p",
             formatted_prompt,
-            "--temp",
-            "0",
+            "--chat-template",
+            "{{ messages[-1]['content'] }}",
+            "--temp", "0.4",
+            "--top-p", "0.9",
+            "--repeat-penalty", "1.1",
+            "--dry-multiplier", "0.8",
+            "--logit-bias", "10-inf",
             "--no-display-prompt",
             "--simple-io",
-            "--special",
             "--color",
             "off",
             "-st",
         ]
 
     @staticmethod
-    def _clean_output(raw_stdout: str) -> str:
+    def _clean_output(raw_stdout: str, prompt: str = "") -> str:
         text = raw_stdout
-        # Strip llama-cli interactive banner and echoed prompt line when present.
-        marker = "<|assistant|>"
-        idx = text.rfind(marker)
-        if idx >= 0:
-            text = text[idx + len(marker) :]
+        if "Loading model" in text and prompt:
+            raw = prompt.encode("utf-8")
+            preview = raw[:500].decode("utf-8", errors="replace")
+            if len(raw) > 500:
+                preview += " ... (truncated)"
+            _, matched, text = text.partition("\n> " + preview + "\n")
+            if not matched:
+                raise RuntimeError("Could not separate the llama-cli banner from its answer.")
+        elif prompt and text.startswith(prompt):
+            text = text[len(prompt):]
+        text = re.split(r"<\|(?:user|end|assistant|system|bos)\|>", text, maxsplit=1)[0]
         for stop in ("\n[ Prompt:", "\nExiting..."):
             cut = text.find(stop)
             if cut >= 0:
@@ -205,12 +254,14 @@ class GgufBackend:
             text=True,
             capture_output=True,
             check=False,
+            timeout=120,
+            errors="replace",
         )
         elapsed = time.monotonic() - started
         if proc.returncode != 0:
             err_tail = (proc.stderr or "").strip()[-2000:]
             raise RuntimeError(f"llama-cli failed with exit code {proc.returncode}:\n{err_tail}")
-        reply = self._clean_output(proc.stdout)
+        reply = self._clean_output(proc.stdout, formatted_prompt)
         return reply, {
             "backend": "gguf",
             "elapsed_s": elapsed,
@@ -275,10 +326,10 @@ class NativeBackend:
             cur_h = out.hidden_states[:, -1:, :]
 
             first_id = int(cur_tok.item())
-            if first_id != eos_id:
+            if first_id not in (1, eos_id, 3, 4, 7):
                 generated.append(first_id)
                 n_heads = len(self.model.mtp_heads)
-                while len(generated) < max_tokens:
+                while len(generated) < max_tokens and first_id != abstain_id:
                     step = self.model.draft_verify_step(
                         cur_tok,
                         cur_h,
@@ -292,11 +343,11 @@ class NativeBackend:
 
                     stopped = False
                     for tok_id in step["emitted_tokens"]:
-                        if tok_id == eos_id:
+                        if tok_id in (1, eos_id, 3, 4, 7, abstain_id):
                             stopped = True
                             break
                         generated.append(tok_id)
-                        if len(generated) >= max_tokens:
+                        if len(generated) >= max_tokens or (len(generated) >= 24 and len(set(generated[-24:])) <= 3):
                             stopped = True
                             break
                     if stopped:
@@ -351,7 +402,7 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     p.add_argument(
         "--llama-cli",
         default=None,
-        help="Optional path to llama-cli binary (auto-detects FRANOK1_LLAMA_CLI, /tmp/llama.cpp/build/bin/llama-cli, PATH)",
+        help="Optional path to llama-cli binary (auto-detects FRANOK1_LLAMA_CLI, ~/.local/lib/franok1/llama-cli, PATH)",
     )
     p.add_argument(
         "--prompt",
@@ -367,8 +418,8 @@ def parse_args(argv: Optional[list[str]] = None) -> argparse.Namespace:
     p.add_argument(
         "--uncertainty-threshold",
         type=float,
-        default=0.5,
-        help="Scalar uncertainty threshold for <|abstain|> logit shifting in native backend (default: 0.5)",
+        default=1.0,
+        help="Scalar uncertainty threshold for <|abstain|> logit shifting in native backend (default: 1, bias off)",
     )
     return p.parse_args(argv)
 
@@ -392,8 +443,8 @@ def run_repl(runner: Any, backend_name: str, max_tokens: int) -> int:
             continue
 
         turn_history = [*history, ("user", user_text)]
-        formatted = format_chat_prompt(turn_history)
         try:
+            formatted = pack_chat(turn_history, max_tokens, runner.tokenizer)
             reply, stats = runner.generate(formatted, max_tokens=max_tokens)
         except Exception as exc:
             print(f"Error: {exc}", file=sys.stderr)
@@ -424,14 +475,14 @@ def main(argv: Optional[list[str]] = None) -> int:
         else:
             assert native_dir is not None
             runner = NativeBackend(native_dir, uncertainty_threshold=args.uncertainty_threshold)
-    except (OSError, ValueError, RuntimeError) as exc:
+    except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
         sys.exit(f"Failed to initialize Franok-1 CLI: {exc}")
 
     if args.prompt is not None:
-        formatted = format_chat_prompt([("user", args.prompt)])
         try:
+            formatted = pack_chat([("user", args.prompt)], args.max_tokens, runner.tokenizer)
             reply, stats = runner.generate(formatted, max_tokens=args.max_tokens)
-        except (OSError, ValueError, RuntimeError) as exc:
+        except (OSError, ValueError, RuntimeError, subprocess.TimeoutExpired) as exc:
             sys.exit(f"Generation failed: {exc}")
         print(reply)
         print(format_stats(stats))

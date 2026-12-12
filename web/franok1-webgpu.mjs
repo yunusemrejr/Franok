@@ -1059,7 +1059,6 @@ export class Franok1WebGPU {
   constructor(internals) {
     Object.assign(this, internals);
     this.pos = 0;
-    this.sessionTokens = [];
     this._busy = false;
     this._disposed = false;
     this._lostError = null;
@@ -1067,7 +1066,10 @@ export class Franok1WebGPU {
     this._stepBatchView = new DataView(this._stepBatchData);
     this.device.lost.then((info) => {
       if (!this._disposed) {
-        this._lostError = new Error(`WebGPU device lost (${info.reason || 'unknown'}): ${info.message || ''}`);
+        this._lostError = Object.assign(
+          new Error(`WebGPU device lost (${info.reason || 'unknown'}): ${info.message || ''}`),
+          { code: 'device-lost' },
+        );
       }
     });
   }
@@ -1546,6 +1548,10 @@ export class Franok1WebGPU {
     if (this._lostError) throw this._lostError;
   }
 
+  get deviceLost() {
+    return Boolean(this._lostError);
+  }
+
   _ensureCapacity(neededPos) {
     if (neededPos <= this.maxCtx) return;
     const limit = this.config.maxPositionEmbeddings;
@@ -1589,7 +1595,6 @@ export class Franok1WebGPU {
     enc.clearBuffer(this.ssmStateBuf);
     this.device.queue.submit([enc.finish()]);
     this.pos = 0;
-    this.sessionTokens = [];
   }
 
   async mountPolish(manifest, bytes) {
@@ -1777,15 +1782,16 @@ export class Franok1WebGPU {
 
       this.device.queue.submit([encoder.finish()]);
       this.pos += count;
-      for (let i = 0; i < count; i++) this.sessionTokens.push(tokenIds[i]);
 
       if (!needLogits) {
         await this.device.queue.onSubmittedWorkDone();
+        this._ensureReady();
         return null;
       }
 
       await this.readbackBuf.mapAsync(GPUMapMode.READ);
       try {
+        this._ensureReady();
         const mapped = this.readbackBuf.getMappedRange();
         const logits = new Float32Array(vocab);
         logits.set(new Float32Array(mapped, 0, vocab));
@@ -1794,6 +1800,10 @@ export class Franok1WebGPU {
       } finally {
         this.readbackBuf.unmap();
       }
+    } catch (error) {
+      // Map/readback can reject as the device is being lost. Scheduler-facing
+      // callers need the stable error code to recreate the engine on next use.
+      throw this._lostError || error;
     } finally {
       this._busy = false;
     }

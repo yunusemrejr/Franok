@@ -3,10 +3,10 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
-    <meta name="theme-color" content="#f3f6f9" />
+    <meta name="theme-color" content="#fbfaf8" />
     <meta
       name="description"
-      content="Franok is an open English–Turkish language model that runs in your browser. It decides how to answer before it writes, draws charts and designs, and keeps every conversation on your device."
+      content="Chat on your device with Franok-1, Franok 2 or Franok 2 Logic. Explore the open models and download the Ubuntu app."
     />
     <link rel="icon" href="./franok.svg" />
     <link rel="preload" href="./fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin />
@@ -14,7 +14,8 @@
     <link rel="stylesheet" href="./inside.css" />
     <link rel="stylesheet" href="./blot.css" />
     <link rel="stylesheet" href="./make.css" />
-    <title>Franok — a language model that runs in this tab</title>
+    <link rel="stylesheet" href="./workspace.css" />
+    <title>Franok — local chat in English and Turkish</title>
   </head>
   <body>
     <a class="skip" href="#workspace">Skip to content</a>
@@ -79,6 +80,7 @@
           <div class="modelbar" id="modelbar" hidden>
             <div class="model-switch" id="model-switch" hidden>
               <select id="model-select" class="model-select" aria-label="Model"></select>
+              <button id="compare" type="button" aria-haspopup="dialog">Compare</button>
             </div>
             <div class="format-switch" id="format-switch" role="group" aria-label="Weight precision" hidden></div>
             <span id="loaded-model" class="loaded-model" aria-live="polite"></span>
@@ -91,8 +93,10 @@
         <section id="chat" aria-label="Conversation" class="empty">
           <div id="stream" tabindex="0" aria-label="Messages">
             <div id="welcome">
-              <h1>A language model that runs on your device.</h1>
-              <p>Franok-1-255M-L3-A215M-MTP-Instruct is the default edge model (16K context), available in the browser with WebGPU or locally with llama.cpp Q4 GGUF. Switch to Franok 2 or Franok 2 Logic for in-browser WebAssembly chat in English and Turkish.</p>
+              <div class="intro">
+                <h1>Franok</h1>
+                <p id="capabilities"></p>
+              </div>
               <ul id="starts" aria-label="Things to try"></ul>
             </div>
             <div id="messages"></div>
@@ -108,6 +112,14 @@
                 <fieldset class="keys" id="keys-lang" disabled><legend>language <b></b></legend></fieldset>
                 <fieldset class="keys" id="keys-format" disabled><legend>shape <b></b></legend></fieldset>
                 <fieldset class="keys" id="keys-length" disabled><legend>size <b></b></legend></fieldset>
+                <div id="edge-mode" hidden>
+                  <select id="answer-mode" aria-label="Answer mode">
+                    <option value="auto">Auto</option>
+                    <option value="sources">Sources only</option>
+                    <option value="raw">Model only</option>
+                  </select>
+                  <span id="mode-help"></span>
+                </div>
                 <div class="go">
                   <button id="controls" disabled type="button" class="icon" title="Session controls" aria-label="Session controls"><svg><use href="#tune" /></svg></button>
                 </div>
@@ -115,16 +127,26 @@
             </form>
             <div class="statusline">
               <span id="status" role="status"></span>
-              <span id="session-memory" hidden><b id="session-position">0</b> tokens in session<span id="session-speed" hidden></span><span id="snapshot-status" role="status"></span></span>
+              <span id="session-memory" hidden><b id="session-position">0</b> tokens in context<span id="session-speed" hidden></span><span id="snapshot-status" role="status"></span></span>
             </div>
           </div>
         </section>
         <section id="inside" class="document architecture" hidden aria-labelledby="architecture-title">
           <header class="dochead">
             <h1 id="architecture-title">Inside Franok</h1>
-            <p>One small network, trained from random weights, with three kinds of memory and three circuits that read, decide and pick before a word is written. Run the real model below, then read how each part works and how it learned.</p>
+            <p id="classic-intro">One small network, trained from random weights, with three kinds of memory and three circuits that read, decide and pick before a word is written. Run the real model below, then read how each part works and how it learned.</p>
             <p id="model-facts" hidden></p>
           </header>
+          <div id="edge-guide" hidden>
+            <h2>What fits in a conversation?</h2>
+            <p>The 16,384-token window holds your prompt, earlier messages and space for the reply. Older exchanges leave the window in pairs. Your messages remain searchable in this session. Type <code>/recall</code> followed by a keyword to find them.</p>
+            <h2>Where answers come from</h2>
+            <p>Auto checks your conversation, local reference notes and exact solvers. Sources only skips free generation. Model only sends the conversation directly to the selected runtime. Generated text can be inaccurate, even when it sounds confident.</p>
+            <h2>Under the hood</h2>
+            <p>Eight distinct layers run in a 16-layer sequence. Reusing the middle layers saves space. Mamba-2 carries a running state and attention looks back at earlier tokens. This early English checkpoint has limited Turkish generation. The local tools and notes support both languages.</p>
+            <p id="edge-runtime"></p>
+            <div class="doclinks"><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/franok-1.md">Model guide</a><a href="https://github.com/yunusemrejr/Franok/blob/main/docs/franok-polish.md">Polish evaluation</a></div>
+          </div>
           <section class="readlab" aria-labelledby="readlab-title">
             <h2 id="readlab-title">Watch it read a message</h2>
             <form id="read-form">
@@ -398,13 +420,13 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
             </div>
             <a id="downloaddeb" class="primary" href="https://github.com/yunusemrejr/Franok/releases"><svg><use href="#down" /></svg>Download .deb</a>
           </div>
-          <p id="installhelp">Open the downloaded package in Ubuntu App Center.</p>
+          <p id="installhelp">Open the package in Ubuntu App Center. For Franok-1 on CPU, install llama.cpp and choose the GGUF download under Compare.</p>
           <details hidden>
             <summary>Verify the installer</summary>
             <code id="debsha"></code>
           </details>
           <div id="edgesection" class="edgesection edgesection-primary" hidden>
-            <h2>Franok-1-255M-L3-A215M-MTP-Instruct</h2>
+            <h2>Franok-1 · 255M</h2>
             <p id="edgedesc"></p>
             <div id="edgefiles" class="filelist"></div>
             <div id="edgeverify" class="edgeverify" hidden>
@@ -425,6 +447,14 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
         </section>
       </main>
     </div>
+    <dialog id="models-dialog" aria-labelledby="models-heading">
+      <div class="dialogtitle"><h2 id="models-heading">Choose a model</h2>
+        <button data-close class="icon" aria-label="Close model picker"><svg><use href="#close" /></svg></button></div>
+      <div id="model-list"></div>
+      <p class="hint">Your conversation stays open when you switch. The next reply uses your selection.</p>
+      <button class="secondary" id="install-edge" hidden></button>
+      <p id="install-status" role="status"></p>
+    </dialog>
     <dialog id="search" aria-labelledby="findTitle">
       <div class="dialogtitle">
         <h2 id="findTitle">Find in session</h2>
@@ -451,7 +481,7 @@ meaning = unit(W_s · Σ a_i E[x_i] / Σ a_i)            512 → 96,  a_i = soft
           ><label>Top P <output id="pout"></output><input id="topp" type="range" min=".15" max="1" step=".01" /></label
           ><label>Maximum output tokens<input id="tokens" type="number" min="8" max="256" required /></label>
         </div>
-        <label class="check"><input id="calc" type="checkbox" />Let Franok use its exact solvers, built-in facts and tools (calculator, converter, charts, designs, timers)</label>
+        <label class="check"><input id="calc" type="checkbox" /><span id="tools-label">Use exact solvers, built-in facts, charts, conversions, posters and timers</span></label>
         <label class="check"><input id="enter" type="checkbox" />Send with Enter</label>
         <div class="dialogfoot">
           <button type="button" class="quiet" id="resetprefs">Restore defaults</button

@@ -1,5 +1,5 @@
 {
-  "version": "2.2.0",
+  "version": "2.3.0",
   "defaultModel": "v2",
   "defaultEdgeModel": "franok-1-255m",
   "default": "q4",
@@ -91,11 +91,11 @@
     }
   },
   "installer": {
-    "file": "franok_2.2.0_amd64.deb",
-    "version": "2.2.0",
-    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.2.0_amd64.deb",
-    "bytes": 96703680,
-    "sha256": "0695ca18b319dd3201571d437ad64926002eacf6e3ba895ebfaabdde144eb6b9"
+    "file": "franok_2.3.0_amd64.deb",
+    "version": "2.3.0",
+    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.3.0_amd64.deb",
+    "bytes": 96744320,
+    "sha256": "2cd7dbe9dccc8deedb4fa0657b6449d23c1e82052cfc45148913613eca1f47b4"
   },
   "plan": {
     "hold": 0.45
@@ -112,7 +112,7 @@
     {
       "id": "franok-1-255m",
       "name": "Franok-1-255M-L3-A215M-MTP-Instruct",
-      "summary": "English instruction model with a 150 MB deduplicated WebGPU Q4 copy in the browser and local llama.cpp GGUF inference (~95 tok/s, 16K context, MIT license).",
+      "summary": "Experimental English checkpoint. Use the 329 MB GGUF with llama.cpp, or the 150 MB Q4 WebGPU model with the optional 47 MB Polish layer. Both runtimes support up to 16,384 tokens.",
       "parametersUnique": 256264861,
       "parametersUnrolled": 480198841,
       "parametersActive": 215871480,

@@ -6,49 +6,75 @@ const net = require('node:net');
 const crypto = require('node:crypto');
 const { spawn } = require('node:child_process');
 const { StringDecoder } = require('node:string_decoder');
+const { pathToFileURL } = require('node:url');
 
 const MODEL = 'Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf';
+const CONTEXT_TOKENS = 16384;
 const root = path.resolve(__dirname, '..');
 const threads = Math.max(2, Math.min(8, Math.floor(os.cpus().length / 2) || 4));
 const clamp = (n, fallback, min, max) => Number.isFinite(Number(n)) && n != null ? Math.max(min, Math.min(max, Number(n))) : fallback;
 function stripControlTags(s) {
   let out = String(s || '');
-  const re = /<\|(?:bos|end|user|assistant|system|en|tr|abstain|pad|reserved_\d+)\|>/g;
+  const re = /(?:<\|(?:bos|end|user|assistant|system|en|tr|abstain|pad|reserved_\d+)\|>|<\/?think>)/g;
   for (let prev = null; out !== prev; ) {
     prev = out;
     out = out.replace(re, '');
   }
   return out;
 }
-function buildPrompt(turns, maxBytes = 48000) {
-  const valid = (Array.isArray(turns) ? turns : []).filter(t => t && ['user', 'assistant'].includes(t.role) && typeof t.text === 'string' && t.text.trim()).slice(-16);
-  const sanitize = s => stripControlTags(s.trim().slice(0, 8000));
-  const parts = valid.map(t => `<|${t.role}|>${sanitize(t.text)}<|end|>`);
-  const join = list => '<|bos|>' + list.join('') + '<|assistant|>';
-  while (parts.length > 1 && Buffer.byteLength(join(parts), 'utf8') > maxBytes) parts.shift();
-  let out = join(parts);
-  if (Buffer.byteLength(out, 'utf8') > maxBytes && parts.length === 1) {
-    const role = valid.at(-1).role;
-    const prefix = `<|bos|><|${role}|>`, suffix = '<|end|><|assistant|>';
-    const budget = Math.max(64, maxBytes - Buffer.byteLength(prefix + suffix, 'utf8'));
-    const textBuf = Buffer.from(sanitize(valid.at(-1).text), 'utf8');
-    // Slice UTF-8 safely without splitting multi-byte sequences.
-    let end = Math.min(textBuf.length, budget);
-    while (end > 0 && (textBuf[end] & 0xc0) === 0x80) end--;
-    out = prefix + textBuf.subarray(0, end).toString('utf8') + suffix;
+const tokenizerPath = path.join(root, 'web', 'franok1', 'tokenizer.json');
+let tokenizerPromise;
+function getTokenizer() {
+  return tokenizerPromise ??= import(pathToFileURL(path.join(root, 'web', 'franok1-tokenizer.mjs')))
+    .then(({ Franok1Tokenizer }) => new Franok1Tokenizer(JSON.parse(fs.readFileSync(tokenizerPath, 'utf8'))));
+}
+async function buildPrompt(turns, opts = {}, maxBytes = Infinity) {
+  let last = turns.length - 1;
+  while (last >= 0 && (turns[last]?.role !== 'user' || typeof turns[last].text !== 'string' || !turns[last].text.trim())) last--;
+  if (last < 0) throw Error('A user message is required');
+  const tokenizer = await getTokenizer();
+  const history = turns.slice(0, last + 1);
+  let budget = CONTEXT_TOKENS - settings(opts).n_predict;
+  const system = typeof opts.system === 'string' ? opts.system.slice(0, 1800) : '';
+  const prompt = tokenizer.packPrompt(history, { maxInputTokens: budget, system });
+  if (!Number.isFinite(maxBytes)) return prompt;
+  // Linux bounds the size of each argument. Render only the CLI fallback as text.
+  for (let attempt = 0, packed = prompt; attempt < 4; attempt++) {
+    const text = tokenizer.decode(packed.ids, { skipSpecial: false }).replace(/\0/g, '\ufffd');
+    const bytes = Buffer.byteLength(text);
+    if (bytes <= maxBytes) return { ...packed, text };
+    budget = Math.min(budget - 1, Math.floor(packed.ids.length * maxBytes / bytes * 0.92));
+    packed = tokenizer.packPrompt(history, { maxInputTokens: budget, system });
   }
-  return out;
+  throw Object.assign(Error('Shorten the current message to run it with llama-cli.'), { code: 'context-length' });
 }
 function cleanLlamaOutput(raw) {
-  let text = String(raw || '');
-  const idx = text.lastIndexOf('<|assistant|>');
-  if (idx >= 0) text = text.slice(idx + '<|assistant|>'.length);
-  for (const marker of ['\n[ Prompt:', '\nExiting...']) { const i = text.indexOf(marker); if (i >= 0) text = text.slice(0, i); }
-  return text.trim().replace(/<\|end\|>\s*$/, '').trimEnd();
+  return stripControlTags(raw).trim();
 }
 function envFor(binary) { return { ...process.env, LD_LIBRARY_PATH: [path.dirname(binary), process.env.LD_LIBRARY_PATH].filter(Boolean).join(':') }; }
 function abortError() { return Object.assign(new Error('Request aborted'), { name: 'AbortError' }); }
-function settings(opts = {}) { return { n_predict: Math.floor(clamp(opts.maxTokens, 128, 8, 1024)), temperature: clamp(opts.temperature, 0.4, 0, 1.5), top_p: clamp(opts.topP, 0.9, 0.1, 1), repeat_penalty: 1.1, repeat_last_n: 128, dry_multiplier: 0.8, dry_base: 1.75, dry_allowed_length: 3, logit_bias: [[10, false]], stop: ['<|end|>', '<|user|>', '<|bos|>'], cache_prompt: true }; }
+function settings(opts = {}) { return { n_predict: Math.floor(clamp(opts.maxTokens, 128, 8, 1024)), temperature: clamp(opts.temperature, 0.4, 0, 1.5), top_p: clamp(opts.topP, 0.9, 0.1, 1), repeat_penalty: 1.1, repeat_last_n: 128, dry_multiplier: 0.8, dry_base: 1.75, dry_allowed_length: 3, logit_bias: [[10, false]], stop: ['<|end|>', '<|user|>', '<|bos|>', '<|assistant|>', '<|system|>'], cache_prompt: true }; }
+function waitFor(promise, signal) {
+  if (!signal) return promise;
+  if (signal.aborted) return Promise.reject(abortError());
+  return new Promise((resolve, reject) => {
+    const abort = () => reject(abortError());
+    signal.addEventListener('abort', abort, { once: true });
+    promise.then(resolve, reject).finally(() => signal.removeEventListener('abort', abort));
+  });
+}
+function streamText(emit) {
+  let pending = '', started = false;
+  return (chunk = '', final = false) => {
+    pending += chunk;
+    const partial = final ? '' : pending.match(/(?:<\|[a-z_\d]{0,24}\|?|<\/?(?:t(?:h(?:i(?:n(?:k)?)?)?)?)?)$/i)?.[0] || '';
+    const ready = partial ? pending.slice(0, -partial.length) : pending;
+    pending = partial;
+    const clean = stripControlTags(ready);
+    const text = started ? clean : clean.trimStart();
+    if (text) { started = true; emit(text); }
+  };
+}
 function metrics(data, started, first, backend) {
   const timings = data.timings || {};
   return { text: cleanLlamaOutput(data.content || ''), tokensPerSecond: timings.predicted_per_second ?? null, ttftMs: first == null ? null : first - started, elapsedMs: Date.now() - started, tokensCached: timings.cache_n ?? data.tokens_cached ?? null, tokensEvaluated: data.tokens_evaluated ?? timings.prompt_n ?? null, tokensPredicted: data.tokens_predicted ?? timings.predicted_n ?? null, backend };
@@ -58,15 +84,17 @@ class Franok1Runtime {
   discover(refresh = false) {
     if (this.discovery?.available && !refresh) return this.discovery;
     const dir = this.weightsDir();
-    const findMode = (list, mode) => list.filter(Boolean).find(p => { try { fs.accessSync(p, mode); return true; } catch { return false; } }) || null;
+    const findMode = (list, mode) => list.filter(Boolean).find(p => { try { fs.accessSync(p, mode); return fs.statSync(p).isFile(); } catch { return false; } }) || null;
     const bin = path.join(os.homedir(), '.local', 'lib', 'franok1');
-    const gguf = findMode([path.join(root, 'work', 'franok1', 'out', MODEL), dir && path.join(dir, MODEL)], fs.constants.R_OK);
-    const server = findMode([process.env.FRANOK1_LLAMA_SERVER, path.join(bin, 'llama-server'), '/usr/local/bin/llama-server', '/usr/bin/llama-server'], fs.constants.X_OK);
-    const cli = findMode([process.env.FRANOK1_LLAMA_CLI, path.join(bin, 'llama-cli'), '/usr/local/bin/llama-cli', '/usr/bin/llama-cli'], fs.constants.X_OK);
+    const binaries = (name, explicit) => [explicit, path.join(bin, name),
+      ...(process.env.PATH || '').split(path.delimiter).filter(p => path.isAbsolute(p)).map(p => path.join(p, name))];
+    const gguf = findMode([process.env.FRANOK1_GGUF, dir && path.join(dir, MODEL), path.join(root, 'work', 'franok1', 'out', MODEL)], fs.constants.R_OK);
+    const server = findMode(binaries('llama-server', process.env.FRANOK1_LLAMA_SERVER), fs.constants.X_OK);
+    const cli = findMode(binaries('llama-cli', process.env.FRANOK1_LLAMA_CLI), fs.constants.X_OK);
     const backend = gguf && server ? 'llama-server' : gguf && cli ? 'llama-cli' : 'none';
     return this.discovery = { gguf, server, cli, available: backend !== 'none', backend };
   }
-  status() { const { available, backend } = this.discover(); return { available, backend, running: !!this.child, warmed: this.warmed, threads: this.threads }; }
+  status() { const { available, backend, server, cli } = this.discover(); return { available, backend, engineAvailable: !!(server || cli), running: !!this.child, warmed: this.warmed, threads: this.threads }; }
   async ensureStarted() {
     if (this.child && this.warmed) return;
     if (this.starting) return this.starting;
@@ -105,14 +133,15 @@ class Franok1Runtime {
   }
   terminate(child) { if (!child || child.exitCode !== null || child.signalCode !== null) return; child.kill('SIGTERM'); const timer = setTimeout(() => { if (child.exitCode === null && child.signalCode === null) child.kill('SIGKILL'); }, 1500); timer.unref(); child.once('exit', () => clearTimeout(timer)); }
   shutdown() { this.generation++; this.starting = null; this.terminate(this.child); this.child = null; this.port = null; this.apiKey = null; this.warmed = false; for (const child of this.cliChildren) this.terminate(child); }
-  async readyBackend() {
+  async readyBackend(signal) {
+    if (signal?.aborted) throw abortError();
     const found = this.discover();
     if (!found.available) throw Error('Local Franok-1 model or runtime unavailable');
     if (found.backend === 'llama-server') {
       const generation = this.generation;
-      try { await this.ensureStarted(); return 'llama-server'; }
+      try { await waitFor(this.ensureStarted(), signal); return 'llama-server'; }
       catch (err) {
-        if (generation !== this.generation || !found.cli) throw err;
+        if (signal?.aborted || generation !== this.generation || !found.cli) throw err;
         return 'llama-cli';
       }
     }
@@ -121,65 +150,79 @@ class Franok1Runtime {
   async warmup() { const started = Date.now(); const backend = await this.readyBackend(); return { ok: true, backend, warmed: backend === 'llama-server' ? this.warmed : false, startupMs: Date.now() - started }; }
   async request(turns, opts, signal, stream) {
     if (signal?.aborted) throw abortError();
-    await this.ensureStarted();
+    const prompt = await buildPrompt(turns, opts);
+    await waitFor(this.ensureStarted(), signal);
     if (signal?.aborted) throw abortError();
-    const response = await fetch(`http://127.0.0.1:${this.port}/completion`, { method: 'POST', headers: { Authorization: `Bearer ${this.apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify({ ...settings(opts), prompt: buildPrompt(turns), stream }), signal });
+    const response = await fetch(`http://127.0.0.1:${this.port}/completion`, { method: 'POST', headers: { Authorization: `Bearer ${this.apiKey}`, 'content-type': 'application/json' }, body: JSON.stringify({ ...settings(opts), prompt: prompt.ids, stream }), signal: AbortSignal.any([AbortSignal.timeout(180000), ...(signal ? [signal] : [])]) });
     if (!response.ok) throw Error(`Local Franok-1 server returned HTTP ${response.status}`);
-    return response;
+    return { response, droppedTurns: prompt.droppedTurns };
   }
   async cliComplete(turns, opts, signal, onToken) {
     if (signal?.aborted) throw abortError();
     const { cli, gguf } = this.discover(); if (!cli || !gguf) throw Error('Local Franok-1 model or runtime unavailable');
     const s = settings(opts), started = Date.now();
     // Keep argv prompt safely under Linux MAX_ARG_STRLEN (128 KiB) in UTF-8 bytes without splitting tags.
-    const prompt = buildPrompt(turns, 60000);
+    const prompt = await buildPrompt(turns, opts, 60000);
+    if (signal?.aborted) throw abortError();
     return new Promise((resolve, reject) => {
       let settled = false;
       const done = (fn, val) => { if (settled) return; settled = true; clearTimeout(wallTimer); this.cliChildren.delete(child); signal?.removeEventListener('abort', abort); fn(val); };
-      const child = spawn(cli, ['-ngl', '0', '-t', String(this.threads), '-m', gguf, '-c', '16384', '-ctk', 'q8_0', '-ctv', 'q8_0', '-n', String(s.n_predict), '-p', prompt, '--temp', String(s.temperature), '--top-p', String(s.top_p), '--repeat-penalty', '1.1', '--no-display-prompt', '--simple-io', '--special', '--color', 'off', '-st'], { env: envFor(cli), stdio: ['ignore', 'pipe', 'pipe'] });
+      const child = spawn(cli, ['-ngl', '0', '-t', String(this.threads), '-m', gguf, '-c', String(CONTEXT_TOKENS), '-ctk', 'q8_0', '-ctv', 'q8_0', '-n', String(s.n_predict), '-p', prompt.text, '--chat-template', "{{ messages[-1]['content'] }}", '--temp', String(s.temperature), '--top-p', String(s.top_p), '--repeat-penalty', String(s.repeat_penalty), '--dry-multiplier', String(s.dry_multiplier), '--logit-bias', '10-inf', '--no-display-prompt', '--simple-io', '--color', 'off', '-st'], { env: envFor(cli), stdio: ['ignore', 'pipe', 'pipe'] });
       this.cliChildren.add(child);
-      let out = '', err = '', first = null, aborted = false, pending = '', emitted = false, footerSeen = false;
+      let out = '', err = '', answer = '', first = null, aborted = false, pending = '', footerSeen = false, checkingBanner = true;
       const decoder = new StringDecoder('utf8');
       const FOOTERS = ['\n[ Prompt:', '\nExiting...'];
+      const promptBytes = Buffer.from(prompt.text);
+      // The current llama-cli prints this preview even with --no-display-prompt.
+      const preview = '\n> ' + (promptBytes.length > 500
+        ? promptBytes.subarray(0, 500).toString('utf8') + ' ... (truncated)'
+        : prompt.text) + '\n';
+      const write = streamText(text => { if (first === null) first = Date.now(); answer += text; onToken?.(text); });
       const emit = (chunk, final = false) => {
         if (footerSeen) return;
         pending += chunk;
+        if (checkingBanner) {
+          if (pending.includes('Loading model')) {
+            const idx = pending.indexOf(preview);
+            if (idx < 0) {
+              if (final || pending.length > 65536) { pending = ''; footerSeen = true; }
+              return;
+            }
+            pending = pending.slice(idx + preview.length);
+          } else if (!final && pending.length < 32) return;
+          checkingBanner = false;
+        }
         for (const marker of FOOTERS) {
           const idx = pending.indexOf(marker);
           if (idx >= 0) { pending = pending.slice(0, idx); footerSeen = true; break; }
         }
-        let size = (final || footerSeen) ? pending.length : Math.max(0, pending.length - 16);
-        if (!final && !footerSeen && size > 0) {
-          const markerStart = pending.lastIndexOf('<|', size - 1);
-          if (markerStart >= 0) {
-            const markerEnd = pending.indexOf('|>', markerStart + 2);
-            if (markerEnd === -1 || markerEnd + 2 > size) size = markerStart;
-          }
-          const nl = pending.lastIndexOf('\n', size - 1);
-          if (nl >= 0 && pending.length - nl < 16) size = Math.min(size, nl);
-        }
-        let text = pending.slice(0, size); pending = pending.slice(size);
-        text = stripControlTags(text);
-        if (!emitted) text = text.trimStart();
-        if (text) { emitted = true; onToken?.(text); }
+        const size = (final || footerSeen) ? pending.length : Math.max(0, pending.length - 16);
+        write(pending.slice(0, size), final || footerSeen);
+        pending = pending.slice(size);
       };
       const abort = () => { aborted = true; this.terminate(child); };
       const wallTimer = setTimeout(() => { this.terminate(child); done(reject, Error('Local Franok-1 CLI timed out')); }, 120000);
       wallTimer.unref();
       signal?.addEventListener('abort', abort, { once: true }); if (signal?.aborted) abort();
-      child.stdout.on('data', b => { if (first === null) first = Date.now(); const chunk = decoder.write(b); out += chunk; emit(chunk); if (out.length > 4 * 1024 * 1024) abort(); });
+      child.stdout.on('data', b => { const chunk = decoder.write(b); out += chunk; emit(chunk); if (out.length > 4 * 1024 * 1024) abort(); });
       child.stderr.on('data', b => { err = (err + b.toString()).slice(-4096); });
       child.on('error', e => { done(reject, Error(e?.code ? `Local Franok-1 CLI spawn failed (${e.code})` : 'Local Franok-1 CLI spawn failed')); });
       child.on('close', code => {
         if (aborted) return done(reject, abortError());
         if (code !== 0) return done(reject, Error('Local Franok-1 CLI failed'));
         const tail = decoder.end(); out += tail; emit(tail, true);
+        if (!answer.trim()) return done(reject, Error('Local Franok-1 CLI returned an empty answer'));
         const m = /Generation:\s*([0-9.]+)\s*t\/s/.exec(out + '\n' + err);
-        done(resolve, { text: cleanLlamaOutput(out), tokensPerSecond: m ? Number(m[1]) : null, ttftMs: first === null ? null : first - started, elapsedMs: Date.now() - started, tokensCached: null, backend: 'llama-cli' });
+        done(resolve, { text: answer.trim(), tokensPerSecond: m ? Number(m[1]) : null, ttftMs: first === null ? null : first - started, elapsedMs: Date.now() - started, tokensCached: null, droppedTurns: prompt.droppedTurns, backend: 'llama-cli' });
       });
     });
   }
-  async complete(turns, opts = {}, signal) { const started = Date.now(); const backend = await this.readyBackend(); if (backend === 'llama-cli') return this.cliComplete(turns, opts, signal); const response = await this.request(turns, opts, signal, false); return metrics(await response.json(), started, null, backend); }
+  async complete(turns, opts = {}, signal) {
+    const started = Date.now(), backend = await this.readyBackend(signal);
+    if (backend === 'llama-cli') return this.cliComplete(turns, opts, signal);
+    const { response, droppedTurns } = await this.request(turns, opts, signal, false);
+    return { ...metrics(await response.json(), started, null, backend), droppedTurns };
+  }
   streamCompletion(turns, opts = {}, externalSignal) {
     const runtime = this, controller = new AbortController(), encoder = new TextEncoder();
     const abort = () => controller.abort();
@@ -190,19 +233,20 @@ class Franok1Runtime {
         const send = (event, data) => { if (!closed) output.enqueue(encoder.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)); };
         const started = Date.now(); let first = null, accumulated = '';
         try {
-          const backend = await runtime.readyBackend();
+          const backend = await runtime.readyBackend(controller.signal);
           if (controller.signal.aborted) throw abortError();
           send('meta', { backend, threads: runtime.threads });
           if (backend === 'llama-cli') { const result = await runtime.cliComplete(turns, opts, controller.signal, text => send('token', { text })); send('done', { ...result, tokensEvaluated: null, tokensPredicted: null, stopped: false }); }
           else {
-            const response = await runtime.request(turns, opts, controller.signal, true);
-            const reader = response.body.getReader(), decoder = new TextDecoder(); let buffer = '', final = {};
+            const { response, droppedTurns } = await runtime.request(turns, opts, controller.signal, true);
+            const reader = response.body.getReader(), decoder = new TextDecoder(); let buffer = '', final = null;
+            const write = streamText(delta => { if (first === null) first = Date.now(); accumulated += delta; send('token', { text: delta }); });
             const processFrame = (frame) => {
               const data = frame.split('\n').filter(l => l.startsWith('data:')).map(l => l.slice(5).trimStart()).join('\n');
               if (!data || data === '[DONE]') return;
               const item = JSON.parse(data);
               if (item.error) throw Error('Local Franok-1 server generation failed');
-              if (item.content) { const delta = item.content.replace(/<\|end\|>$/, ''); if (delta) { if (first === null) first = Date.now(); accumulated += delta; send('token', { text: delta }); } }
+              if (typeof item.content === 'string') write(item.content);
               if (item.stop) final = item;
             };
             while (true) {
@@ -221,12 +265,16 @@ class Franok1Runtime {
                 processFrame(frame);
               }
             }
-            if (!controller.signal.aborted) send('done', { ...metrics({ ...final, content: accumulated }, started, first, backend), stopped: false });
+            if (!controller.signal.aborted) {
+              if (!final) throw Error('The local Franok-1 stream ended early');
+              write('', true);
+              send('done', { ...metrics({ ...final, content: accumulated }, started, first, backend), droppedTurns, stopped: false });
+            }
           }
         } catch (err) {
           const wasAborted = controller.signal.aborted;
           if (!wasAborted) controller.abort();
-          if (!closed && !wasAborted) send('error', { message: err.name === 'AbortError' ? 'Request aborted' : 'Local Franok-1 generation failed' });
+          if (!closed && !wasAborted) send('error', { message: err.code === 'context-length' ? err.message : 'Local Franok-1 generation failed' });
         }
         finally { externalSignal?.removeEventListener('abort', abort); if (!closed) { closed = true; output.close(); } }
       },

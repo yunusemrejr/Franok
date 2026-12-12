@@ -1,10 +1,11 @@
+import { recallEvidence, edgeEvidence } from './evidence.mjs';
 import { blot } from './blot.mjs';
 import { signature } from './signature.mjs';
 import { pointsAtOtherLanguage } from './language.mjs';
 import { bindDiagram } from './diagram.mjs';
 import { buildPrompt, retrieve, recallMessage, excerpt } from './session.mjs';
 import { renderReply } from './reply.mjs';
-import { readPlan, planBars, bars, picked, note, keys, icon } from './planview.mjs';
+import { readPlan, planBars, bars, picked, note, keys } from './planview.mjs';
 import { render as renderMade, wholeWords } from './make.mjs';
 import { respond, consult, loadKnowledge, understand } from './mind/mind.mjs';
 import { guessLanguage } from './mind/text.mjs';
@@ -23,7 +24,8 @@ const sessions = await loadSessions();
 let current = sessions.find((s) => s.id === activeId()) || sessions[0] || make();
 let view, worker, pending, ready, tokenizerPromise, tokenizerUrl, job, tok, meaning, senseCalls = 0, loadedInfo = null;
 // Class names of the Plan/Helm heads, sent by the runtime once the weights are loaded; kept so saved plans draw before that.
-let planNames = JSON.parse(localStorage.getItem('franok.plan') || 'null');
+let planNames = null;
+try { planNames = JSON.parse(localStorage.getItem('franok.plan')); } catch { /* Discard a damaged cache. */ }
 const mounted = new Map();
 const scratch = 'franok-scratch';
 const sessionState = new Set();
@@ -31,13 +33,18 @@ const release = await fetch('./release.json').then((r) => r.ok ? r.json() : {}).
 const models = releaseModels(release);
 const primaryWebModel = models.find((m) => m.id === 'v2' || m.id === 'franok-2') || models.find((m) => m.id === release.defaultModel) || models[0] || null;
 const logicWebModel = models.find((m) => m.id === 'v2-logic' || m.id === 'franok-2-logic' || /\blogic\b/i.test(m.name || '')) || null;
-const defaultEdge = (Array.isArray(release.edgeModels) && release.edgeModels[0]) || null;
+const defaultEdge = release.edgeModels?.find(m => m.id === release.defaultEdgeModel) || release.edgeModels?.[0] || null;
+let canGPU = Boolean(defaultEdge?.webgpu && navigator.gpu);
+if (canGPU && !release.localEdge?.available) {
+  try { canGPU = Boolean(await navigator.gpu.requestAdapter()); } catch { canGPU = false; }
+}
+const edgeAvailable = () => Boolean(release.localEdge?.available || canGPU);
 const defaultEdgeId = release.defaultEdgeModel || defaultEdge?.id || '';
 const savedModel = localStorage.getItem('franok.model.v3') || '';
 const savedFormat = localStorage.getItem('franok.format') || '';
 let activeModel = resolveModel(release, savedModel);
 let activeFormat = weightFormat(release, activeModel.id, savedFormat);
-let activeEdge = Boolean(defaultEdgeId && (!savedModel || savedModel === defaultEdgeId));
+let activeEdge = Boolean(defaultEdgeId && edgeAvailable() && (!savedModel || savedModel === defaultEdgeId));
 let activeLocalEdge = Boolean(activeEdge && release.localEdge?.available);
 let localEdgeWarm = 'idle', localEdgeWarmPromise = null;
 let activeAsset, modelKey, firstRun;
@@ -46,8 +53,9 @@ const polishRelease = defaultEdge?.webgpu?.polish;
 const franok1Polish = polishRelease?.manifest && Number.isSafeInteger(polishRelease.bytes) &&
   polishRelease.bytes > 0 && /^[0-9a-f]{64}$/i.test(polishRelease.sha256) ? polishRelease : undefined;
 const franok1Backend = () => franok1Ready?.polish ? 'WebGPU + Polish' : 'WebGPU';
-const sessionSettings = (raw) => settings(activeEdge && !activeLocalEdge && defaultEdge?.webgpu
-  ? { temperature: 0.4, topP: 0.9, ...raw } : raw);
+const sessionSettings = (raw) => settings(activeEdge
+  ? { temperature: 0.4, topP: 0.9, ...raw, calculator:true } : raw);
+const preferences = () => sessionSettings(activeEdge ? current.edgeOptions ?? {enterSends:current.options?.enterSends} : current.options);
 const number = new Intl.NumberFormat('en', { maximumFractionDigits: 1 });
 const dates = new Intl.DateTimeFormat('en', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 const sizeLabel = (bytes) => Number.isFinite(bytes) && bytes > 0 ? number.format(bytes / 1e6) + ' MB' : '';
@@ -64,7 +72,7 @@ function modelFileName(asset, fmt, modelId) {
   return modelId && modelId !== 'default' ? modelId + '/' + file : file;
 }
 function loadedLabel() {
-  if (activeEdge && defaultEdge) return defaultEdge.name + ' · Q4 GGUF';
+  if (activeEdge && defaultEdge) return 'Franok-1 · ' + (activeLocalEdge ? 'Q4 GGUF' : franok1Backend());
   const name = loadedInfo?.modelName || activeModel.name || 'Franok';
   const modelId = loadedInfo?.model || (release.models ? activeModel.id : '');
   const file = loadedInfo?.file ? (modelId && !loadedInfo.file.includes('/') ? modelId + '/' + loadedInfo.file : loadedInfo.file) : modelFileName(activeAsset, activeFormat, modelId);
@@ -96,49 +104,32 @@ function syncModelInfo() {
   activeLocalEdge = Boolean(activeEdge && release.localEdge?.available);
   activeAsset = activeModel.formats?.[activeFormat];
   modelKey = activeEdge
-    ? defaultEdgeId + ':q4_k_m'
+    ? defaultEdgeId + (activeLocalEdge ? ':gguf' : ':webgpu')
     : [release.version, release.revision, ...(release.models ? [activeModel.id] : []), activeFormat, activeAsset?.sha256].join(':');
   const defaultSize = sizeLabel(activeAsset?.bytes);
   const edgeBytes = (defaultEdge?.webgpu?.bytes || 0) + (franok1Polish?.bytes || 0);
-  firstRun = activeLocalEdge
-    ? 'Runs locally via llama.cpp (Q4_K_M GGUF, 16K context).'
-    : activeEdge && defaultEdge?.webgpu
-      ? 'One ' + sizeLabel(edgeBytes) + ' WebGPU download before your first reply (cached in browser).'
-    : activeEdge
-      ? 'Runs locally in the Franok desktop app or llama.cpp. Pick Franok 2 in the dropdown for in-browser chat.'
-      : release.native
-        ? 'Weights stay on this computer.'
-        : defaultSize ? 'One ' + defaultSize + ' download before your first reply.' : 'Download the model once; replies run locally.';
+  const readyNow = activeLocalEdge ? localEdgeWarm === 'server' : activeEdge ? Boolean(franok1Ready) : Boolean(ready);
+  const backend = activeLocalEdge ? 'llama.cpp' : activeEdge ? franok1Backend() : 'WebAssembly';
+  const size = activeLocalEdge ? '' : activeEdge ? sizeLabel(edgeBytes) : defaultSize;
+  firstRun = activeLocalEdge ? 'GGUF on this computer · 16K context'
+    : readyNow ? 'Ready on this device.' : size ? 'First model use may download ' + size + '. Your messages stay here.' : 'Messages stay on this device.';
   const badge = $('loaded-model');
-  const isReady = activeLocalEdge || (activeEdge && franok1Ready) || (!activeEdge && ready);
-  if (activeLocalEdge) {
-    badge.textContent = localEdgeWarm === 'server' ? 'Ready · llama-server' : 'Ready · local GGUF';
-    badge.title = localEdgeWarm === 'server'
-      ? 'Franok-1 255M warm in llama-server (16K context)'
-      : 'Franok-1 255M local GGUF via llama.cpp (16K context)';
-  } else if (activeEdge && defaultEdge?.webgpu) {
-    badge.textContent = franok1Ready ? 'Loaded · ' + defaultEdge.name + ' · ' + franok1Backend() : 'WebGPU · ' + sizeLabel(edgeBytes);
-    badge.title = defaultEdge.name + ' · ' + franok1Backend() + (franok1Ready?.polishError ? ' (Polish unavailable)' : '');
-  } else if (activeEdge) {
-    badge.textContent = 'Desktop / llama.cpp · ' + (sizeLabel(defaultEdge?.gguf?.bytes) || 'GGUF');
-    badge.title = loadedLabel();
-  } else if (isReady && loadedInfo) {
-    const cap = runtimeTag(loadedInfo);
-    const name = loadedInfo.modelName || activeModel.name || 'Franok';
-    const fmt = loadedInfo.format || activeFormat;
-    badge.textContent = 'Loaded · ' + name + ' · ' + fmt + (cap ? ' (' + cap + ')' : '');
-    badge.title = [loadedLabel(), cap, loadedInfo.threadFallback ? 'Single-thread fallback: ' + loadedInfo.threadFallback : ''].filter(Boolean).join(' · ');
-  } else {
-    badge.textContent = 'Not loaded · ' + loadedLabel();
-    badge.title = loadedLabel();
-  }
-  badge.dataset.state = isReady ? 'loaded' : 'idle';
+  badge.textContent = [backend, readyNow ? 'Ready' : activeLocalEdge ? (localEdgeWarm === 'warming' ? 'Starting…' : 'Local GGUF') : size].filter(Boolean).join(' · ');
+  badge.title = [loadedLabel(), activeEdge ? franok1Ready?.polishError && 'Polish unavailable' : runtimeTag(loadedInfo)].filter(Boolean).join(' · ');
+  badge.dataset.state = readyNow ? 'loaded' : 'idle';
+  $('platform-detail').textContent = backend;
+  $('architecture-title').textContent = 'Inside ' + (activeEdge ? 'Franok-1' : activeModel.name);
+  $('classic-intro').hidden = activeEdge;
+  for (const el of $('inside').children) if (el.tagName !== 'HEADER') el.hidden = el.id === 'edge-guide' ? !activeEdge : activeEdge;
+  $('edge-runtime').textContent = activeLocalEdge ? 'This computer uses the Q4_K_M GGUF with llama.cpp. Polish is available on the WebGPU path.'
+    : franok1Ready?.polishError ? 'WebGPU is using the base weights. Polish could not load.'
+    : 'WebGPU uses shared Q4 weights. It also tries to load Polish, a trained layer that adjusts the model’s output before decoding.';
   const getNav = document.querySelector('.rail [data-view="get"]');
   if (getNav) getNav.hidden = false;
   const facts = [];
   const params = activeEdge ? defaultEdge?.parametersUnique : (loadedInfo?.parameters ?? activeModel.parameters ?? release.parameters);
   if (Number.isFinite(params) && params > 0) facts.push(number.format(params / 1e6) + ' million parameters');
-  if (!activeEdge && Number.isFinite(release.benchmark?.tokensPerSecond) && published(release.benchmark.device)) facts.push(number.format(release.benchmark.tokensPerSecond) + ' tokens/s on ' + release.benchmark.device);
+  if (!activeEdge && activeModel.id === release.defaultModel && Number.isFinite(release.benchmark?.tokensPerSecond) && published(release.benchmark.device)) facts.push(number.format(release.benchmark.tokensPerSecond) + ' tokens/s on ' + release.benchmark.device);
   $('model-facts').textContent = facts.join(' · ');
   $('model-facts').hidden = !facts.length;
 }
@@ -149,13 +140,13 @@ function renderSwitcher() {
   if (defaultEdge) {
     allOptions.push({
       id: defaultEdge.id,
-      label: defaultEdge.name + (release.localEdge?.available ? ' (Default · Local)' : defaultEdge.webgpu ? ' (Default · WebGPU)' : ' (Default · GGUF)'),
+      label: 'Franok-1' + (edgeAvailable() ? '' : ' · unavailable'),
     });
   }
   for (const m of models) {
     allOptions.push({
       id: m.id,
-      label: m.role ? m.name + ' — ' + m.role : m.name,
+      label: m.name,
     });
   }
   if (select) {
@@ -164,6 +155,7 @@ function renderSwitcher() {
       const el = document.createElement('option');
       el.value = opt.id;
       el.textContent = opt.label;
+      el.disabled = opt.id === defaultEdgeId && !edgeAvailable();
       select.append(el);
     }
     select.value = activeEdge && defaultEdge ? defaultEdge.id : activeModel.id;
@@ -189,6 +181,28 @@ function renderSwitcher() {
   }
   fmtBox.hidden = activeEdge || fmts.length <= 1;
   $('modelbar').hidden = view === 'get';
+  $('model-list').replaceChildren();
+  for (const opt of allOptions) {
+    const edge = opt.id === defaultEdgeId, m = models.find(x => x.id === opt.id);
+    const row = document.createElement('button');
+    row.type = 'button';
+    row.disabled = edge && !edgeAvailable();
+    row.setAttribute('aria-pressed', String(select.value === opt.id));
+    const heading = document.createElement('strong'), desc = document.createElement('span'), detail = document.createElement('small');
+    heading.textContent = opt.label;
+    desc.textContent = edge ? 'Longer chats, source lookup and experimental English drafts'
+      : m === logicWebModel ? 'Maths, logic and code with adjustable reply format' : 'English and Turkish conversation, charts, posters and timers';
+    detail.textContent = edge ? release.localEdge?.available ? '16K context · llama.cpp · local GGUF'
+      : canGPU ? '16K context · WebGPU · ' + sizeLabel(defaultEdge.webgpu.bytes + (franok1Polish?.bytes || 0))
+      : 'Requires WebGPU or llama.cpp with the local GGUF'
+      : 'WebAssembly · ' + availableFormats(release,m.id).map(f => f.toUpperCase() + ' ' + sizeLabel(m.formats[f].bytes)).join(' / ');
+    row.append(heading,desc,detail);
+    row.onclick = () => { $('models-dialog').close(); switchSelection(opt.id,activeFormat); };
+    $('model-list').append(row);
+  }
+  $('install-edge').hidden = !release.localEdge?.canInstall || release.localEdge.available;
+  $('install-edge').textContent = 'Download CPU weights · ' + sizeLabel(release.localEdge?.downloadBytes);
+
 }
 function applyBrowserModel(nextModelId, nextFormat) {
   const wasEdge = activeEdge;
@@ -223,41 +237,48 @@ async function switchAndSend(modelId, fallbackIndex) {
   current.turns.push(answer);
   save();
   paint();
-  generate(current, answer, sessionSettings(current.options));
+  generate(current, answer, preferences());
 }
-async function switchSelection(nextModelId, nextFormat) {
+function switchSelection(nextModelId, nextFormat) {
   if (job) return;
   if (defaultEdge && nextModelId === defaultEdge.id) {
-    if (activeEdge) return;
+    if (activeEdge || !edgeAvailable()) return;
+    discardWorker(Error('Switched model.'));
     activeEdge = true;
     localStorage.setItem('franok.model.v3', defaultEdge.id);
     syncModelInfo();
     renderSwitcher();
     if (activeLocalEdge) warmupLocalEdge();
-    status(current, activeLocalEdge
-      ? defaultEdge.name + ' ready on this device (llama.cpp).'
-      : defaultEdge.webgpu ? defaultEdge.name + ' selected for WebGPU.' : defaultEdge.name + ' selected for local use.');
-    return;
-  }
-  if (!applyBrowserModel(nextModelId, nextFormat)) return;
-  const run = job = { session: current, status: 'Loading ' + loadedLabel() + '…' };
-  flags();
-  status(current, run.status);
-  try {
-    await load((text) => status(current, text));
-    status(current, loadedLabel() + ' ready on this device.');
-  } catch (error) {
-    status(current, error.message || 'Could not load the selected model.');
-  } finally {
-    job = null;
-    resting.pour(null);
-    flags();
-    readout(current);
-    strip();
-  }
+  } else if (!applyBrowserModel(nextModelId, nextFormat)) return;
+  $('inside').scrollTop = 0;
+  $('readout').hidden = true;
+  $('readInfo').textContent = '';
+  $('traceText').dispatchEvent(new Event('input'));
+  const top = $('stream').scrollTop;
+  paint();
+  $('stream').scrollTop = top;
+  status(current,firstRun);
 }
+$('compare').onclick = () => $('models-dialog').showModal();
+$('install-edge').onclick = async () => {
+  if (job) return;
+  const button = $('install-edge'), info = $('install-status');
+  job = {installing:true}; flags();
+  button.disabled = true;
+  info.textContent = 'Downloading and verifying Franok-1…';
+  try {
+    const response = await fetch('./api/franok1/install', {method:'POST'});
+    const data = await response.json();
+    if (!response.ok || !data.available) throw Error(data.error || 'Could not verify the GGUF file.');
+    Object.assign(release.localEdge, data, {canInstall:false});
+    info.textContent = 'CPU weights verified. Select Franok-1 to use them.';
+    if (activeEdge) { franok1Client?.dispose(); franok1Client = null; franok1Ready = false; }
+    syncModelInfo(); renderSwitcher(); strip();
+  } catch (e) { info.textContent = e.message; }
+  finally { job = null; button.disabled = false; flags(); }
+};
 $('platform-name').textContent = location.protocol === 'franok:' ? 'Ubuntu desktop' : 'On this device';
-$('platform-detail').textContent = 'WebAssembly';
+
 const windowSize = release.architectureWindow ?? 512;
 for (const node of document.querySelectorAll('[data-window]')) node.textContent = windowSize;
 syncModelInfo();
@@ -375,7 +396,7 @@ const threadLayer = () => threadPromise ??= new Promise((resolve) => {
     else if (data?.type === 'error' && data.id) { pending.get(data.id)?.reject(Error(data.message)); pending.delete(data.id); }
     else if (data?.type === 'error') fail();
   };
-  worker.postMessage({ type: 'load', manifest: new URL(spec.manifest, location.href).href, weights: new URL(spec.weights, location.href).href });
+  worker.postMessage({ type: 'load', manifest: new URL(spec.manifest, document.baseURI).href, weights: new URL(spec.weights, document.baseURI).href });
 });
 function status(session, text) {
   if (job?.session === session) job.status = text;
@@ -434,8 +455,8 @@ function highlight(i) {
   el.focus({ preventScroll: true });
   el.scrollIntoView({ block: 'start' });
 }
-const labels = { solve: 'Solved exactly', know: 'Built-in facts', calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
-const author = (turn) => (Object.hasOwn(labels, turn.tool) ? labels[turn.tool] : labels[turn.role]) || 'Franok';
+const labels = { noted: 'This conversation', missing: 'No source', notes: 'Local notes', revision: 'Edited from chat', solve: 'Solved exactly', know: 'Built-in facts', calculator: 'Calculator', language: 'Language notice', recall: 'Session search', chart: 'Chart', design: 'Design', convert: 'Converter', timer: 'Timer', user: 'You', assistant: 'Franok' };
+const author = (turn) => (Object.hasOwn(labels, turn.tool) ? labels[turn.tool] : turn.modelName || labels[turn.role]) || 'Franok';
 // The message as the tokens the model read, so the Pick tags can be laid over its words.
 function split(text) {
   const ids = tok.encode(text), decoder = new TextDecoder();
@@ -505,6 +526,9 @@ function message(t, index) {
     if (tok && plan?.pick) { const { pieces } = split(t.text), pick = tags(plan, pieces); if (pick) body.append(picked(pieces, pick)); else body.textContent = t.text; }
     else body.textContent = t.text;
   } else {
+    if (t.modelName && !t.tool) {
+      const by = document.createElement('strong'); by.className = 'byline'; by.textContent = t.modelName; margin.append(by);
+    }
     if (t.plan) margin.append(planNote(t.plan));
     else if (t.tool) margin.append(labels[t.tool]);
     const reading = threadLine(t);
@@ -540,6 +564,18 @@ function message(t, index) {
     actions.append(getBtn);
     item.append(actions);
   }
+  if (t.route === 'missing' && !t.sources && index === current.turns.length - 1 && activeEdge && current.edgeMode !== 'sources' && current.edgeMode !== 'raw') {
+    const retry = document.createElement('button');
+    retry.className = 'source retry'; retry.textContent = 'Try Franok-1 without sources';
+    retry.disabled = Boolean(job);
+    retry.onclick = () => {
+      if (job || !activeEdge || current.turns.at(-1) !== t) return;
+      const answer = { role:'assistant', text:'', at:Date.now() };
+      current.turns[index] = answer;
+      paint(); generate(current,answer,{ ...preferences(), calculator:false, raw:true });
+    };
+    item.append(retry);
+  }
   if (t.made) { const slot = document.createElement('div'); slot.className = 'slot'; body.hidden = true; item.append(slot); mount(t, slot); }
   if (t.tool === 'recall') for (const source of t.sources || []) {
     const b = document.createElement('button'); b.className = 'source'; b.textContent = 'Go to turn ' + (source + 1);
@@ -557,9 +593,24 @@ const showFormat = keys($('keys-format'), 'format', ['line', 'paragraph', 'steps
 const showLength = keys($('keys-length'), 'length', ['brief', 'short', 'medium', 'long'], press('length'));
 // Tinted keys repeat the model's latest choice; ink keys are the ones locked for the next reply.
 function strip() {
-  const plan = current.turns.findLast((t) => t.plan)?.plan;
+  const lastAnswer = current.turns.findLast((t) => t.role === 'assistant');
+  const plan = !activeEdge && lastAnswer?.modelName === activeModel.name ? lastAnswer.plan : null;
   const lang = current.lang;
-  if (release.native) $('welcome').querySelector('h1').textContent = lang === 'tr' ? 'Bu bilgisayarda çalışan bir dil modeli.' : 'A language model that runs on this computer.';
+  $('keys-format').hidden = $('keys-length').hidden = $('keys-lang').hidden = activeEdge;
+  $('edge-mode').hidden = !activeEdge;
+  $('answer-mode').value = current.edgeMode || 'auto';
+  $('mode-help').textContent = { auto:'Check local sources first', sources:'No free generation', raw:'Unverified generation' }[$('answer-mode').value];
+  const name = activeEdge ? 'Franok-1' : activeModel.name;
+  $('welcome').querySelector('h1').textContent = name;
+  $('draft').placeholder = activeEdge && current.edgeMode === 'sources' ? 'Ask about a message or a local fact…' : 'Message ' + name + '…';
+  $('capabilities').textContent = !activeEdge && !preferences().calculator ? 'Chat in English or Turkish using the selected model. Local tools are off in session controls.' : activeEdge
+    ? current.edgeMode === 'raw' ? 'Experimental English generation with up to 16K tokens of context. Check facts before you rely on them.'
+    : current.edgeMode === 'sources' ? 'Look up a detail in this conversation, check a local reference or solve a calculation.'
+    : 'Search your messages, check local facts or try an English draft. Generated replies can be unreliable.'
+    : activeModel === logicWebModel || activeModel.id === logicWebModel?.id
+    ? 'Work through maths, logic and code in English or Turkish. Choose the shape and length of the reply.'
+    : 'Chat in English or Turkish. Turn your numbers into a chart, make a poster or start a timer.';
+  renderStarts();
   showLang({ model: current.turns.length && !current.languageChosen ? current.lang : null, locked: current.languageChosen ? current.lang : null, lang });
   showFormat({ model: plan?.forced?.includes('format') ? null : plan?.format, locked: current.force?.format, lang });
   showLength({ model: plan?.forced?.includes('length') ? null : plan?.length, locked: current.force?.length, lang });
@@ -578,6 +629,9 @@ function flags() {
   $('send').hidden = own; $('stop').hidden = !own;
   $('send').disabled = $('run-trace').disabled = Boolean(job);
   $('stop').disabled = !own || !job.generating || job.stopped || job.finishing;
+  $('compare').disabled = Boolean(job && !job.installing);
+  $('answer-mode').disabled = Boolean(job);
+  for (const row of $('model-list').children) row.disabled = Boolean(job) || (row === $('model-list').firstElementChild && defaultEdge && !edgeAvailable());
   $('controls').disabled = own;
   for (const id of ['keys-lang', 'keys-format', 'keys-length']) $(id).disabled = own;
   if ($('model-select')) $('model-select').disabled = Boolean(job);
@@ -597,7 +651,7 @@ function paint() {
   $('find').disabled = empty;
   if (view === 'chat') $('viewname').textContent = title(current);
   status(current, job?.session === current ? job.status
-    : activeEdge && !activeLocalEdge && franok1Ready && defaultEdge ? defaultEdge.name + ' ready on ' + franok1Backend() + '.'
+    : activeEdge && !activeLocalEdge && franok1Ready && defaultEdge ? 'Franok-1 ready on ' + franok1Backend() + '.'
     : !activeEdge && ready ? loadedLabel() + ' ready on this device.'
     : firstRun);
   readout(current); flags(); history(); strip();
@@ -644,6 +698,7 @@ async function load(progress) {
 function stop() {
   if (job?.session !== current || !job.generating || job.finishing) return;
   job.stopped = true; flags(); status(current, 'Stopping…');
+  if (job.cancelLoad) { job.cancelLoad(); resting.pour(null); return; }
   if (job.abort) job.abort.abort();
   if (job.franok1) job.franok1.stop();
   if (pending?.expected === 'done') worker?.postMessage({ type: 'stop' });
@@ -675,6 +730,7 @@ async function writeLine(session, answer, config) {
 }
 async function generateLocalEdge(session, answer, transcript, config, run) {
   const payload = JSON.stringify({
+    system: config.system,
     turns: transcript.map((t) => ({ role: t.role, text: t.text })),
     maxTokens: config.maxNew || config.maxTokens || 160,
     temperature: config.temperature ?? 0.6,
@@ -787,6 +843,7 @@ async function generateLocalEdge(session, answer, transcript, config, run) {
               ? (cached || 0) + (evaluated || 0) + (predicted ?? count)
               : Number.isFinite(d?.tokens) ? d.tokens : count;
         const noteParts = [];
+        if (d.droppedTurns) noteParts.push(d.droppedTurns + ' earlier messages outside context');
         if (Number.isFinite(ttft)) noteParts.push(ttft + ' ms TTFT');
         if (cached > 0) noteParts.push(cached + ' cached');
         else if (d?.cached === true || d?.promptCached === true) noteParts.push('KV cached');
@@ -839,6 +896,7 @@ async function generateLocalEdge(session, answer, transcript, config, run) {
     }
     buffer += decoder.decode();
     if (buffer.trim()) handleFrame(buffer);
+    if (!finished && !run.stopped) throw Error('The local stream ended early. The reply may be incomplete.');
     if (!finished) {
       answer.route = 'local-gguf';
       const now = performance.now();
@@ -881,6 +939,11 @@ async function generateWebGpuEdge(session, answer, transcript, config, run) {
         if (err?.code === 'device-lost' || type === 'load') dropClient();
         reject(err);
       };
+      if (type === 'load') {
+        run.generating = true;
+        run.cancelLoad = () => fail(Error('Model download stopped.'));
+        flags();
+      }
       transport.onmessage = ({ data }) => {
         if (data.type === 'error') {
           const error = Error(data.message || 'WebGPU inference failed.');
@@ -909,9 +972,10 @@ async function generateWebGpuEdge(session, answer, transcript, config, run) {
   try {
     if (!franok1Ready) {
       const gpu = defaultEdge.webgpu;
-      franok1Ready = await franok1Client.load({ manifestUrl: gpu.manifest, tokenizerUrl: gpu.tokenizer, baseUrl: gpu.baseUrl, polish: franok1Polish }, (d) => {
+      franok1Ready = await franok1Client.load({ manifestUrl: new URL(gpu.manifest,document.baseURI).href, tokenizerUrl: new URL(gpu.tokenizer,document.baseURI).href, baseUrl: gpu.baseUrl, polish: franok1Polish }, (d) => {
         if (d.type === 'download') { resting.pour(d.pct / 100); status(session, 'Downloading Franok-1 WebGPU · ' + d.pct + '%'); }
       });
+      delete run.cancelLoad;
       if (franok1Ready.polishError) console.warn('Franok-1 is using base WebGPU:', franok1Ready.polishError);
       resting.pour(null); syncModelInfo();
     }
@@ -937,7 +1001,7 @@ async function generateWebGpuEdge(session, answer, transcript, config, run) {
   };
   run.generating = true; run.franok1 = franok1Client; flags();
   try {
-    await franok1Client.generate({ session: session.id, turns: transcript.map(t => ({ role: t.role, text: t.text })), maxTokens: config.maxNew || 160, temperature: config.temperature, topP: config.topP }, (d) => {
+    await franok1Client.generate({ session: session.id, system: config.system, turns: transcript.map(t => ({ role: t.role, text: t.text })), maxTokens: config.maxNew || 160, temperature: config.temperature, topP: config.topP }, (d) => {
       if (d.type === 'prefill') {
         position = (Number.isFinite(d.reused) ? d.reused : 0) + (Number.isFinite(d.done) ? d.done : 0);
         if (!run.stopped) status(session, 'Reading prompt · ' + d.done + ' / ' + d.total);
@@ -960,7 +1024,7 @@ async function generateWebGpuEdge(session, answer, transcript, config, run) {
         const ttft = Number.isFinite(d.ttftMs) ? ' · ' + Math.round(d.ttftMs) + ' ms TTFT' : '';
         const spd = Number.isFinite(d.tokensPerSecond) ? ' · ' + number.format(d.tokensPerSecond) + ' tok/s' : '';
         const backend = franok1Backend();
-        session.memory = { model: modelKey, speed: Number.isFinite(d.tokensPerSecond) ? d.tokensPerSecond : undefined, position: d.position, note: backend + ttft };
+        session.memory = { model: modelKey, speed: Number.isFinite(d.tokensPerSecond) ? d.tokensPerSecond : undefined, position: d.position, note: backend + ttft + (d.droppedTurns ? ' · ' + d.droppedTurns + ' earlier messages outside context' : '') };
         status(session, d.reason === 'stop' || run.stopped ? 'Generation stopped.' : 'Franok-1 255M (' + backend + ')' + spd + ttft);
         if (!answer.text.trim() && !run.stopped) {
           answer.text = 'Franok-1 255M did not write a readable reply this time. Ask again in other words, or switch below to Franok 2 (WASM).';
@@ -971,27 +1035,49 @@ async function generateWebGpuEdge(session, answer, transcript, config, run) {
   } finally { if (frame) cancelAnimationFrame(frame); delete answer.fresh; update(); }
 }
 async function generate(session, answer, config) {
+  answer.modelName = activeEdge ? 'Franok-1' : activeModel.name;
+  if (activeEdge && (config.raw || session.edgeMode === 'raw')) config = {...config, calculator:false, raw:true};
   const run = job = { session, status: 'Preparing your message…' };
   flags(); status(session, run.status);
   try {
     const transcript = session.turns.slice(0, -1), asked = transcript.at(-1).text;
     const firstTurn = transcript.length === 1;
-    if (!session.languageChosen) session.lang = guessLanguage(asked) || session.lang;
+    if (activeEdge || !session.languageChosen) session.lang = guessLanguage(asked) || session.lang;
+    const evidence = !config.raw && recallEvidence(asked, transcript.slice(0,-1), session.lang);
+    if (evidence) {
+      Object.assign(answer,evidence); session.mind = {};
+      status(session,evidence.sources ? 'Quoted from your message.' : 'No matching statement in this session.');
+      return;
+    }
     // Exact solvers and sure facts answer before the weights are loaded.
     const kb = config.calculator ? await knowledge().catch(() => null) : null;
     // A follow-up is read by Thread first for browser models, so the exact solvers and facts see what it refers back to.
     let thread = null;
-    if (!activeEdge && transcript.length > 1) {
+    if (!config.raw && transcript.length > 1) {
       try { [, thread] = await Promise.all([tokenizer(), threadLayer()]); } catch { thread = null; }
     }
     const understood = await understand({ text: asked, turns: transcript, lang: session.lang, tok, thread });
     // A request to rework the last reply is the model's job; everything else may be answered by a solver or a fact.
-    const found = understood.kind ? { direct: null } : consult({ text: understood.asked, lang: session.lang, state: session.mind || {}, config, kb, force: session.force || {}, turns: transcript });
+    const found = understood.kind ? { direct: null } : consult({ text: understood.asked, lang: session.lang, state: session.mind || {}, config, kb, force: activeEdge ? {} : session.force || {}, turns: transcript });
     if (found.direct) {
       Object.assign(answer, { text: found.direct.text, tool: found.direct.tool, source: found.direct.source, route: found.direct.route, ...(understood.told ? { thread: understood.told } : {}) });
       session.mind = found.direct.state || {};
-      status(session, found.direct.route === 'solve' ? 'Solved exactly.' : 'Answered from built-in facts.');
+      if (['personal','future'].includes(found.direct.kind)) answer.tool = 'missing';
+      status(session, answer.tool === 'missing' ? 'No local source.' : found.direct.route === 'solve' ? 'Solved exactly.' : 'Answered from built-in facts.');
       return;
+    }
+    if (activeEdge && !config.raw) {
+      const result = edgeEvidence(asked, session.lang, found, understood, session.edgeMode === 'sources');
+      session.mind = result?.state || {};
+      if (result) {
+        Object.assign(answer, result);
+        status(session, labels[result.tool] + ' · on this device');
+        return;
+      }
+    }
+    if (activeEdge) {
+      session.mind = {};
+      answer.unsure = true;
     }
     if (activeLocalEdge && release.localEdge?.available) {
       await generateLocalEdge(session, answer, transcript, config, run);
@@ -1008,7 +1094,11 @@ async function generate(session, answer, config) {
       return;
     }
     await tokenizer();
-    await load((value) => status(session, value));
+    run.generating = true;
+    run.cancelLoad = () => discardWorker(Error('Model download stopped.'));
+    flags();
+    try { await load((value) => status(session, value)); }
+    finally { delete run.cancelLoad; run.generating = false; flags(); }
     if (!session.languageChosen && firstTurn && meaning) {
       try { session.lang = await meaning.language(asked) || session.lang; } catch { /* The session keeps its language. */ }
       if (session === current) strip();
@@ -1122,7 +1212,12 @@ async function generate(session, answer, config) {
   } finally {
     run.blot?.live(false);
     delete answer.fresh;
-    if (!answer.text) session.turns.pop();
+    if (!answer.text) {
+      session.turns.pop();
+      // Keep a stopped or failed request editable for retry without another copy in history.
+      if (!session.draft && session.turns.at(-1)?.role === 'user') session.draft = session.turns.pop().text;
+    }
+    if (answer.route === 'edge-info') { delete answer.unsure; delete answer.modelName; }
     const last = run.status;
     const saved = await save(session);
     job = null;
@@ -1144,7 +1239,7 @@ $('composer').onsubmit = (event) => {
   event.preventDefault();
   const text = $('draft').value.trim();
   if (!text || job) return;
-  const config = sessionSettings(current.options), recall = recallMessage(text, current.turns, current.lang);
+  const config = preferences(), recall = recallMessage(text, current.turns, current.lang);
   current.turns.push({ role: 'user', text, at: Date.now() }); current.draft = '';
   if (recall) {
     current.turns.push({ role: 'assistant', text: recall.text, sources: recall.sources, tool: 'recall', at: Date.now() });
@@ -1154,19 +1249,39 @@ $('composer').onsubmit = (event) => {
   const answer = { role: 'assistant', text: '', at: Date.now() };
   current.turns.push(answer); save(); paint(); generate(current, answer, config);
 };
-// One line per thing Franok decides to do, with a miniature of what comes back; pressing one sends it.
-const key = (id) => { const k = document.createElement('span'); k.className = 'mini key'; k.append(icon(id)); return k; };
-const figure = (text, unit) => { const n = document.createElement('span'); n.className = 'mini num'; n.textContent = text; if (unit) { const u = document.createElement('small'); u.textContent = unit; n.append(u); } return n; };
-const stack = (cls, ...heights) => { const n = document.createElement('span'); n.className = 'mini ' + cls; for (const h of heights) { const i = document.createElement('i'); i.style.setProperty('--h', h); n.append(i); } return n; };
-for (const [kind, text, mini] of [
-  ['explain', 'Why is the sky blue?', () => key('f-paragraph')], ['steps', 'Kahve nasıl demlenir?', () => key('f-steps')],
-  ['compute', '18 × 24 + 7', () => figure('439')], ['chart', 'Bar chart: tea 12, coffee 30, juice 7', () => stack('bars', 0.4, 1, 0.23)],
-  ['design', 'Design a poster for a jazz night', () => { const n = figure('J'); n.className = 'mini poster'; return n; }],
-  ['convert', '5 km to miles', () => figure('3.107', 'mi')], ['timer', 'Set a timer for 3 minutes', () => figure('3:00')]]) {
-  const li = document.createElement('li'), b = document.createElement('button'), tag = document.createElement('b'), line = document.createElement('span'), shown = mini();
-  shown.setAttribute('aria-hidden', 'true');
-  b.type = 'button'; tag.textContent = kind; line.textContent = text; b.append(tag, line, shown); li.append(b); $('starts').append(li);
-  b.onclick = () => { $('draft').value = current.draft = text; $('composer').requestSubmit(); };
+$('answer-mode').onchange = () => {
+  current.edgeMode = $('answer-mode').value;
+  if (sessions.includes(current)) save();
+  paint();
+};
+function renderStarts() {
+  const examples = (activeEdge && current.edgeMode === 'raw') || (!activeEdge && !preferences().calculator) ? [
+    ['Draft','Write a short invitation to a picnic.'], ['Continue','Finish this sentence: The train arrived'], ['Try','Say hello in English.']
+  ] : activeEdge ? [
+    ['Look up','What is the capital of Japan?'], ['Calculate','18 × 24 + 7'], ['Türkçe','Fotosentez nedir?']
+  ] : activeModel.id === logicWebModel?.id ? [
+    ['Solve','Solve 3x + 7 = 22'], ['Code','What does Python print?\nprint(sum(range(5)))'], ['Calculate','18 × 24 + 7']
+  ] : [
+    ['Explain','Why is the sky blue?'], ['Türkçe','Kahve nasıl demlenir?'], ['Calculate','18 × 24 + 7'],
+    ['Chart','Bar chart: tea 12, coffee 30, juice 7'], ['Design','Design a poster for a jazz night'],
+    ['Convert','5 km to miles'], ['Timer','Set a timer for 3 minutes']
+  ];
+  $('starts').classList.toggle('many',examples.length > 4);
+  $('starts').replaceChildren();
+  for (const [kind,text] of examples) {
+    const li = document.createElement('li'), button = document.createElement('button'), tag = document.createElement('b'), line = document.createElement('span');
+    tag.textContent = kind; line.textContent = text; button.append(tag,line);
+    button.disabled = Boolean(job);
+    button.onclick = () => {
+      if (current.draft?.trim()) {
+        $('draft').focus(); status(current,'Clear your draft to use a starter.');
+        return;
+      }
+      $('draft').value = current.draft = text;
+      $('composer').requestSubmit();
+    };
+    li.append(button); $('starts').append(li);
+  }
 }
 $('draft').oninput = () => {
   current.draft = $('draft').value;
@@ -1174,7 +1289,7 @@ $('draft').oninput = () => {
   else { const s = current; saveDraft(s).catch(() => status(s, 'Could not save this draft.')); }
 };
 $('draft').onkeydown = (e) => {
-  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (settings(current.options).enterSends || e.ctrlKey || e.metaKey)) {
+  if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && (preferences().enterSends || e.ctrlKey || e.metaKey)) {
     e.preventDefault(); $('composer').requestSubmit();
   }
 };
@@ -1251,21 +1366,24 @@ $('read-form').onsubmit = async (event) => {
   finally { job = null; flags(); }
 };
 function fillPrefs(o) {
-  $('sysprompt').value = o.system || defaults[current.lang];
+  $('sysprompt').value = o.system || (activeEdge ? '' : defaults[current.lang]);
+  $('sysprompt').hidden = document.querySelector('label[for=sysprompt]').hidden = $('systemhint').hidden = activeEdge && current.edgeMode === 'sources';
+  $('calc').closest('label').hidden = activeEdge;
+  $('tokens').closest('label').hidden = $('temp').closest('label').hidden = $('topp').closest('label').hidden = activeEdge && current.edgeMode === 'sources';
   $('temp').value = o.temperature; $('topp').value = o.topP;
   $('tempout').value = o.temperature.toFixed(2); $('pout').value = o.topP.toFixed(2); $('tokens').value = o.maxNew;
   $('calc').checked = o.calculator; $('enter').checked = o.enterSends;
-  $('systemhint').textContent = 'Changing the prompt means Franok has to read this conversation again.';
+  $('systemhint').textContent = activeEdge ? 'Optional instructions for generated replies. Local lookups do not use this prompt.' : 'Changing the prompt means Franok has to read this conversation again.';
 }
-$('controls').onclick = () => { fillPrefs(sessionSettings(current.options)); $('prefs').showModal(); };
+$('controls').onclick = () => { fillPrefs(preferences()); $('prefs').showModal(); };
 $('temp').oninput = () => ($('tempout').value = Number($('temp').value).toFixed(2));
 $('topp').oninput = () => ($('pout').value = Number($('topp').value).toFixed(2));
 $('resetprefs').onclick = () => fillPrefs(sessionSettings());
 $('prefsform').onsubmit = async (e) => {
   e.preventDefault();
   const sys = $('sysprompt').value.trim();
-  current.options = settings({ system: sys === defaults[current.lang] ? '' : sys, temperature: $('temp').value, topP: $('topp').value, maxNew: $('tokens').value, calculator: $('calc').checked, enterSends: $('enter').checked });
-  if (await save()) { $('prefs').close(); status(current, 'Session controls saved.'); }
+  current[activeEdge ? 'edgeOptions' : 'options'] = settings({ system: !activeEdge && sys === defaults[current.lang] ? '' : sys, temperature: $('temp').value, topP: $('topp').value, maxNew: $('tokens').value, calculator: $('calc').checked, enterSends: $('enter').checked });
+  if (await save()) { strip(); $('prefs').close(); status(current, 'Session controls saved.'); }
 };
 $('actions').onclick = () => { $('rename').value = title(current); $('manage').showModal(); };
 $('renameform').onsubmit = async (e) => { e.preventDefault(); current.name = $('rename').value.trim(); if (await save()) { paint(); $('manage').close(); } };
@@ -1292,7 +1410,7 @@ document.addEventListener('keydown', (e) => {
 function theme(value) {
   document.documentElement.dataset.theme = value;
   $('theme').setAttribute('aria-label', value === 'dark' ? 'Switch to light theme' : 'Switch to dark theme');
-  document.querySelector('meta[name=theme-color]').content = value === 'dark' ? '#061b53' : '#f3f6f9';
+  document.querySelector('meta[name=theme-color]').content = value === 'dark' ? '#1d1629' : '#fbfaf8';
 }
 theme(localStorage.getItem('franok.theme') || 'light');
 $('theme').onclick = () => {
