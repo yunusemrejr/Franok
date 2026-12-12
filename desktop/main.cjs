@@ -24,7 +24,10 @@ function parseWeightRoute(name) {
   return null;
 }
 
-const franok1 = new Franok1Runtime(() => (app ? path.join(app.getPath('userData'), 'weights') : null));
+const franok1 = new Franok1Runtime(
+  () => (app ? path.join(app.getPath('userData'), 'weights') : null),
+  () => edgeAsset(release()),
+);
 
 function edgeAsset(build) {
   if (!Array.isArray(build?.edgeModels)) return null;
@@ -41,10 +44,10 @@ function edgeAsset(build) {
   return asset;
 }
 
-function rewriteRelease(raw) {
+async function rewriteRelease(raw) {
   const build = structuredClone(raw || {});
   build.native = true;
-  const local1 = franok1.status();
+  const local1 = await franok1.status();
   const asset = edgeAsset(build);
   build.localEdge = {
     id: EDGE_ID,
@@ -53,7 +56,8 @@ function rewriteRelease(raw) {
     available: local1.available,
     streaming: true,
     backend: local1.backend,
-    canInstall: !!asset && local1.engineAvailable && !local1.available,
+    previous: local1.previous,
+    canInstall: !!asset && local1.engineAvailable && (!local1.available || local1.previous),
     downloadBytes: asset?.bytes ?? null,
   };
   const models = build.models && typeof build.models === 'object' && !Array.isArray(build.models) ? build.models : null;
@@ -120,14 +124,17 @@ async function downloadEdge(asset, dir, fetchAsset) {
 
 async function installEdge() {
   const asset = edgeAsset(release());
-  if (!asset || !franok1.status().engineAvailable) throw Error('Franok-1 native runtime is unavailable');
-  if (!franok1.status().available) {
-    installingEdge ??= downloadEdge(asset, path.join(app.getPath('userData'), 'weights'), (url, options) => net.fetch(url, options))
+  const local = await franok1.status();
+  if (!asset || !local.engineAvailable) throw Error('Franok-1 native runtime is unavailable');
+  if (!local.available || local.previous) {
+    installingEdge ??= downloadEdge(asset, path.join(app.getPath('userData'), 'weights', asset.sha256), (url, options) => net.fetch(url, options))
       .finally(() => { installingEdge = null; });
     await installingEdge;
-    franok1.discover(true);
+    const result = await franok1.status();
+    if (!result.available || result.previous) throw Error('Updated weights are unavailable');
+    return result;
   }
-  return franok1.status();
+  return local;
 }
 
 function resolveAsset(build, modelId, format) {
@@ -370,13 +377,13 @@ if (app && protocol) {
           if (u.hostname !== 'app') return new Response('Missing', { status: 404 });
           if (name === 'api/franok1' || name.startsWith('api/franok1/')) {
             try {
-              if (name === 'api/franok1/status' && req.method === 'GET') return Response.json(franok1.status());
+              if (name === 'api/franok1/status' && req.method === 'GET') return Response.json(await franok1.status());
               if (name === 'api/franok1/install' && req.method === 'POST') return Response.json(await installEdge());
               if (name === 'api/franok1/warmup' && req.method === 'POST') return Response.json(await franok1.warmup());
               if ((name === 'api/franok1' || name === 'api/franok1/stream') && req.method === 'POST') {
                 const body = await req.json().catch(() => null);
                 if (!body || typeof body !== 'object' || !Array.isArray(body.turns)) return Response.json({ error: 'Invalid request body' }, { status: 400 });
-                if (!franok1.status().available) return Response.json({ error: 'Local Franok-1 model or runtime unavailable' }, { status: 503 });
+                if (!(await franok1.status()).available) return Response.json({ error: 'Local Franok-1 model or runtime unavailable' }, { status: 503 });
                 if (name.endsWith('/stream')) return franok1.streamCompletion(body.turns, body, req.signal);
                 return Response.json(await franok1.complete(body.turns, body, req.signal));
               }
@@ -387,7 +394,7 @@ if (app && protocol) {
             }
           }
           if (req.method !== 'GET') return new Response('Missing', { status: 404 });
-          if (name === 'release.json') return Response.json(rewriteRelease(release()));
+          if (name === 'release.json') return Response.json(await rewriteRelease(release()));
           const route = parseWeightRoute(name);
           if (route) return weights(route.modelId, route.format);
           const file = path.resolve(web, name),

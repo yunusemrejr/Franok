@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { once } from 'node:events';
 import { createHash } from 'node:crypto';
-import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
+import { mkdtemp, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 const require = createRequire(import.meta.url);
@@ -23,7 +23,7 @@ assert.equal(await buildPrompt([{ role: 'user', text: 'Ankara şehrini anlat. '.
 await assert.rejects(buildPrompt([{ role: 'user', text: 'Ankara şehrini anlat. '.repeat(6000) }]), { code: 'context-length' });
 assert.equal(cleanLlamaOutput(' <|assistant|>hello<|end|>'), 'hello');
 const source = { formats: { q4: { url: 'https://example.com/model' } } };
-const release = rewriteRelease(source);
+const release = await rewriteRelease(source);
 assert.equal(release.localEdge.id, 'franok-1-255m'); assert.equal(release.localEdge.streaming, true); assert.ok(['llama-server', 'llama-cli', 'none'].includes(release.localEdge.backend));
 assert.equal(release.formats.q4.url, './weights.q4'); assert.equal(source.formats.q4.url, 'https://example.com/model');
 const published = JSON.parse(await readFile(new URL('../web/release.json', import.meta.url)));
@@ -40,10 +40,34 @@ try {
   assert.deepEqual(await readdir(temp), []);
   await downloadEdge(asset, temp, async () => new Response(weights));
   assert.deepEqual(await readFile(join(temp, asset.file)), weights);
+  const local = new Franok1Runtime(() => temp, () => asset);
+  const override = process.env.FRANOK1_GGUF;
+  try {
+    delete process.env.FRANOK1_GGUF;
+    const legacy = join(temp, asset.file);
+    assert.equal((await local.discover()).gguf, legacy);
+    const stale = Buffer.alloc(weights.length, 42);
+    await writeFile(legacy, stale);
+    assert.equal((await local.discover()).gguf, null, 'reject a same-size previous revision');
+    asset.previous = { bytes: stale.length, sha256: createHash('sha256').update(stale).digest('hex') };
+    const fallback = await local.discover();
+    assert.equal(fallback.gguf, legacy);
+    assert.equal(fallback.previous, true);
+    const dir = join(temp, asset.sha256);
+    await downloadEdge(asset, dir, async () => new Response(weights));
+    assert.equal((await local.discover()).gguf, join(dir, asset.file));
+    assert.equal((await local.status()).previous, false);
+    assert.deepEqual(await readFile(legacy), stale, 'leave the old revision intact');
+    process.env.FRANOK1_GGUF = legacy;
+    assert.equal((await local.discover()).gguf, legacy);
+  } finally {
+    if (override === undefined) delete process.env.FRANOK1_GGUF;
+    else process.env.FRANOK1_GGUF = override;
+  }
 } finally {
   await rm(temp, { recursive: true });
 }
-const runtime = new Franok1Runtime(); let child;
+const runtime = new Franok1Runtime(() => null, () => gguf); let child;
 async function readEvents(response, onToken) {
   assert.match(response.headers.get('content-type'), /^text\/event-stream/);
   const reader = response.body.getReader(), decoder = new TextDecoder(); let buffer = '', events = [];
@@ -73,7 +97,7 @@ if (process.argv.includes('--cli')) {
   process.exit(0);
 }
 try {
-  assert.equal(runtime.status().backend, 'llama-server');
+  assert.equal((await runtime.status()).backend, 'llama-server');
   const warm = await runtime.warmup(); child = runtime.child; assert.equal(warm.warmed, true); console.log(`warmup startupMs=${warm.startupMs}`);
   const tokenized = await fetch(`http://127.0.0.1:${runtime.port}/tokenize`, {
     method: 'POST',

@@ -11,6 +11,30 @@ const { pathToFileURL } = require('node:url');
 const MODEL = 'Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf';
 const CONTEXT_TOKENS = 16384;
 const root = path.resolve(__dirname, '..');
+// The public filename stays constant across releases. Check the actual bytes
+// once per file version, even for the older unversioned installation path.
+const checked = new Map();
+async function matchesRelease(file, asset) {
+  try {
+    const stat = await fs.promises.stat(file, { bigint: true });
+    if (!stat.isFile() || stat.size !== BigInt(asset.bytes)) return false;
+    const version = [stat.dev, stat.ino, stat.ctimeNs, stat.mtimeNs, stat.size].join('/');
+    let cached = checked.get(file);
+    if (cached?.version !== version) {
+      const digest = (async () => {
+        const hash = crypto.createHash('sha256');
+        for await (const bytes of fs.createReadStream(file, { highWaterMark: 1024 * 1024 })) hash.update(bytes);
+        return hash.digest('hex');
+      })();
+      cached = { version, digest };
+      checked.set(file, cached);
+      digest.catch(() => { if (checked.get(file) === cached) checked.delete(file); });
+    }
+    return await cached.digest === asset.sha256;
+  } catch {
+    return false;
+  }
+}
 const threads = Math.max(2, Math.min(8, Math.floor(os.cpus().length / 2) || 4));
 const clamp = (n, fallback, min, max) => Number.isFinite(Number(n)) && n != null ? Math.max(min, Math.min(max, Number(n))) : fallback;
 function stripControlTags(s) {
@@ -80,21 +104,52 @@ function metrics(data, started, first, backend) {
   return { text: cleanLlamaOutput(data.content || ''), tokensPerSecond: timings.predicted_per_second ?? null, ttftMs: first == null ? null : first - started, elapsedMs: Date.now() - started, tokensCached: timings.cache_n ?? data.tokens_cached ?? null, tokensEvaluated: data.tokens_evaluated ?? timings.prompt_n ?? null, tokensPredicted: data.tokens_predicted ?? timings.predicted_n ?? null, backend };
 }
 class Franok1Runtime {
-  constructor(weightsDir = () => null) { this.weightsDir = weightsDir; this.discovery = null; this.child = null; this.cliChildren = new Set(); this.starting = null; this.port = null; this.apiKey = null; this.warmed = false; this.threads = threads; this.generation = 0; }
-  discover(refresh = false) {
-    if (this.discovery?.available && !refresh) return this.discovery;
+  constructor(weightsDir = () => null, releaseAsset = null) {
+    this.weightsDir = weightsDir;
+    this.releaseAsset = releaseAsset;
+    this.discovery = null;
+    this.child = null;
+    this.cliChildren = new Set();
+    this.starting = null;
+    this.port = null;
+    this.apiKey = null;
+    this.warmed = false;
+    this.threads = threads;
+    this.generation = 0;
+  }
+  async discover() {
     const dir = this.weightsDir();
     const findMode = (list, mode) => list.filter(Boolean).find(p => { try { fs.accessSync(p, mode); return fs.statSync(p).isFile(); } catch { return false; } }) || null;
     const bin = path.join(os.homedir(), '.local', 'lib', 'franok1');
     const binaries = (name, explicit) => [explicit, path.join(bin, name),
       ...(process.env.PATH || '').split(path.delimiter).filter(p => path.isAbsolute(p)).map(p => path.join(p, name))];
-    const gguf = findMode([process.env.FRANOK1_GGUF, dir && path.join(dir, MODEL), path.join(root, 'work', 'franok1', 'out', MODEL)], fs.constants.R_OK);
+    const asset = this.releaseAsset?.();
+    const checkout = path.join(root, 'work', 'franok1', 'out', MODEL);
+    const legacy = dir && path.join(dir, MODEL);
+    // FRANOK1_GGUF is an explicit override for custom checkpoints.
+    let gguf = findMode([process.env.FRANOK1_GGUF], fs.constants.R_OK);
+    let previous = false;
+    if (!gguf && !this.releaseAsset) gguf = findMode([legacy, checkout], fs.constants.R_OK);
+    if (!gguf && asset) {
+      for (const pin of [asset, asset.previous]) {
+        if (!pin || !/^[a-f0-9]{64}$/.test(pin.sha256)) continue;
+        for (const file of [dir && path.join(dir, pin.sha256, MODEL), legacy, checkout]) {
+          if (file && await matchesRelease(file, pin)) {
+            gguf = file;
+            previous = pin !== asset;
+            break;
+          }
+        }
+        if (gguf) break;
+      }
+    }
+    if (this.discovery && this.discovery.gguf !== gguf && this.child) this.shutdown();
     const server = findMode(binaries('llama-server', process.env.FRANOK1_LLAMA_SERVER), fs.constants.X_OK);
     const cli = findMode(binaries('llama-cli', process.env.FRANOK1_LLAMA_CLI), fs.constants.X_OK);
     const backend = gguf && server ? 'llama-server' : gguf && cli ? 'llama-cli' : 'none';
-    return this.discovery = { gguf, server, cli, available: backend !== 'none', backend };
+    return this.discovery = { gguf, previous, server, cli, available: backend !== 'none', backend };
   }
-  status() { const { available, backend, server, cli } = this.discover(); return { available, backend, engineAvailable: !!(server || cli), running: !!this.child, warmed: this.warmed, threads: this.threads }; }
+  async status() { const { available, previous, backend, server, cli } = await this.discover(); return { available, previous, backend, engineAvailable: !!(server || cli), running: !!this.child, warmed: this.warmed, threads: this.threads }; }
   async ensureStarted() {
     if (this.child && this.warmed) return;
     if (this.starting) return this.starting;
@@ -104,7 +159,7 @@ class Franok1Runtime {
     return p;
   }
   async startServer(generation) {
-    const { server, gguf, backend } = this.discover();
+    const { server, gguf, backend } = await this.discover();
     if (backend !== 'llama-server') throw Error('Local Franok-1 server or model unavailable');
     const port = await new Promise((resolve, reject) => { const socket = net.createServer(); socket.once('error', reject); socket.listen(0, '127.0.0.1', () => { const p = socket.address().port; socket.close(err => err ? reject(err) : resolve(p)); }); });
     if (generation !== this.generation) throw abortError();
@@ -135,7 +190,7 @@ class Franok1Runtime {
   shutdown() { this.generation++; this.starting = null; this.terminate(this.child); this.child = null; this.port = null; this.apiKey = null; this.warmed = false; for (const child of this.cliChildren) this.terminate(child); }
   async readyBackend(signal) {
     if (signal?.aborted) throw abortError();
-    const found = this.discover();
+    const found = await this.discover();
     if (!found.available) throw Error('Local Franok-1 model or runtime unavailable');
     if (found.backend === 'llama-server') {
       const generation = this.generation;
@@ -159,7 +214,7 @@ class Franok1Runtime {
   }
   async cliComplete(turns, opts, signal, onToken) {
     if (signal?.aborted) throw abortError();
-    const { cli, gguf } = this.discover(); if (!cli || !gguf) throw Error('Local Franok-1 model or runtime unavailable');
+    const { cli, gguf } = await this.discover(); if (!cli || !gguf) throw Error('Local Franok-1 model or runtime unavailable');
     const s = settings(opts), started = Date.now();
     // Keep argv prompt safely under Linux MAX_ARG_STRLEN (128 KiB) in UTF-8 bytes without splitting tags.
     const prompt = await buildPrompt(turns, opts, 60000);

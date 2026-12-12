@@ -196,7 +196,7 @@ function renderSwitcher() {
     heading.textContent = opt.label;
     desc.textContent = edge ? 'Longer chats, source lookup and experimental English drafts'
       : m === logicWebModel ? 'Maths, logic and code with adjustable reply format' : 'English and Turkish conversation, charts, posters and timers';
-    detail.textContent = edge ? release.localEdge?.available ? '16K context · llama.cpp · local GGUF'
+    detail.textContent = edge ? release.localEdge?.available ? '16K context · llama.cpp · ' + (release.localEdge.previous ? 'previous weights' : 'local GGUF')
       : canGPU ? '16K context · WebGPU · ' + sizeLabel(defaultEdge.webgpu.bytes + (franok1Polish?.bytes || 0))
       : 'Requires WebGPU or llama.cpp with the local GGUF'
       : 'WebAssembly · ' + availableFormats(release,m.id).map(f => f.toUpperCase() + ' ' + sizeLabel(m.formats[f].bytes)).join(' / ');
@@ -204,8 +204,8 @@ function renderSwitcher() {
     row.onclick = () => { $('models-dialog').close(); switchSelection(opt.id,activeFormat); };
     $('model-list').append(row);
   }
-  $('install-edge').hidden = !release.localEdge?.canInstall || release.localEdge.available;
-  $('install-edge').textContent = 'Download CPU weights · ' + sizeLabel(release.localEdge?.downloadBytes);
+  $('install-edge').hidden = !release.localEdge?.canInstall;
+  $('install-edge').textContent = (release.localEdge?.previous ? 'Update CPU weights · ' : 'Download CPU weights · ') + sizeLabel(release.localEdge?.downloadBytes);
 
 }
 function applyBrowserModel(nextModelId, nextFormat) {
@@ -274,6 +274,7 @@ $('install-edge').onclick = async () => {
     const response = await fetch('./api/franok1/install', {method:'POST'});
     const data = await response.json();
     if (!response.ok || !data.available) throw Error(data.error || 'Could not verify the GGUF file.');
+    localEdgeWarm = 'idle';
     Object.assign(release.localEdge, data, {canInstall:false});
     info.textContent = 'CPU weights verified. Select Franok-1 to use them.';
     if (activeEdge) { franok1Client?.dispose(); franok1Client = null; franok1Ready = false; }
