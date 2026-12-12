@@ -14,7 +14,7 @@ class Quiet(SimpleHTTPRequestHandler):
 
 
 def exercise(browser, url, out, width):
-    errors, weights = [], []
+    errors, weights, thread_requests = [], [], []
     page = browser.new_page(
         viewport={"width": width, "height": 780 if width == 360 else 840},
         reduced_motion="reduce",
@@ -25,6 +25,7 @@ def exercise(browser, url, out, width):
         "request",
         lambda r: weights.append(r.url) if "huggingface.co/" in r.url else None,
     )
+    page.on("request", lambda r: thread_requests.append(r.url) if r.url.endswith("/thread-worker.mjs") else None)
     # Probe only. No GPU generation is claimed or needed to answer these source questions.
     page.add_init_script(
         "Object.defineProperty(navigator,'gpu',{value:{requestAdapter:async()=>({})}})"
@@ -62,6 +63,9 @@ def exercise(browser, url, out, width):
     shot("v2")
     page.click(".rail [data-view=inside]")
     expect(page.locator("#read-form")).to_be_visible()
+    assert page.locator(".params tbody tr").evaluate_all(
+        "rows => rows.map(row => getComputedStyle(row).getPropertyValue('--d').trim())"
+    ) == [".569", ".677", ".275", ".101", "1", ".022"]
     shot("classic-guide")
     page.select_option("#model-select", "franok-1-255m")
     expect(page.locator("#edge-guide")).to_be_visible()
@@ -76,6 +80,7 @@ def exercise(browser, url, out, width):
     page.click("#prefs [data-close]")
     send("What is the capital of Japan?", "Tokyo")
     send("18 × 24 + 7", "439")
+    assert not thread_requests, thread_requests
     send("Fotosentez nedir?", "Fotosentez")
     page.select_option("#answer-mode", "sources")
     send("My expedition code is Vega-09.", "This conversation")

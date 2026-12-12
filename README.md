@@ -5,7 +5,7 @@
 
 Franok runs open language models locally in your browser and on Ubuntu. Franok-1 is an experimental English model with a 16K context window. Franok 2 and Franok 2 Logic are smaller English and Turkish models that use WebAssembly, with reply controls, charts, posters, conversions and timers. Messages stay on your device.
 
-**[Franok 2.3.0](docs/releases/2.3.0.md)** includes a model comparison view, conversation search with source links, and a choice between automatic grounding, sources only and direct Franok-1 generation. The release keeps the existing decoder weights. Check generated answers against original sources.
+**[Franok 2.3](docs/releases/2.3.0.md)** includes a model comparison view, conversation search with source links, and a choice between automatic grounding, sources only and direct Franok-1 generation. The release keeps the existing decoder weights. Check generated answers against original sources.
 
 [Open Franok in your browser](https://franok.yunusemrevurgun.com) · [Ubuntu app](https://franok.yunusemrevurgun.com/downloads/ubuntu) · [Weights on Hugging Face](https://huggingface.co/yunusemrejr/Franok) · [Franok-1 255M GGUF (HF)](https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct) · [ModelScope](https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct)
 
@@ -20,6 +20,10 @@ Franok runs open language models locally in your browser and on Ubuntu. Franok-1
 - **Internal MoE, MTP & Abstention**: 1 always-active shared SwiGLU expert + 4 top-1 routed micro-experts per unique layer, 3 chained Multi-Token Prediction (MTP) lookahead heads for 4-token parallel speculative draft/verify, and a final-layer scalar uncertainty head biasing `<|abstain|>` logits (disabled by default after poor separation on broader probes).
 - **Runtime & Artifacts**: `Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf` (313.82 MiB, unrolled 16-layer `granitehybrid` for stock `llama.cpp`; measured 55.1 tok/s `llama-bench` `tg64` under load / 95.1 tok/s `llama-cli` generation on AMD Ryzen 5 7530U CPU, 411.8 MiB peak RSS at 16K Q8_0 KV cache) plus the native PyTorch L3 + 3×MTP + uncertainty checkpoint (`native_hf/`). Trained across 29.5M tokens in the single-session Colab A100-40GB run (early-stage research checkpoint; see measured evals in [docs/franok-1.md](docs/franok-1.md)). Run locally with `npm run franok1` or `python3 franok/franok1_cli.py`. Links: [Hugging Face](https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct) · [ModelScope](https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct).
 
+## App 2.3.1
+
+Standalone arithmetic skips the conversation model and reference downloads. Other follow-ups can proceed while the optional Thread model finishes loading. The architecture table works with the content security policy on both platforms.
+
 ## Franok 2.2
 
 Version 2.2 keeps the 2.0 weights and adds Thread, a 3.57-million-parameter network that reads follow-ups and steers the reply. It works with Franok 0.8, Franok 2 and Franok 2 Logic in the browser and Ubuntu app. The app also handles topic changes, requests to rework a reply and repeated answers with or without Thread. On 152 graded turns in 64 held-out conversations, Thread lifts Franok 2 Logic from 88 to 96 and Franok 0.8 from 94 to 97, and leaves Franok 2 level (93 without it, 92 with it); follow-ups and requests for simpler answers gain most. See the [2.2.0 release notes](docs/releases/2.2.0.md) and the [Thread guide](docs/thread.md).
@@ -32,10 +36,10 @@ Version 2.1 keeps the 2.0 weights and adds a layer around them, shared by the br
 
 Version 2.0 ships two models, each with 49,179,685 parameters, in the `franok-echo-v4` format:
 
-- **Franok 2** is the default: everyday conversation, writing, code and the helpers, in English and Turkish.
+- **Franok 2** supports everyday conversation, writing, code and the helpers in English and Turkish. It is the default when Franok-1 cannot run.
 - **Franok 2 Logic** is trained further on logic puzzles, algebra, calculus, computer science, short factual answers and explanations at the level you ask for: simple, standard or technical.
 
-Pick the model in the app, in the browser at [franok.yunusemrevurgun.com](https://franok.yunusemrevurgun.com) or in the Ubuntu app. The browser loads the Q4 file first (37.7 MB). The Ubuntu app can switch each model between Q4, Q8 (57.7 MB) and F16 (98.4 MB), the full-precision release.
+Both Franok 2 models support Q4 (37.7 MB) and Q8 (57.7 MB) on the web and Ubuntu. Ubuntu also offers F16 (98.4 MB).
 
 - **Helm replaces Plan.** Seven heads read the question after block 7 and steer blocks 8–11: intent, decision, format, length, tone, and two new ones, level and reasoning. A mode head follows every reply token as prose, code, maths or a list. Helm is trained together with the backbone instead of sitting on a frozen network.
 - **Vault and the LoRA bank from 0.8 are removed.** They did not fit under the 100 MB limit for a full-precision file, and supervised fine-tuning covers what they did. The backbone, the 1,024-token window with attention sinks, Echo, and the sampling controls in the C runtime stay.
@@ -43,9 +47,9 @@ Pick the model in the app, in the browser at [franok.yunusemrevurgun.com](https:
 
 ## Try it
 
-Open the [browser app](https://franok.yunusemrevurgun.com), install the [Ubuntu .deb](https://franok.yunusemrevurgun.com/downloads/ubuntu), or get the [weights](https://huggingface.co/yunusemrejr/Franok). The browser downloads the Q4 weights of the chosen model before the first reply. See the [deployment guide](docs/deployment.md) for source installation and release files.
+Open the [browser app](https://franok.yunusemrevurgun.com), install the [Ubuntu .deb](https://franok.yunusemrevurgun.com/downloads/ubuntu), or get the [weights](https://huggingface.co/yunusemrejr/Franok). The browser downloads the selected weights on first use. Local lookups and calculations can answer without those weights. See the [deployment guide](docs/deployment.md) for source installation and release files.
 
-## How it works
+## How Franok 2 works
 
 A 16,384-token byte-pair tokenizer turns text into tokens. Twelve layers of width 512 use gated DeltaNet memory, sliding-window attention over 1,024 tokens and Echo recall to predict the next token. The layer sequence is `GGGSGGGSGGGS`.
 
@@ -101,7 +105,7 @@ The [0.6 report](docs/evaluation/v6/final.md) describes the earlier tests; the [
 
 ## Limits
 
-Franok is a small model: it gets facts wrong and can lose the thread in long answers. Without Vault, details from far back in a long session survive only through Echo's exact matches and the 1,024-token window. Charts need numbers in the message. Designs are typographic layouts from six art directions, not generated images. Meaning search can miss relevant turns. On the evaluation, 21.0% of Franok 2 Q4 replies fell into repetition loops and 15.0% reached the 160-token limit; with the 2.1 layer, 9.5% and 10.5%. The layer answers exactly only inside its solvers and tables; everything else still comes from the small model. It writes English and Turkish only: a message that names another language, or is written in another script, gets a note saying so, and German or French text is read as English and answered poorly.
+All three models can get facts wrong and lose the thread in long answers. Search can surface older messages outside the decoder window, but the match may be irrelevant. Franok-1 can generate unrelated text even for simple requests. For Franok 2 the decoder window is 1,024 tokens. Charts need numbers in the message. Designs are typographic layouts from six art directions, not generated images. Meaning search can miss relevant turns. On the evaluation, 21.0% of Franok 2 Q4 replies fell into repetition loops and 15.0% reached the 160-token limit; with the 2.1 layer, 9.5% and 10.5%. The layer answers exactly only inside its solvers and tables; everything else still comes from the small model. It writes English and Turkish only: a message that names another language, or is written in another script, gets a note saying so, and German or French text is read as English and answered poorly.
 
 ## Build and test
 

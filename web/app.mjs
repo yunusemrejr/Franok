@@ -1,4 +1,5 @@
 import { recallEvidence, edgeEvidence } from './evidence.mjs';
+import { calculate } from './calculator.mjs';
 import { blot } from './blot.mjs';
 import { signature } from './signature.mjs';
 import { pointsAtOtherLanguage } from './language.mjs';
@@ -1050,11 +1051,22 @@ async function generate(session, answer, config) {
       return;
     }
     // Exact solvers and sure facts answer before the weights are loaded.
-    const kb = config.calculator ? await knowledge().catch(() => null) : null;
+    // A complete expression needs neither reference tables nor the dialogue worker.
+    const standaloneSum = config.calculator && calculate(asked, session.lang);
+    const kb = config.calculator && !standaloneSum ? await knowledge().catch(() => null) : null;
     // A follow-up is read by Thread first for browser models, so the exact solvers and facts see what it refers back to.
     let thread = null;
-    if (!config.raw && transcript.length > 1) {
-      try { [, thread] = await Promise.all([tokenizer(), threadLayer()]); } catch { thread = null; }
+    if (!config.raw && !standaloneSum && transcript.length > 1) {
+      // Let an optional cold download finish in the background on slow connections.
+      let timer;
+      try {
+        thread = await Promise.race([
+          threadLayer(),
+          new Promise(resolve => { timer = setTimeout(() => resolve(null), 1200); }),
+        ]);
+        if (thread) await tokenizer();
+      } catch { thread = null; }
+      finally { clearTimeout(timer); }
     }
     const understood = await understand({ text: asked, turns: transcript, lang: session.lang, tok, thread });
     // A request to rework the last reply is the model's job; everything else may be answered by a solver or a fact.

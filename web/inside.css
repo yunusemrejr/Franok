@@ -156,6 +156,13 @@
 .guide th { font-weight: 600; }
 .deep td { text-align: end; padding-inline-end: 0; font-variant-numeric: tabular-nums; color: var(--ink); }
 .deep th { color: var(--ink-soft); font-weight: 500; }
+.mark-layers { isolation: isolate; }
+.params [data-component="embedding"] { --d: .569; }
+.params [data-component="delta"] { --d: .677; }
+.params [data-component="window"] { --d: .275; }
+.params [data-component="echo"] { --d: .101; }
+.params [data-component="swiglu"] { --d: 1; }
+.params [data-component="norm"] { --d: .022; }
 .params tbody th { --s: max(0.4rem, calc(var(--d) * 3rem)); --c: var(--ink-soft); padding-inline-start: 4rem; background: radial-gradient(circle closest-side, var(--c) 96%, transparent 100%) calc(1.5rem - var(--s) / 2) center / var(--s) var(--s) no-repeat; vertical-align: middle; }
 .params tbody tr.mem th { --c: var(--azure); }
 .params td { vertical-align: middle; }
