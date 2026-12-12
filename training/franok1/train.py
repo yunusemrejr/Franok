@@ -56,13 +56,13 @@ def pair_logp(model, row, key, device, uncertainty=False):
     return logp, out.uncertainty_loss
 
 
-def enable_checkpointing(model):
+def enable_checkpointing(model, min_length=0):
     # Wrap each unique block once; bound methods retain their own block/forward.
     for _, _, _, block in model._iter_virtual_layers():
         if getattr(block, '_train_checkpoint_wrapped', False): continue
         original = block.forward
         def wrapped(hidden_states, _original=original, **kwargs):
-            if not torch.is_grad_enabled(): return _original(hidden_states, **kwargs)
+            if not torch.is_grad_enabled() or hidden_states.shape[1] < min_length: return _original(hidden_states, **kwargs)
             return checkpoint(lambda x: _original(x, **kwargs), hidden_states, use_reentrant=False)
         block.forward = wrapped
         block._train_checkpoint_wrapped = True

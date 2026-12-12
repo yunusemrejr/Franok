@@ -133,7 +133,7 @@ def write_vectors(directory):
 def autocast(device):
     if device.type != 'cuda':
         return torch.autocast(device.type, enabled=False)
-    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported() else torch.float16
+    dtype = torch.bfloat16 if torch.cuda.is_bf16_supported(including_emulation=False) else torch.float16
     return torch.autocast(device.type, dtype=dtype)
 
 
@@ -250,7 +250,7 @@ def train(args):
     model = MountedPolish(load_backbone(args.model, device), polish).to(device).train()
     print(f'config={polish.config} parameters={sum(p.numel() for p in polish.parameters())} rows={len(rows)} dev={len(dev)}', flush=True)
     optimizer = torch.optim.AdamW(model.polish.parameters(), lr=args.lr, weight_decay=args.weight_decay)
-    fp16 = device.type == 'cuda' and not torch.cuda.is_bf16_supported()
+    fp16 = device.type == 'cuda' and not torch.cuda.is_bf16_supported(including_emulation=False)
     scaler = torch.amp.GradScaler(device.type, enabled=fp16)
     stream = batches(rows, args.batch, args.seed)
     smoke_pack = pack(next(stream), device) if args.smoke else None

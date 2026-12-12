@@ -2,6 +2,7 @@
 """Export the Franok-1 backbone as aligned WebGPU Q4 SoA shards."""
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 import shutil
@@ -91,18 +92,18 @@ def run_tokens(model, ids):
     return cache, outputs[-1]
 
 
-def main():
+def export_webgpu(source: Path, output: Path, web: Path):
     torch.set_num_threads(min(4, torch.get_num_threads()))
-    OUTPUT.mkdir(parents=True, exist_ok=True)
-    WEB.mkdir(parents=True, exist_ok=True)
-    config = json.loads((SOURCE / 'config.json').read_text())
+    output.mkdir(parents=True, exist_ok=True)
+    web.mkdir(parents=True, exist_ok=True)
+    config = json.loads((source / 'config.json').read_text())
     cfg = Franok1Config(**{f.name: config[f.name] for f in fields(Franok1Config) if f.name in config})
     if not cfg.tie_word_embeddings or cfg.n_loop != 3:
         raise ValueError('Exporter requires tied embeddings and three core loops')
     if list(cfg.entry_layer_types + cfg.core_layer_types + cfg.exit_layer_types) != [x[1] for x in LAYERS]:
         raise ValueError('Unexpected layer topology')
-    state = load_file(str(SOURCE / 'model.safetensors'), device='cpu')
-    tokenizer = Tokenizer.from_file(str(SOURCE / 'tokenizer.json'))
+    state = load_file(str(source / 'model.safetensors'), device='cpu')
+    tokenizer = Tokenizer.from_file(str(source / 'tokenizer.json'))
     prompt_ids = tokenizer.encode('<|bos|><|user|>Hello!<|end|><|assistant|>', add_special_tokens=False).ids
     model = Franok1ForCausalLM(cfg)
     model.load_state_dict(state, strict=True, assign=True)
@@ -119,7 +120,7 @@ def main():
         (f'layer-{i}', prefix + '.', COMMON + (MAMBA if kind == 'mamba' else ATTENTION), kind)
         for i, (prefix, kind) in enumerate(LAYERS)]
     for shard_name, prefix, specs, kind in groups:
-        path = OUTPUT / f'{shard_name}.bin'
+        path = output / f'{shard_name}.bin'
         tensors = {}
         with path.open('wb') as f:
             def section(data):
@@ -158,9 +159,9 @@ def main():
                 if k in entry and entry[k] % 256:
                     raise AssertionError(f'Unaligned {k}')
     encoded = json.dumps(manifest, indent=2) + '\n'
-    (OUTPUT / 'manifest.json').write_text(encoded)
-    (WEB / 'model-q4.json').write_text(encoded)
-    shutil.copyfile(SOURCE / 'tokenizer.json', WEB / 'tokenizer.json')
+    (output / 'manifest.json').write_text(encoded)
+    (web / 'model-q4.json').write_text(encoded)
+    shutil.copyfile(source / 'tokenizer.json', web / 'tokenizer.json')
     print('Loading dequantized bytes from shards', flush=True)
     with torch.no_grad():
         for key, path, entry in mappings:
@@ -181,9 +182,20 @@ def main():
             if i < 2:
                 token = next_token
                 out = model(torch.tensor([[token]], dtype=torch.long), cache=cache, compute_mtp=False)
-    (OUTPUT / 'ref_check.json').write_text(json.dumps({'prompt_ids': prompt_ids, 'steps': steps}, indent=2) + '\n')
+    (output / 'ref_check.json').write_text(json.dumps({'prompt_ids': prompt_ids, 'steps': steps}, indent=2) + '\n')
     print(f'Total: {manifest["totalBytes"]} bytes; cosine: {cosine:.9f}', flush=True)
     print('Reference:', [(s['token_in'], s['next_token_id'], s['uncertainty_prob']) for s in steps], flush=True)
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--native', type=Path, default=SOURCE)
+    parser.add_argument('--output', type=Path, default=OUTPUT)
+    parser.add_argument('--web', type=Path, default=WEB)
+    options = parser.parse_args()
+    if options.native != SOURCE and (options.output == OUTPUT or options.web == WEB):
+        parser.error('Supply separate --output and --web directories for a candidate checkpoint')
+    export_webgpu(options.native, options.output, options.web)
 
 
 if __name__ == '__main__':

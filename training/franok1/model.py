@@ -811,16 +811,18 @@ class InternalMoEFFN(nn.Module):
             else self.output_linear
         )
 
-        # Dispatch tokens to selected experts
+        # Unbind once. Backward through four separate slices otherwise allocates
+        # four full expert-bank gradients per projection and virtual pass.
+        inputs, outputs = w_in.unbind(0), w_out.unbind(0)
         moe_out = torch.zeros_like(x_flat)
         for e in range(self.num_local_experts):
             tok_pos, k_pos = torch.where(top_idx == e)
             if tok_pos.numel() == 0:
                 continue
             tok_x = x_flat.index_select(0, tok_pos)
-            h = F.linear(tok_x, w_in[e])
+            h = F.linear(tok_x, inputs[e])
             gate, up = h.chunk(2, dim=-1)
-            e_out = F.linear(F.silu(gate) * up, w_out[e])
+            e_out = F.linear(F.silu(gate) * up, outputs[e])
             e_w = top_w_norm[tok_pos, k_pos].unsqueeze(-1)
             moe_out.index_add_(0, tok_pos, e_out * e_w)
 
