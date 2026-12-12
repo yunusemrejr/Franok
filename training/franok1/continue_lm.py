@@ -103,6 +103,22 @@ def update(opt, scaler, params, backward, on_retry):
         return value, norm
 
 
+def check_resume(old, new, migrate=False):
+    """Allow a hardware move without changing sample order or optimizer steps."""
+    if old == new:
+        return
+    if migrate:
+        def invariant(spec):
+            args = spec['args']
+            return (spec['native'], spec['config'], spec['corpus'], spec['torch'], spec['steps'],
+                    args['batch'] * args['accum'],
+                    {k: v for k, v in args.items()
+                     if k not in ('device', 'batch', 'accum', 'native', 'corpus', 'out')})
+        if invariant(old) == invariant(new):
+            return
+    raise ValueError('Resume settings or source mismatch')
+
+
 def train(args):
     device = torch.device(args.device)
     if device.type == 'cuda':
@@ -127,7 +143,7 @@ def train(args):
         raise ValueError("Insufficient training windows")
     opt = torch.optim.AdamW(model.parameters(), lr=args.lr, weight_decay=.1, betas=(.9, .95),
                             fused=device.type == 'cuda')
-    spec = dict(fp16=fp16, args={k: v for k, v in vars(args).items() if k != "resume"} | {k: str(v) for k, v in vars(args).items() if isinstance(v, Path)},
+    spec = dict(fp16=fp16, args={k: v for k, v in vars(args).items() if k not in ('resume', 'migrate')} | {k: str(v) for k, v in vars(args).items() if isinstance(v, Path)},
                 native=digest(args.native / 'model.safetensors'), config=digest(args.native / 'config.json'),
                 corpus=digest(args.corpus / 'manifest.json'),
                 torch=str(torch.__version__), device=torch.cuda.get_device_name() if device.type == 'cuda' else 'cpu',
@@ -137,12 +153,14 @@ def train(args):
     start, elapsed, best = 0, 0., float('inf')
     if args.resume:
         state = torch.load(resume, map_location='cpu', weights_only=True)
-        if state['spec'] != spec:
-            raise ValueError('Resume settings or source mismatch')
+        check_resume(state['spec'], spec, getattr(args, 'migrate', False))
         model.load_state_dict(state['model'])
         opt.load_state_dict(state['opt'])
-        scaler.load_state_dict(state['scaler'])
+        if state['spec']['fp16'] == fp16:
+            scaler.load_state_dict(state['scaler'])
         start, elapsed, best = state['step'], state['elapsed'], state['best']
+        if state['spec'] != spec:
+            write_json(args.out / 'migration.json', dict(step=start, source=state['spec'], target=spec))
         del state
     elif (args.out / 'run.json').exists():
         raise FileExistsError("Choose a fresh output directory or use --resume")
@@ -212,8 +230,12 @@ def main():
     p.add_argument('--validate-every', type=int, default=400)
     p.add_argument('--mtp-stride', type=int, default=8)
     p.add_argument('--resume', action='store_true')
+    p.add_argument('--migrate', action='store_true',
+                   help='Allow --resume on a different accelerator with the same effective batch')
     p.add_argument('--benchmark', action='store_true')
     args = p.parse_args()
+    if args.migrate and not args.resume:
+        p.error('--migrate requires --resume')
     if min(args.seq, args.batch, args.accum, args.validate_every, args.lr) <= 0 or min(args.steps, args.mtp_stride) < 0:
         p.error('Invalid training dimensions')
     train(args)

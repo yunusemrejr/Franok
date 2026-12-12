@@ -8,7 +8,7 @@ import torch
 from safetensors.torch import save_file
 from training.franok1.adapters import attach, merged_state
 from training.franok1.model import Franok1Config, Franok1ForCausalLM
-from training.franok1.continue_lm import digest, objective, windows, train
+from training.franok1.continue_lm import check_resume, digest, objective, windows, train
 from argparse import Namespace
 
 
@@ -73,6 +73,22 @@ class ContinuationTests(unittest.TestCase):
             (root/'train.bin').write_bytes(bytes(68))
             with self.assertRaises(ValueError):
                 windows(root, meta, 'train', 8, 'cpu')
+
+    def test_accelerator_migration(self):
+        old = dict(native='w', config='c', corpus='d', torch='v', steps=4, device='T4',
+                   fp16=True, fused_scan=False, args=dict(seq=32, batch=2, accum=8, seed=1, lr=.001))
+        new = dict(old, device='L4', fp16=False, fused_scan=True,
+                   args=dict(old['args'], batch=4, accum=4))
+        with self.assertRaises(ValueError):
+            check_resume(old, new)
+        check_resume(old, new, migrate=True)
+        for change in (dict(corpus='other'), dict(config='other'), dict(native='other'),
+                       dict(steps=5), dict(torch='v2')):
+            with self.assertRaises(ValueError):
+                check_resume(old, dict(new, **change), migrate=True)
+        for change in (dict(accum=2), dict(seed=2), dict(seq=64), dict(lr=.01)):
+            with self.assertRaises(ValueError):
+                check_resume(old, dict(new, args=dict(new['args'], **change)), migrate=True)
 
     def test_overflow_retries_without_duplicate_update(self):
         from training.franok1.continue_lm import update
