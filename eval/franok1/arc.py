@@ -93,17 +93,20 @@ def run(args):
         raise ValueError('Expected the pinned ARC-Easy test file')
     rows = subset(pq.read_table(args.data).to_pylist(), args.size)
     native = load_backbone(args.native, 'cpu')
-    polish = load_polish(args.polish)
+    polish = load_polish(args.polish) if args.polish else None
     tokenizer = Tokenizer.from_file(str(args.native / 'tokenizer.json'))
 
     def franok(ids, valid):
         h = native.forward_backbone(ids)[0][valid]
         yield 'base', native.project_lm_head(h)
-        yield 'polish', native.project_lm_head(polish(h))
+        if polish is not None:
+            yield 'polish', native.project_lm_head(polish(h))
 
     scores = score(tokenizer, 1, rows, args.batch, franok)
     native = polish = None  # Free the first model before loading the comparator.
-    files = [args.native/'model.safetensors', args.polish/'polish.safetensors']
+    files = [args.native/'model.safetensors']
+    if args.polish:
+        files.append(args.polish/'polish.safetensors')
     if args.baseline:
         from transformers import AutoModelForCausalLM
         baseline = AutoModelForCausalLM.from_pretrained(
@@ -131,7 +134,8 @@ def run(args):
 if __name__ == '__main__':
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument('--native', type=Path, default=Path('work/franok1/out/native_hf'))
-    for arg in ('polish','data','output'):
+    p.add_argument('--polish', type=Path, help='Optional adapter for the original Franok-1 checkpoint')
+    for arg in ('data','output'):
         p.add_argument('--'+arg, type=Path, required=True)
     p.add_argument('--baseline', type=Path, help='Local SmolLM2-135M directory')
     p.add_argument('--size', type=int, default=96)
