@@ -3,9 +3,11 @@
   <img src="docs/assets/wordmark.svg" alt="Franok" width="240">
 </picture>
 
-Franok runs open language models locally in your browser and on Ubuntu. Franok-1 is an experimental English model with a 16K context window. Franok 2 and Franok 2 Logic are smaller English and Turkish models that use WebAssembly, with reply controls, charts, posters, conversions and timers. Messages stay on your device.
+Franok runs open language models locally in your browser and on Ubuntu. Franok-1 is an experimental English and Turkish model with a 16K context window. Franok 2 and Franok 2 Logic are smaller English and Turkish models that use WebAssembly, with reply controls, charts, posters, conversions and timers. Messages stay on your device.
 
-**Franok 2.8.1** follows corrections to earlier messages in English and Turkish. The local fact decoder uses embeddings from the [bilingual language checkpoint](docs/franok-1-continuation.md). The app still uses the earlier instruction model for free generation.
+**[Franok 2.9](docs/releases/2.9.0.md)** includes the bilingual Franok-1 instruction model for Ubuntu and WebGPU. The new weights improved answer likelihood in both languages. Direct generation still makes factual errors and struggles to recall details from earlier messages. Choose **Sources only** when you need a quote from the conversation.
+
+**[Franok 2.8.1](docs/releases/2.8.1.md)** added local lookup for corrections to earlier messages and a fact decoder trained on embeddings from the [bilingual language checkpoint](docs/franok-1-continuation.md).
 
 **[Franok 2.8](docs/releases/2.8.0.md)** can suggest words from clues in English and Turkish. Choose Franok-1 and try “What do you call a person who makes maps?” or “Kırağı ne demek?” Open the source to check the entry. The [dictionary files](docs/lexicons.md) have separate CC BY 4.0 and CC BY-SA 4.0 licenses.
 
@@ -28,7 +30,7 @@ Franok runs open language models locally in your browser and on Ubuntu. Franok-1
 
 - **Parameters & Architecture**: 256.3M unique parameters (8 unique layers unrolled into 16 virtual layers via `L=3` weight-tied core: 12 virtual Mamba-2 + 4 virtual MQA with 1 KV head and RoPE base 500,000 across a 16K context window; 480.2M unrolled / 215.9M active parameter evaluations per token; 16,384-token Franok BPE vocabulary with tied embeddings, `d_model = 960`).
 - **Internal MoE, MTP & Abstention**: 1 always-active shared SwiGLU expert + 4 top-1 routed micro-experts per unique layer, 3 chained Multi-Token Prediction (MTP) lookahead heads for 4-token parallel speculative draft/verify, and a final-layer scalar uncertainty head biasing `<|abstain|>` logits (disabled by default after poor separation on broader probes).
-- **Runtime & Artifacts**: `Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf` (313.82 MiB, unrolled 16-layer `granitehybrid` for stock `llama.cpp`; measured 55.1 tok/s `llama-bench` `tg64` under load / 95.1 tok/s `llama-cli` generation on AMD Ryzen 5 7530U CPU, 411.8 MiB peak RSS at 16K Q8_0 KV cache) plus the native PyTorch L3 + 3×MTP + uncertainty checkpoint (`native_hf/`). Trained across 29.5M tokens in the single-session Colab A100-40GB run (early-stage research checkpoint; see measured evals in [docs/franok-1.md](docs/franok-1.md)). Run locally with `npm run franok1` or `python3 franok/franok1_cli.py`. Links: [Hugging Face](https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct) · [ModelScope](https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct).
+- **Local inference** uses the merged Q4_K_M GGUF with llama.cpp, nine Q4 shards in WebGPU, or the BF16 native model in PyTorch. Run `npm run franok1` or `python3 franok/franok1_cli.py` after downloading the weights. The [model guide](docs/franok-1.md) includes checksums, benchmarks and [evaluation results](eval/franok1/2.9.0.json).
 
 ## App 2.3.1
 

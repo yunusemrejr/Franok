@@ -60,3 +60,13 @@ class CliTest(unittest.TestCase):
             run_repl(runner, "gguf", 8, model_only=True)
         lookup.assert_not_called()
         runner.generate.assert_called_once()
+
+    def test_cli_forwards_model_only_to_interactive_runner(self):
+        from franok.franok1_cli import main
+        for backend in ("native", "gguf"):
+            with self.subTest(backend=backend), \
+                    patch("franok.franok1_cli.resolve_backend", return_value=(backend, "model", "cli", "native")), \
+                    patch("franok.franok1_cli.NativeBackend"), patch("franok.franok1_cli.GgufBackend"), \
+                    patch("franok.franok1_cli.run_repl", return_value=0) as repl:
+                self.assertEqual(main(["--backend", backend, "--model-only"]), 0)
+                self.assertIs(repl.call_args.kwargs.get("model_only"), True)

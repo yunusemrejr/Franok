@@ -526,7 +526,7 @@ def main(argv: Optional[list[str]] = None) -> int:
         print(format_stats(stats))
         return 0
 
-    return run_repl(runner, backend_name, max_tokens=args.max_tokens)
+    return run_repl(runner, backend_name, max_tokens=args.max_tokens, model_only=args.model_only)
 
 
 if __name__ == "__main__":

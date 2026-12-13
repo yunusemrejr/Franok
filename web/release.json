@@ -1,5 +1,5 @@
 {
-  "version": "2.8.1",
+  "version": "2.9.0",
   "defaultModel": "v2",
   "defaultEdgeModel": "franok-1-255m",
   "default": "q4",
@@ -91,11 +91,11 @@
     }
   },
   "installer": {
-    "file": "franok_2.8.1_amd64.deb",
-    "version": "2.8.1",
-    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.8.1_amd64.deb",
-    "bytes": 110286148,
-    "sha256": "e7e2a28e8d6ee6757251fc284abdd9cbb05408fe5cd6b35983c56d4a2fcb3c22"
+    "file": "franok_2.9.0_amd64.deb",
+    "version": "2.9.0",
+    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.9.0_amd64.deb",
+    "bytes": 110299232,
+    "sha256": "4715db55e6c6003c93ce2d96f68f014d1e3e713928512159dcfac5c644333879"
   },
   "plan": {
     "hold": 0.45
@@ -112,34 +112,33 @@
     {
       "id": "franok-1-255m",
       "name": "Franok-1-255M-L3-A215M-MTP-Instruct",
-      "summary": "Experimental English checkpoint. Use the 329 MB GGUF with llama.cpp, or the 150 MB Q4 WebGPU model with the optional 47 MB Polish layer. Both runtimes support up to 16,384 tokens.",
+      "summary": "Experimental English and Turkish model with a 16,384-token context window. Choose the 329 MB GGUF for llama.cpp or use the 150 MB Q4 model in a WebGPU browser.",
       "parametersUnique": 256264861,
       "parametersUnrolled": 480198841,
       "parametersActive": 215871480,
-      "nativeBytes": 512544234,
+      "nativeBytes": 512544370,
       "contextLength": 16384,
       "huggingfaceUrl": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct",
       "modelscopeUrl": "https://www.modelscope.ai/models/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct",
-      "hfRevision": "c00fb7fbeba0761e371c92737d3fb49ca13f2943",
+      "hfRevision": "eee4210427be223320d6a949a47e3b901667983f",
       "webgpu": {
         "format": "franok1-webgpu-q4-soa-v1",
         "manifest": "./franok1/model-q4.json",
         "tokenizer": "./franok1/tokenizer.json",
-        "baseUrl": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/c00fb7fbeba0761e371c92737d3fb49ca13f2943/webgpu/",
+        "baseUrl": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/eee4210427be223320d6a949a47e3b901667983f/webgpu/",
         "bytes": 150205444,
-        "shards": 9,
-        "polish": {
-          "manifest": "polish.json",
-          "bytes": 47195136,
-          "sha256": "72de985b245541b066fc4bcc95ebeee89ba02cc215a04186691c4e7d1f76a584"
-        }
+        "shards": 9
       },
       "gguf": {
         "file": "Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf",
         "quant": "Q4_K_M",
         "bytes": 329067520,
-        "sha256": "ca29b2b08f83ec6551c42e14b1dcab902fcb06f11661c6f62d2c8dc24c72e761",
-        "url": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/8b719b21a2527085ced080b2ff5e48e019912247/Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf"
+        "sha256": "d6fd43c0381faf148342f0591de67194341cea06bfcb4082f98de90aab5da858",
+        "url": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/resolve/eee4210427be223320d6a949a47e3b901667983f/Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf",
+        "previous": {
+          "bytes": 329067520,
+          "sha256": "ca29b2b08f83ec6551c42e14b1dcab902fcb06f11661c6f62d2c8dc24c72e761"
+        }
       },
       "command": "llama-cli -m Franok-1-255M-L3-A215M-MTP-Instruct-Q4_K_M.gguf \\\n  -c 16384 -ctk q8_0 -ctv q8_0 -cnv",
       "factHead": {

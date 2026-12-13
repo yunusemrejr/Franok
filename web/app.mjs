@@ -125,7 +125,8 @@ function syncModelInfo() {
   $('architecture-title').textContent = 'Inside ' + (activeEdge ? 'Franok-1' : activeModel.name);
   $('classic-intro').hidden = activeEdge;
   for (const el of $('inside').children) if (el.tagName !== 'HEADER') el.hidden = el.id === 'edge-guide' ? !activeEdge : activeEdge;
-  $('edge-runtime').textContent = activeLocalEdge ? 'This computer uses the Q4_K_M GGUF with llama.cpp. Polish is available on the WebGPU path.'
+  $('edge-runtime').textContent = activeLocalEdge ? 'This computer runs the Q4_K_M model with llama.cpp.'
+    : !franok1Polish ? 'Your browser runs the Q4 model with WebGPU. The instruction adapter is built into the weights.'
     : franok1Ready?.polishError ? 'WebGPU is using the base weights. Polish could not load.'
     : 'WebGPU uses shared Q4 weights. It also tries to load Polish, a trained layer that adjusts the model’s output before decoding.';
   const getNav = document.querySelector('.rail [data-view="get"]');
@@ -194,7 +195,7 @@ function renderSwitcher() {
     row.setAttribute('aria-pressed', String(select.value === opt.id));
     const heading = document.createElement('strong'), desc = document.createElement('span'), detail = document.createElement('small');
     heading.textContent = opt.label;
-    desc.textContent = edge ? 'Longer chats, source lookup and experimental English drafts'
+    desc.textContent = edge ? 'Longer chats, source lookup and drafts in English and Turkish'
       : m === logicWebModel ? 'Maths, logic and code with adjustable reply format' : 'English and Turkish conversation, charts, posters and timers';
     detail.textContent = edge ? release.localEdge?.available ? '16K context · llama.cpp · ' + (release.localEdge.previous ? 'previous weights' : 'local GGUF')
       : canGPU ? '16K context · WebGPU · ' + sizeLabel(defaultEdge.webgpu.bytes + (franok1Polish?.bytes || 0))
@@ -320,7 +321,7 @@ if (edgeModels.length && $('edgesection')) {
   for (const em of edgeModels) {
     const links = [
       ['Q4', 'GGUF · llama.cpp', https(em.gguf?.url), sizeLabel(em.gguf?.bytes) || ''],
-      ['FP16', 'Chat model · PyTorch', https(em.huggingfaceUrl), sizeLabel(em.nativeBytes) || ''],
+      ['BF16', 'Chat model · PyTorch', https(em.huggingfaceUrl), sizeLabel(em.nativeBytes) || ''],
       ['BF16', 'English and Turkish base · PyTorch', https(em.continuation?.url), sizeLabel(em.continuation?.bytes) || ''],
     ];
     for (const [badge, label, url, meta] of links) {
@@ -662,9 +663,9 @@ function strip() {
   $('welcome').querySelector('h1').textContent = name;
   $('draft').placeholder = activeEdge && current.edgeMode === 'sources' ? 'Ask a question or paste a passage starting with “Source:”…' : 'Message ' + name + '…';
   $('capabilities').textContent = !activeEdge && !preferences().calculator ? 'Chat in English or Turkish using the selected model. Local tools are off in session controls.' : activeEdge
-    ? current.edgeMode === 'raw' ? 'Experimental English generation with up to 16K tokens of context. Check facts before you rely on them.'
+    ? current.edgeMode === 'raw' ? 'Generate text in English or Turkish with up to 16K tokens of context. Check facts before you rely on them.'
     : current.edgeMode === 'sources' ? 'Start a message with “Source:” to share a passage. Ask about it here or check a local fact.'
-    : 'Search your messages, look up English or Turkish words, or try an English draft. Check generated answers.'
+    : 'Search your messages, look up words or draft text in English or Turkish. Check generated answers.'
     : activeModel === logicWebModel || activeModel.id === logicWebModel?.id
     ? 'Work through maths, logic and code in English or Turkish. Choose the shape and length of the reply.'
     : 'Chat in English or Turkish. Turn your numbers into a chart, make a poster or start a timer.';
@@ -1108,7 +1109,7 @@ async function generate(session, answer, config) {
       const about = activeEdge
         ? session.edgeMode === 'sources'
           ? (tr ? 'Yalnızca kaynaklar açık. Mesajlarından veya bir metinden alıntı yapabilir ve yerel kaynaklara bakabilirim.' : 'Sources only is on. I can quote messages and passages, check local references and solve calculations.')
-          : (tr ? 'Mesajlarında arama yapabilir ve İngilizce taslaklar yazabilirim. Metin paylaşmak için mesajına “Kaynak:” ile başla.' : 'I can search this chat and draft text in English. Start a message with “Source:” to ask about a passage. I can make mistakes.')
+          : (tr ? 'Mesajlarında arama yapabilir, Türkçe veya İngilizce taslak yazabilirim. Metin paylaşmak için mesajına “Kaynak:” ile başla.' : 'I can search this chat and draft text in English or Turkish. Start a message with “Source:” to ask about a passage. I can make mistakes.')
         : tr ? (activeModel.id === 'v2-logic' ? 'Türkçe ve İngilizce matematik, mantık ve kod sorularında yardımcı olabilirim.' : 'Türkçe ve İngilizce sohbet edebilir ve kısa metinler yazabilirim.')
         : $('capabilities').textContent;
       Object.assign(answer, { tool:'capability', route:'capability', text:name+' · '+backend+'\n\n'+about });

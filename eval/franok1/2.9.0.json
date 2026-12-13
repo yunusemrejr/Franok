@@ -1,0 +1,217 @@
+{
+  "model_sha256": "38a06aba89fd61c1eb57769e37eb9206a178b368946575bb60f86dc3316a1f43",
+  "heldout_sha256": "9118745a0355d32485b836d31c3fe7d67c3a06cc927dd021d87e9587dc3d688a",
+  "arc_ids_sha256": "78e3252236dc97f5e95dfbea05996f6c7583fba5aa46cc54051acd449d8bc580",
+  "original": {
+    "sha256": "cb6969ae49da962bfcebb2e9f558d82f2c993fc46f5d71070c6859ed20d50c4a",
+    "paired": {
+      "all": {
+        "n": 110,
+        "tokens": 1256,
+        "matched_ce": 7.354627908384509,
+        "swapped_ce": 7.349558052936662,
+        "matched_preferred": 61
+      },
+      "en": {
+        "n": 55,
+        "tokens": 628,
+        "matched_ce": 5.163611163697754,
+        "swapped_ce": 5.173510769377299,
+        "matched_preferred": 34
+      },
+      "tr": {
+        "n": 55,
+        "tokens": 628,
+        "matched_ce": 9.545644653071264,
+        "swapped_ce": 9.525605336496024,
+        "matched_preferred": 27
+      }
+    },
+    "generation": {
+      "answerable": 110,
+      "unanswerable": 50,
+      "exact": 0,
+      "alias": 0,
+      "empty": 51,
+      "answerable_abstain_token": 0,
+      "unanswerable_abstain_token": 0
+    },
+    "decision": {
+      "threshold": 0.5,
+      "false_refusals": 110,
+      "missed_abstentions": 0
+    },
+    "history": {
+      "n": 48,
+      "present": 24,
+      "missing": 24,
+      "exact_codes": 0,
+      "exact_missing": 0,
+      "codes_when_missing": 0,
+      "false_refusals": 24,
+      "missed_abstentions": 0,
+      "brier": 0.43101274513525717
+    },
+    "history_by_depth": {
+      "4": {
+        "n": 16,
+        "present": 8,
+        "missing": 8,
+        "exact_codes": 0,
+        "exact_missing": 0,
+        "codes_when_missing": 0,
+        "false_refusals": 8,
+        "missed_abstentions": 0,
+        "brier": 0.44282511622242593
+      },
+      "48": {
+        "n": 16,
+        "present": 8,
+        "missing": 8,
+        "exact_codes": 0,
+        "exact_missing": 0,
+        "codes_when_missing": 0,
+        "false_refusals": 8,
+        "missed_abstentions": 0,
+        "brier": 0.43075273847888873
+      },
+      "160": {
+        "n": 16,
+        "present": 8,
+        "missing": 8,
+        "exact_codes": 0,
+        "exact_missing": 0,
+        "codes_when_missing": 0,
+        "false_refusals": 8,
+        "missed_abstentions": 0,
+        "brier": 0.4194603807044568
+      }
+    },
+    "arc": {
+      "sum": 29,
+      "per_character": 30,
+      "question_lift": 32,
+      "empty_per_character": 31
+    }
+  },
+  "merged": {
+    "sha256": "38a06aba89fd61c1eb57769e37eb9206a178b368946575bb60f86dc3316a1f43",
+    "paired": {
+      "all": {
+        "n": 110,
+        "tokens": 1256,
+        "matched_ce": 4.071034325528846,
+        "swapped_ce": 4.3321639312094575,
+        "matched_preferred": 81
+      },
+      "en": {
+        "n": 55,
+        "tokens": 628,
+        "matched_ce": 4.132515350987713,
+        "swapped_ce": 4.418903507723823,
+        "matched_preferred": 40
+      },
+      "tr": {
+        "n": 55,
+        "tokens": 628,
+        "matched_ce": 4.009553300069977,
+        "swapped_ce": 4.245424354695092,
+        "matched_preferred": 41
+      }
+    },
+    "generation": {
+      "answerable": 110,
+      "unanswerable": 50,
+      "exact": 0,
+      "alias": 2,
+      "empty": 0,
+      "answerable_abstain_token": 0,
+      "unanswerable_abstain_token": 0
+    },
+    "decision": {
+      "threshold": 0.5,
+      "false_refusals": 0,
+      "missed_abstentions": 50
+    },
+    "history": {
+      "n": 48,
+      "present": 24,
+      "missing": 24,
+      "exact_codes": 0,
+      "exact_missing": 0,
+      "codes_when_missing": 9,
+      "false_refusals": 0,
+      "missed_abstentions": 24,
+      "brier": 0.47408365353730825
+    },
+    "history_by_depth": {
+      "4": {
+        "n": 16,
+        "present": 8,
+        "missing": 8,
+        "exact_codes": 0,
+        "exact_missing": 0,
+        "codes_when_missing": 1,
+        "false_refusals": 0,
+        "missed_abstentions": 8,
+        "brier": 0.47585336624096686
+      },
+      "48": {
+        "n": 16,
+        "present": 8,
+        "missing": 8,
+        "exact_codes": 0,
+        "exact_missing": 0,
+        "codes_when_missing": 4,
+        "false_refusals": 0,
+        "missed_abstentions": 8,
+        "brier": 0.4739085902481237
+      },
+      "160": {
+        "n": 16,
+        "present": 8,
+        "missing": 8,
+        "exact_codes": 0,
+        "exact_missing": 0,
+        "codes_when_missing": 4,
+        "false_refusals": 0,
+        "missed_abstentions": 8,
+        "brier": 0.472489004122834
+      }
+    },
+    "arc": {
+      "sum": 25,
+      "per_character": 30,
+      "question_lift": 23,
+      "empty_per_character": 33
+    }
+  },
+  "gguf_benchmark": [
+    {
+      "build_commit": "e43fe3b",
+      "cpu_info": "AMD Ryzen 5 7530U with Radeon Graphics",
+      "n_threads": 4,
+      "n_prompt": 128,
+      "n_gen": 0,
+      "avg_ts": 446.45212,
+      "samples_ts": [
+        453.589,
+        460.141,
+        425.627
+      ]
+    },
+    {
+      "build_commit": "e43fe3b",
+      "cpu_info": "AMD Ryzen 5 7530U with Radeon Graphics",
+      "n_threads": 4,
+      "n_prompt": 0,
+      "n_gen": 64,
+      "avg_ts": 123.397633,
+      "samples_ts": [
+        115.27,
+        125.232,
+        129.69
+      ]
+    }
+  ]
+}
