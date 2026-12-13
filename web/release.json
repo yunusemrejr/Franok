@@ -1,5 +1,5 @@
 {
-  "version": "2.8.0",
+  "version": "2.8.1",
   "defaultModel": "v2",
   "defaultEdgeModel": "franok-1-255m",
   "default": "q4",
@@ -91,11 +91,11 @@
     }
   },
   "installer": {
-    "file": "franok_2.8.0_amd64.deb",
-    "version": "2.8.0",
-    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.8.0_amd64.deb",
-    "bytes": 110288972,
-    "sha256": "d95181c7643de863c609ce68cac3a2f8fa978a5709ffb43196309b0a0a5dbb9c"
+    "file": "franok_2.8.1_amd64.deb",
+    "version": "2.8.1",
+    "url": "https://franok.yunusemrevurgun.com/downloads/franok_2.8.1_amd64.deb",
+    "bytes": 110286148,
+    "sha256": "e7e2a28e8d6ee6757251fc284abdd9cbb05408fe5cd6b35983c56d4a2fcb3c22"
   },
   "plan": {
     "hold": 0.45
@@ -145,7 +145,12 @@
       "factHead": {
         "file": "./franok1/fact-head.bin",
         "bytes": 1246336,
-        "sha256": "6dac9706fdaedb303abe656ced4a34753dcc6c52e30403569083ab2372b6f92b"
+        "sha256": "b8b5b74dd3f564126b2cfb4187aaa3c187340021c1d410d0dcd7109a5bdd37c2"
+      },
+      "continuation": {
+        "url": "https://huggingface.co/yunusemrejr/Franok-1-255M-L3-A215M-MTP-Instruct/tree/main/continuation/2.9.0",
+        "bytes": 512544370,
+        "sha256": "2611a290ed1efb2e996a58f5405132b48c00f22ec627310513a37177d2c3a668"
       }
     }
   ]

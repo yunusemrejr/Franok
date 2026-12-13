@@ -320,7 +320,8 @@ if (edgeModels.length && $('edgesection')) {
   for (const em of edgeModels) {
     const links = [
       ['Q4', 'GGUF · llama.cpp', https(em.gguf?.url), sizeLabel(em.gguf?.bytes) || ''],
-      ['BF16', 'Safetensors · PyTorch', https(em.huggingfaceUrl), sizeLabel(em.nativeBytes) || ''],
+      ['FP16', 'Chat model · PyTorch', https(em.huggingfaceUrl), sizeLabel(em.nativeBytes) || ''],
+      ['BF16', 'English and Turkish base · PyTorch', https(em.continuation?.url), sizeLabel(em.continuation?.bytes) || ''],
     ];
     for (const [badge, label, url, meta] of links) {
       if (!url) continue;

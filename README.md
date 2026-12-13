@@ -5,6 +5,8 @@
 
 Franok runs open language models locally in your browser and on Ubuntu. Franok-1 is an experimental English model with a 16K context window. Franok 2 and Franok 2 Logic are smaller English and Turkish models that use WebAssembly, with reply controls, charts, posters, conversions and timers. Messages stay on your device.
 
+**Franok 2.8.1** follows corrections to earlier messages in English and Turkish. The local fact decoder uses embeddings from the [bilingual language checkpoint](docs/franok-1-continuation.md). The app still uses the earlier instruction model for free generation.
+
 **[Franok 2.8](docs/releases/2.8.0.md)** can suggest words from clues in English and Turkish. Choose Franok-1 and try “What do you call a person who makes maps?” or “Kırağı ne demek?” Open the source to check the entry. The [dictionary files](docs/lexicons.md) have separate CC BY 4.0 and CC BY-SA 4.0 licenses.
 
 **[Franok 2.6](docs/releases/2.6.0.md)** can quote a sentence from a passage in this chat. Start a message with **Source:** or **Kaynak:** and paste your text. Ask a question, then follow the link back to the original. Ask “Which model are you?” to check your current selection in the app.

@@ -21,7 +21,13 @@ tags:
 
 **Franok-1-255M-L3-A215M-MTP-Instruct** is a looped hybrid Mamba-2 + Multi-Query Attention (MQA) Mixture-of-Experts instruction model with Multi-Token Prediction (MTP) lookahead heads and a learned scalar uncertainty head. Its abstention bias is disabled by default because it rejects too many answerable questions.
 
-## Chat runtime 2.8.0
+## Bilingual language checkpoint
+
+The [English and Turkish continuation](https://github.com/yunusemrejr/Franok/blob/main/docs/franok-1-continuation.md) is in `continuation/2.9.0/native_hf/`. It adds 159,989,760 training tokens to the original model. That directory contains the base for instruction tuning. The root chat weights are the earlier instruction model.
+
+## Chat runtime 2.8.1
+
+[Franok 2.8.1](https://github.com/yunusemrejr/Franok/blob/main/docs/releases/2.8.1.md) follows corrections in long conversations and uses the bilingual checkpoint’s embeddings for its local fact decoder.
 
 [Franok on the web](https://franok.yunusemrevurgun.com) and the [Ubuntu app](https://franok.yunusemrevurgun.com/downloads/ubuntu) offer automatic grounding, sources only and direct model generation. The runtime packs complete exchanges into the available context and can return a quote from an older user message. The 16K window is a capacity limit. It does not guarantee recall.
 
@@ -35,7 +41,7 @@ The [2.6.0 passage reader](https://github.com/yunusemrejr/Franok/blob/main/docs/
 
 The [2.8.0 dictionary](https://github.com/yunusemrejr/Franok/blob/main/docs/releases/2.8.0.md) offers 151,708 English and 81,629 Turkish lookup keys. Choose **Find a word** to search definitions from a clue. The app labels suggestions and shows the source of each definition. The dictionary is separate from the checkpoint. The English data is adapted from Open English Wordnet under CC BY 4.0. The Turkish data is adapted from KeNet under CC BY-SA 4.0. See [credits and licenses](https://github.com/yunusemrejr/Franok/blob/main/docs/lexicons.md).
 
-The companion files in `runtime/2.8.0/` include the dictionaries, passage reader, fact decoder, conversation lookup models, training scripts and evaluations. Use them with the [Franok source tree](https://github.com/yunusemrejr/Franok). They do not run automatically in llama.cpp or PyTorch.
+The companion files in `runtime/2.8.1/` include the dictionaries, passage reader, fact decoder, conversation lookup models, training scripts and evaluations. Use them with the [Franok source tree](https://github.com/yunusemrejr/Franok). They do not run automatically in llama.cpp or PyTorch.
 
 ## Architecture
 
