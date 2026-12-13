@@ -6,6 +6,8 @@ Reads an export directory (--out-dir, default work/franok1/out) containing:
   - granite_hf/ (optional unrolled 16L GraniteMoeHybrid HF directory)
   - metrics.json (real training telemetry)
   - verify_report.json (optional real verification report)
+  - For a merged instruction release, the matching WebGPU shards, adapter,
+    evaluation, source manifest and reviewed card described in metrics.json.
 
 Default mode is dry-run: validates artifacts, computes SHA-256 digests, renders a
 zero-fabrication README.md model card, prints the upload plan, and writes
@@ -102,6 +104,44 @@ def _fmt_seconds(value: Any) -> str:
     return f"{value:.1f} s"
 
 
+def instruction_files(root: Path, release: dict[str, Any]) -> list[tuple[str, Path]]:
+    """Keep a merged release reproducible without publishing private recovery files."""
+    version = release.get("version")
+    _require(isinstance(version, str) and re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+", version),
+             "Invalid instruction release version")
+    prefix = f"adapters/{version}"
+    adapter = _read_json_dict(root / prefix / "adapter.json", "adapter.json")
+    _require(adapter.get("base_sha256") == release.get("base_sha256")
+             and SHA256_RE.fullmatch(str(adapter.get("base_sha256"))), "Wrong adapter base")
+    for key in ("config", "tokenizer"):
+        _require(adapter.get(key + "_sha256") == sha256_file(root / "native_hf" / (key + ".json")),
+                 f"Adapter {key} mismatch")
+    names = [f"{prefix}/{file}" for file in (
+        "adapter.json", "adapter.safetensors", "sources.json", "events.jsonl"
+    )]
+    names += ["webgpu/manifest.json", "webgpu/ref_check.json"]
+    gpu = _read_json_dict(root / "webgpu/manifest.json", "WebGPU manifest")
+    shards = gpu.get("shards", {})
+    expected = {"global", *(f"layer-{i}" for i in range(8))}
+    _require(isinstance(shards, dict) and set(shards) == expected and not gpu.get("polish"),
+             "Expected nine merged WebGPU shards without a separate Polish layer")
+    total = 0
+    for key in sorted(expected):
+        meta = shards[key]
+        name = f"webgpu/{key}.bin"
+        path = root / name
+        _require(meta.get("file") == path.name and path.stat().st_size == meta.get("bytes")
+                 and sha256_file(path) == meta.get("sha256"), f"Invalid shard {key}")
+        total += path.stat().st_size
+        names.append(name)
+    _require(total == gpu.get("totalBytes"), "WebGPU total size mismatch")
+    for name in names:
+        path = root / name
+        _require(path.is_file() and path.stat().st_size and path.resolve().is_relative_to(root),
+                 f"Missing or invalid release asset {name}")
+    return [(name, root / name) for name in names]
+
+
 def validate_export(out_dir: Path) -> dict[str, Any]:
     """Validate all required and optional artifacts in out_dir and compute digests."""
     out_dir = out_dir.resolve()
@@ -165,6 +205,12 @@ def validate_export(out_dir: Path) -> dict[str, Any]:
         verify_report = _read_json_dict(verify_path, "verify_report.json")
         plan.append(("verify_report.json", verify_path))
 
+    instruction = metrics.get("instruction_release")
+    if instruction is not None:
+        _require(isinstance(instruction, dict) and verify_report is not None,
+                 "Instruction releases require a verification report")
+        plan.extend(instruction_files(out_dir, instruction))
+
     file_records: list[dict[str, Any]] = []
     for repo_path, local_path in plan:
         digest = gguf_sha256 if repo_path == GGUF_FILENAME else sha256_file(local_path)
@@ -177,6 +223,13 @@ def validate_export(out_dir: Path) -> dict[str, Any]:
                 "sha256": digest,
             }
         )
+
+    if instruction is not None:
+        digests = {f["repo_path"]: f["sha256"] for f in file_records if f["repo_path"] != "metrics.json"}
+        digests["README.md"] = sha256_file(out_dir / "README.md")
+        _require(digests == instruction.get("sha256"), "Instruction release digest mismatch")
+        _require(verify_report.get("model_sha256") == digests["native_hf/model.safetensors"],
+                 "Verification report belongs to a different model")
 
     return {
         "out_dir": out_dir,
@@ -252,6 +305,12 @@ def _format_stage_losses(final_losses: Any) -> str:
 def render_model_card(bundle: dict[str, Any], repo: str) -> str:
     """Render a zero-fabrication HF + ModelScope compatible README.md model card."""
     metrics: dict[str, Any] = bundle["metrics"]
+    if "instruction_release" in metrics:
+        # The legacy template describes the original English training run.
+        card = (bundle["out_dir"] / "README.md").read_text(encoding="utf-8")
+        _require(sha256_bytes(card.encode()) == metrics["instruction_release"]["sha256"]["README.md"],
+                 "Reviewed card changed after validation")
+        return card
     verify: Optional[dict[str, Any]] = bundle["verify_report"]
     gguf_size: int = bundle["gguf_size_bytes"]
     gguf_sha: str = bundle["gguf_sha256"]
