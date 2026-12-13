@@ -247,7 +247,8 @@ def train(args):
         if step <= 3 or step % 20 == 0 or step == steps:
             record(step=step, loss=float(batch_loss), lr=lr, tokens=tokens, supervised=supervised,
                    tok_s=(tokens - initial) / (time.monotonic() - since))
-        if step % args.validate_every == 0 or step == steps:
+        validating = step % args.validate_every == 0 or step == steps
+        if validating:
             metrics = validate(model, dev, validation, device)
             improved = metrics['dev_ce'] < best
             record(step=step, improved=improved, **metrics)
@@ -255,12 +256,16 @@ def train(args):
                 best = metrics['dev_ce']
                 save_adapter(model, args.out)
                 export(model, args.native, args.out / 'best')
+        # Persist the optimizer and RNG between expensive full validation runs.
+        # A recovery snapshot must never promote an unvalidated adapter.
+        if validating or step % 120 == 0:
             tmp = resume.with_suffix('.tmp')
             torch.save(dict(spec=spec, step=step, best=best, tokens=tokens, supervised=supervised,
                             trainable={k: p.detach() for k, p in model.named_parameters() if p.requires_grad},
                             optimizer=opt.state_dict(), scaler=scaler.state_dict(), cpu_rng=torch.get_rng_state(),
                             cuda_rng=torch.cuda.get_rng_state(device) if device.type == 'cuda' else None), tmp)
             tmp.replace(resume)
+        if validating:
             since, initial = time.monotonic(), tokens
 
 

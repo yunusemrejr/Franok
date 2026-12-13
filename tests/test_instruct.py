@@ -4,6 +4,7 @@ from pathlib import Path
 import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 
 from safetensors.torch import save_file, load_file
 import torch
@@ -82,6 +83,35 @@ class InstructionTests(unittest.TestCase):
             args.rank = 2
             with self.assertRaises(ValueError):
                 train(args)
+
+    def test_recovery_before_first_validation(self):
+        from training.franok1.instruct import update
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copyfile(self.path, root/'tokenizer.json')
+            (root/'tokenizer_config.json').write_text('{}')
+            (root/'config.json').write_text(json.dumps(self.cfg.to_dict()))
+            save_file(self.model.state_dict(), root/'model.safetensors')
+            sample = json.dumps(example('Hi', 'Hello')) + '\n'
+            (root/'train.jsonl').write_text(sample * 121)
+            (root/'dev.jsonl').write_text(sample)
+            args = Namespace(native=root, data=root, out=root/'run', device='cpu', max_length=256,
+                             rank=4, dropout=.1, alpha=2., lr=.001, tokens=1, accum=1, steps=121,
+                             checkpoint_above=0, validate_every=500, seed=42, resume=False)
+            def interrupt(*a, **kw):
+                if (args.out/'resume.pt').exists():
+                    raise InterruptedError
+                return update(*a, **kw)
+            with patch('training.franok1.instruct.update', side_effect=interrupt), self.assertRaises(InterruptedError):
+                train(args)
+            state = torch.load(args.out/'resume.pt', weights_only=True)
+            self.assertEqual(state['step'], 120)
+            self.assertFalse((args.out/'adapter.safetensors').exists())
+            args.resume = True
+            train(args)
+            end = torch.load(args.out/'resume.pt', weights_only=True)
+            self.assertEqual(end['step'], 121)
+            self.assertEqual(end['tokens'] * 120, state['tokens'] * 121)
 
     def test_microbatch_weighting(self):
         import math
